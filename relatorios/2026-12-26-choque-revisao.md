@@ -54,3 +54,25 @@ Feita sobre o rascunho, antes das correções. Fontes lidas por extração autom
 - D23. Atropina 1 mg = 2 ampolas de 0,5 mg ou 4 de 0,25 mg.
 - D24. Fontes trocadas: queimadura (usar `queimadura`), enchimento a cada 30 min (não é do ANDROMEDA-2).
 - D25. Plano do SOAP na hemorragia muda com TCE ou lesão medular.
+
+## testador, rodada 1 (T)
+- T1. "Feito" em 22 passos apagava SOAP, encaminhamento e CLM (`documentos-motor.js`, `achou[2]`).
+- T2. Alta com achado alterado: jugulares, ausculta, pele, mucosas e todo ultrassom alterado (VE, derrame, VD, cava, linhas B, deslizamento, FAST, aorta, veia) têm de barrar alta. Regra: QUALQUER exame alterado barra, salvo `pa_em_pe` já tratado e mucosas secas com vitais normais (soro oral).
+- T3. Glicemia >300 ou <70 e PAS >=180 ou PAD >=110: não alta automática (cortes: regra do app).
+- T4. Infarto de VD com FC <50: conduta com atropina 2º, volume de 250 mL com pulmão limpo, AAS e reperfusão; antitrombótico depois. SOAP, encaminhamento e CLM citam infarto.
+- T5. Murmúrio abolido + SpO2 baixa ou jugular cheia sem percussão: faixa do topo manda percutir (critério `percutir_app` > pneumotorax_hipertensivo, passo 1 "Percutir agora, com a agulha na mão"; agulha só com timpanismo).
+- T6. Choque sem pista de causa: nova hipótese `choque_a_esclarecer` (R57.9), critério próprio, passos: monitor/acesso/glicemia, ECG já (sobretudo FC >=150), 250 a 500 mL em etapa com reavaliação, responder às perguntas essenciais e ultrassom, vasopressor se persistir, transferir. Sepse só com infecção ou suspeita respondida, ou Tax alterada.
+- T7. Infecção sem disfunção: nova hipótese `infeccao_sem_sepse` (A49.9 a confirmar), tratamento conforme foco (aponta que o capítulo do foco ainda será feito), critérios de alta e retorno, sem volume de 30 mL/kg.
+- T8/T9. `hipotensao_sem_choque` só lidera se houve hipotensão, PA em pé alterada, síncope ou queixa de pressão baixa. Vômito/diarreia sem gravidade lidera `hipovolemico` (alta com soro oral). Excesso de remédio sem repercussão lidera `medicamentoso` com suspender, monitorar, ECG. Orientação "sua pressão ficou baixa" só se ficou.
+- T10/T12. Urgência do encaminhamento vem de `destino()` e red flags: transferência = emergência; observação = urgência, conforme evolução; eletiva só com alta e sem red flag.
+- T11. Ectópica e aneurisma citados no motivo e no plano; tipagem no pedido; dor lombar citada.
+- T13. Dengue: red flag própria `rf_dengue_choque`; `rf_sepse_antibiotico` some se a dengue é a principal e não há outro foco.
+- T14/T1. "Realizado" só de passo que é ação; passos de alerta ou raciocínio (`ritmo_causa`, "não dar") têm `acao:false` e não mostram "Feito?".
+- T15. Volume e vasopressor do outro capítulo entram no SOAP. Critério grave já atingido continua ao trocar de capítulo.
+- T16. Choque anafilático: 12 h.
+- T17. No "A" do SOAP, a red flag usa frase com os achados presentes (`soap(ctx)` na red flag), não o rótulo genérico.
+- T18. Motivo do encaminhamento reflete a resposta ao volume.
+- T19. Plano de arritmia só do tipo presente (bradi ou taqui).
+- T20. PAD >= PAS e Glasgow não inteiro: recusar com aviso.
+- T21/T22. Faixa sem corte (dose em até 45 caracteres); "sintomático(a)" pelo sexo; total do volume no SOAP.
+- Perguntas: com critério grave fechado, as demais viram "opcionais" recolhidas, para não passar de 14.
