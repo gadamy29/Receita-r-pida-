@@ -55,6 +55,9 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 - O app novo está sendo feito do zero, um capítulo por vez, e ainda não está em uso.
 - Ordem: abordagem inicial do paciente grave; depois sinais e sintomas; depois pacientes em observação, documentos e aba de medicamentos.
 - Valores do livro entram como estão, marcados "a conferir". Só perdem a marca depois que o revisor-doses conferir e o médico aprovar.
+- A pasta `app-antigo` guarda a versão de 23/12/2026, copiada do Google Drive. Serve só para consulta e reaproveitamento: não editar.
+- Faltam no `app-antigo` quatro arquivos que o `index.html` chama: `48-intubado-vni-doses.js`, `49-cardiologia-revisao.js`, `50-gastro-trauma-revisao.js` e `51-sedacao-anestesico-altitude.js`. Não recriar por suposição; pedir ao médico.
+- O app novo fica na raiz do projeto. Se ainda não estiver lá, perguntar ao médico antes de começar outro.
 - Conteúdo pediátrico espera o material do médico. Não adaptar dose de adulto para criança.
 
 ## Equipe

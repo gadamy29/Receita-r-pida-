@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Receita Rápida</title>
+<meta name="claude:search" content="Receituário médico rápido para pronto atendimento: escolher remédios por categoria com dose adulta ou pediátrica pelo peso e gerar a receita em PDF. Inclui modelos de evolução SOAP, anamnese guiada, escores, atestados, declarações e encaminhamento. Tema escuro, tela cheia no computador.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="style.css?v=20261223a">
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav>
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>Início</button>
+  <button data-v="soap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 8h8M8 12h5"/></svg>SOAP</button>
+  <button data-v="docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 11h6M9 15h4"/></svg>Documentos</button>
+  <button data-v="receita" class="mid"><span class="bub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>Receita<span class="badge" id="badge" hidden>0</span></button>
+  <button data-v="scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Scores</button>
+  <button data-v="sisreg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V7M3 15h18v4M21 15v-3a3 3 0 00-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/></svg>SisReg</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="01-medicamentos.js?v=20261223a"></script>
+<script src="02-calculo.js?v=20261223a"></script>
+<script src="03-scores.js?v=20261223a"></script>
+<script src="04-medicamentos-ampliacoes.js?v=20261223a"></script>
+<script src="05-app.js?v=20261223a"></script><script src="06-soap-modelos.js?v=20261223a"></script>
+<script src="07-anamnese.js?v=20261223a"></script>
+
+<script src="08-sisreg.js?v=20261223a"></script>
+<script src="09-cid.js?v=20261223a"></script>
+<script src="10-impressao.js?v=20261223a"></script>
+<script src="11-diagnosticos-novos.js?v=20261223a"></script>
+<script src="13-escores-trauma.js?v=20261223a"></script>
+
+<script src="14-layout-sexo-acesso.js?v=20261223a"></script>
+<script src="15-escores-exames.js?v=20261223a"></script>
+
+<script src="16-escores-queixas.js?v=20261223a"></script>
+
+<script src="17-layout-computador.js?v=20261223a"></script>
+
+<script src="18-pedido-exames-porques.js?v=20261223a"></script>
+
+<script src="19-modo-foco.js?v=20261223a"></script>
+<script src="20-leitor-queixas-redflags.js?v=20261223a"></script>
+<script src="21-raciocinio-plantao.js?v=20261223a"></script>
+<script src="22-dor-por-regiao.js?v=20261223a"></script>
+<script src="23-revisao-lote1.js?v=20261223a"></script>
+<script src="24-genero-revisao-lote2.js?v=20261223a"></script>
+<script src="25-revisao-lote3.js?v=20261223a"></script>
+<script src="26-revisao-lotes4a10.js?v=20261223a"></script>
+<script src="27-layout-porques.js?v=20261223a"></script>
+<script src="28-layout-abas.js?v=20261223a"></script>
+<script src="29-queixas-novas-olho.js?v=20261223a"></script>
+<script src="30-classico-perguntas-separadas.js?v=20261223a"></script>
+<script src="31-tela-limpa-busca.js?v=20261223a"></script>
+<script src="32-heart-essenciais.js?v=20261223a"></script>
+<script src="33-atender.js?v=20261223a"></script>
+<script src="34-paciente-grave.js?v=20261223a"></script>
+<script src="35-cefaleia.js?v=20261223a"></script>
+<script src="36-queixas-cap4a11.js?v=20261223a"></script>
+<script src="37-neuro-psiquiatria.js?v=20261223a"></script>
+<script src="38-cardio-resp-gastro-urina.js?v=20261223a"></script>
+<script src="39-obstetricia-hemato-infeccao-animais.js?v=20261223a"></script>
+<script src="40-trauma-telas-novas.js?v=20261223a"></script>
+<script src="41-soaps-novos.js?v=20261223a"></script>
+<script src="42-soaps-doencas-dos-livros.js?v=20261223a"></script>
+<script src="43-exames-criterios-alta.js?v=20261223a"></script>
+<script src="44-travas-pediatria.js?v=20261223a"></script>
+<script src="45-tela-unica.js?v=20261223a"></script>
+<script src="46-plantao-rapido.js?v=20261223a"></script>
+<script src="47-trauma-entrada.js?v=20261223a"></script>
+<script src="48-intubado-vni-doses.js?v=20261223a"></script>
+<script src="49-cardiologia-revisao.js?v=20261223a"></script>
+<script src="50-gastro-trauma-revisao.js?v=20261223a"></script>
+<script src="51-sedacao-anestesico-altitude.js?v=20261223a"></script>
+<script src="52-pediatria.js?v=20261223a"></script>
+</body>
+</html>
