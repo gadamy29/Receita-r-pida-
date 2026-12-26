@@ -35,7 +35,7 @@ Feita antes das correções, sobre o rascunho do app-novo. Leitura das fontes po
 - Urticária simples: 12 perguntas e 25 cliques até imprimir.
 
 ## Situação após 3 rodadas (26/12/2026)
-- Casos críticos refeitos na tela: corrigidos. 360 estados sorteados e 420 sequências de cliques no conteúdo final: nenhuma alta indevida, tela e SOAP com o mesmo destino.
+- Casos críticos refeitos na tela: corrigidos. 360 estados sorteados e centenas de sequências aleatórias de cliques no conteúdo final: nenhuma alta indevida, tela e SOAP com o mesmo destino.
 - NÃO liberado para uso com paciente: falta o médico conferir doses e decidir os pontos abaixo.
 
 ### Decisões do médico
