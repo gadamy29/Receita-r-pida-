@@ -549,6 +549,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (idoso(ctx) || tem(ctx, 'imunossupressao') || tem(ctx, 'hepatopatia') || gestante(ctx)) { motivos.push('Maior risco de piora: idade, imunossupressão, hepatopatia ou gestação.'); }
       if (sim(ctx, 'foco_meninge')) { motivos.push('Suspeita de meningite.'); }
       if (!outroFoco(ctx)) { motivos.push('Foco ainda não definido.'); }
+      if (volume) { motivos.push('Recebeu volume: confirmar que a melhora se mantém.'); }
       if (houvePA || motivos.length) { return saida('observacao', c.destinoTexto); }
       if (faltam.length) { return saida('a_definir', 'Destino a definir: a alta depende dos dados que faltam.'); }
       return saida('alta', 'Alta com tratamento do foco, sinais de alarme por escrito e retorno: sem disfunção de órgão.');
@@ -573,6 +574,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (sv(ctx, 'pas') === null) { return saida('a_definir', 'Destino a definir: falta medir a pressão.'); }
       if (houveChoque || houvePA) { return saida('observacao', c.destinoTexto); }
       motivos = motivos.concat(barreirasAlta(ctx));
+      if (volume) { motivos.push('Recebeu volume: confirmar que a melhora se mantém.'); }
       if (motivos.length) { return saida('observacao', c.destinoTexto); }
       if (faltam.length) { return saida('a_definir', 'Destino a definir: a alta depende dos dados que faltam.'); }
       return saida('alta', idHip === 'hipovolemico' ? 'Alta com hidratação por via oral e sinais de alarme: não houve hipotensão nem sinal de choque.' : 'Alta com a medicação revista e retorno marcado: não houve hipotensão nem sinal de choque.');
@@ -1139,11 +1141,19 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       }, 'esicm2025'),
     criterio('infeccao_app', 'infeccao_sem_sepse', 'Infecção sem disfunção de órgão até agora (regra do app)', infeccaoSimples,
       'Há febre ou foco, sem hipotensão, confusão, queda da urina ou enchimento lento. Trate o foco e reavalie: o que falta examinar ainda pode mudar isso.', 'ssc2026'),
+    criterio('dengue_simples_app', 'hipovolemico', 'Dengue suspeita, sem sinal de alarme respondido e sem choque (regra do app)',
+      function (ctx) { return sim(ctx, 'dengue_suspeita') && !dengueChoque(ctx) && !dengueAlarme(ctx) && !choque(ctx) && !hipotensaoReal(ctx) && !sepse(ctx); },
+      'O risco da dengue é o plasma sair do vaso, em geral quando a febre baixa. Por isso o tratamento é hidratar e reavaliar, e a pergunta que decide é a dos sinais de alarme.', 'ms_dengue'),
+    criterio('hipotensao_app', 'hipotensao_sem_choque', 'Pressão baixa, bem perfundido e ainda sem explicação (regra do app)',
+      function (ctx) { return hipotensaoReal(ctx) && !habitual(ctx) && !choque(ctx) && !sim(ctx, 'excesso_remedio') && !choqueSemCausa(ctx) && !causaConhecida(ctx); },
+      'A pressão está baixa, mas nada mostra falta de fluxo. Observe e repita a medida: pode ser o começo de algo. Não dar alta antes de explicar o número.', 'esicm2014'),
     criterio('sem_choque_app','hipotensao_sem_choque', 'Pressão baixa sem sinal de má perfusão (regra do app)',
       function (ctx) { return habitual(ctx) && !choque(ctx); },
       'Pressão habitualmente baixa, sem sintoma agora, com enchimento capilar, consciência e diurese normais e sem nenhuma resposta positiva de alarme. Choque é falta de fluxo, não um número. Pode ir para casa com orientação, depois de medir a pressão em pé.', 'esicm2014')
   ];
 
+  // Causa ainda aberta: a tela não recolhe nenhuma pergunta essencial
+  CRITERIOS.forEach(function (k) { if (k.id === 'choque_sem_causa_app') { k.provisorio = true; } });
   // ---------- Red flags ----------
   function flag(id, quando, texto, acao, fonte) { return { id: id, quando: quando, texto: texto, acao: acao, fonte: fonte }; }
   var REDFLAGS = [

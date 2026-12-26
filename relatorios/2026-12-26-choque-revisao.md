@@ -76,3 +76,22 @@ Feita sobre o rascunho, antes das correções. Fontes lidas por extração autom
 - T20. PAD >= PAS e Glasgow não inteiro: recusar com aviso.
 - T21/T22. Faixa sem corte (dose em até 45 caracteres); "sintomático(a)" pelo sexo; total do volume no SOAP.
 - Perguntas: com critério grave fechado, as demais viram "opcionais" recolhidas, para não passar de 14.
+
+## Situação final (26/12/2026)
+- Falhas do testador corrigidas e casos refeitos. Sorteios na versão final: nenhuma alta com red flag, hipotensão, volume ou vasopressor; nenhum antitrombótico com sangramento ou dissecção; nenhuma cardioversão sem ECG lido.
+- NÃO liberado para uso com paciente: falta o médico conferir doses e decidir os pontos abaixo.
+
+### Decisões do médico
+1. Ceftriaxona 2 g EV como padrão na sepse sem foco definido.
+2. Noradrenalina em gotas, sem bomba (4 mcg/mL, teto por peso): manter como ponte?
+3. Infecção sem disfunção: alta com foco definido e tudo normal; idoso, imunossuprimido, hepatopata e gestante em observação.
+4. Jovem com PAS baixa habitual: alta, mas a tela pede "Retirar alerta" antes.
+5. Hipotensão bem perfundida sem explicação: observação.
+6. Cortes que barram alta: FC <50 ou >110, FR >22, SpO2 <94, Tax >=38, glicemia <70 ou >300, PAS >=180.
+7. Tranexâmico no TCE isolado até 3 h; insulina em dose alta com CIATox; CIDs I21.9, O00.9, I71.3, T50.9, A49.9.
+8. HDA: alvo de PAM perto de 65, sem pressão permissiva (regra do app).
+
+### Ainda aberto
+- Séptico com 15 perguntas e ITU simples com 21 (meta: 14).
+- Antibiótico por foco na infecção simples depende dos próximos capítulos.
+- Não testado: impressora real, computador do hospital, horários diferentes entre etapas.

@@ -58,7 +58,7 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 - A pasta `app-antigo` guarda a versão de 23/12/2026, copiada do Google Drive. Serve só para consulta e reaproveitamento: não editar.
 - Faltam no `app-antigo` quatro arquivos que o `index.html` chama: `48-intubado-vni-doses.js`, `49-cardiologia-revisao.js`, `50-gastro-trauma-revisao.js` e `51-sedacao-anestesico-altitude.js`. Não recriar por suposição; pedir ao médico.
 - O app novo fica na pasta `app-novo`, começado do zero em 26/12/2026 por decisão do médico. As peças seguem o `app-novo/CONTRATO.md` e o contrato do capítulo.
-- Capítulo 1, reação alérgica: rascunho pronto, decisões do médico pendentes em `relatorios/`. Capítulo 2, choque: em andamento, com diretrizes, sociedades brasileiras e artigos (autorizado pelo médico em 26/12/2026).
+- Capítulo 1, reação alérgica: rascunho pronto, decisões do médico pendentes em `relatorios/`. Capítulo 2, choque (`choque*.js`): rascunho pronto, feito com diretrizes, sociedades brasileiras e artigos, com decisões pendentes no relatório. Novos capítulos usam o `documentos-motor.js` e as lições do `CONTRATO-choque.md`.
 - Conteúdo pediátrico espera o material do médico. Não adaptar dose de adulto para criança.
 
 ## Equipe

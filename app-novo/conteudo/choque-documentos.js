@@ -88,6 +88,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     return '';
   }
+  // Sem timpanismo nem deslizamento ausente, o lado mudo ainda pode ser sangue
+  function faltaPercutir(ctx, u) { return !u.houveSim(ctx, 'timpanismo') && !altera(ctx, u, ['us_deslizamento']) && !u.fez(ctx, 'descompressao') && !u.fez(ctx, 'drenagem'); }
   // Nome conforme o paciente e causa associada. CID da causa: a conferir.
   function ajustarHipotese(ctx, hip, u) {
     var a = [];
@@ -97,6 +99,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (hip === 'hemorragico') {
       if (ectopica(ctx, u)) a.push('suspeita de gestação ectópica rota (CID O00.9)');
       if (aneurisma(ctx, u)) a.push('suspeita de aneurisma roto da aorta abdominal (CID I71.3)');
+    }
+    if (hip === 'pneumotorax_hipertensivo' && faltaPercutir(ctx, u)) {
+      return { nome: 'Murmúrio abolido de um lado, com instabilidade: pneumotórax hipertensivo ou hemotórax a definir pela percussão', associados: a };
+    }
+    if (hip === 'infeccao_sem_sepse') {
+      [['foco_urina', 'foco urinário provável'], ['foco_pulmao', 'foco pulmonar provável'], ['foco_pele', 'foco em pele provável'], ['foco_meninge', 'foco meníngeo a afastar']].forEach(function (f) { if (u.houveSim(ctx, f[0])) a.push(f[1]); });
     }
     if (hip === 'medicamentoso' && !u.houveHipotensao(ctx)) {
       return { nome: u.houveSim(ctx, 'excesso_remedio') ? 'Uso de medicamento acima da dose, sem hipotensão medida' : 'Possível efeito de medicamento, sem hipotensão medida', cid: 'T50.9', cidOpcoes: 'T50.9 (medicamento não especificado); trocar pelo CID do medicamento', associados: a };
@@ -285,6 +293,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         break;
       case 'pneumotorax_hipertensivo':
         l = fez('drenagem') ? ['Manter o dreno em selo d\'água e reavaliar a ausculta'] : fez('descompressao') ? ['Drenagem de tórax em seguida à descompressão', 'Vigiar recidiva até o dreno estar funcionando'] :
+          faltaPercutir(ctx, u) ? ['Percutir o tórax antes de puncionar: som timpânico indica descompressão imediata; som maciço sugere hemotórax ou derrame'] :
           ['Descompressão torácica imediata, sem esperar radiografia, seguida de drenagem'];
         l.push('Evitar ventilação com pressão positiva antes da drenagem, se possível');
         break;

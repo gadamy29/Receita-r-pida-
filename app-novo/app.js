@@ -278,7 +278,7 @@ function avaliar() {
   }, 0);
   const fila = pendP.map((p, i) => ({p: p, i: i, s: separa(p)}))
     .sort((a, b) => (b.p.essencial ? 1 : 0) - (a.p.essencial ? 1 : 0) || (a.p.essencial ? a.i - b.i : b.s - a.s || a.i - b.i)).map(x => x.p);
-  const vistas = pv.map(p => p.id), pesam = grave ? fila.filter(p => p.essencial && mudaConduta(q, p, principal || grave.hipotese, vistas)) : fila;
+  const vistas = pv.map(p => p.id), pesam = grave && !grave.provisorio ? fila.filter(p => p.essencial && mudaConduta(q, p, principal || grave.hipotese, vistas)) : fila;
   const opcionais = fila.filter(p => pesam.indexOf(p) < 0), faltam = todas.filter(id => !opcionais.some(p => p.id === id));
 
   return {
@@ -752,6 +752,9 @@ function pintarDireita() {
       ${(S.q.condutas || {})[P] && !menor() ? (d => `<button class="bt ver ${d.destino}" data-a="pular" data-id="s-conduta" data-f="verconduta"><b>${esc(DESTINO[d.destino] || '')}</b>${d.destino === 'a_definir' ? (d.faltam.length ? '<span>: faltam ' + d.faltam.length + '</span>' : '') : abertos() ? '<span>&nbsp;· ' + abertos() + ' em aberto</span>' : ''}<em>ver conduta</em></button>`)(destinoDe(P)) : ''}`;
   } else if (A.empate.length) {
     topo = `<p class="origem">Ainda sem uma líder</p><p class="lider">Empate</p><p>${esc(A.empate.map(nomeHip).join(' e '))}. Responda a próxima pergunta para separar, ou escolha uma abaixo.</p>`;
+  } else if (semLider()) {
+    const d = destinoDe(null);
+    topo = `<p class="origem">Nenhuma hipótese se destacou</p><p class="lider neutro">${esc(DESTINO[d.destino])}</p><p>${esc(d.texto)}</p>${d.motivos.length ? itens(d.motivos, esc) : ''}<p class="nota">Se já tem uma suspeita, escolha uma hipótese abaixo.</p>`;
   } else topo = '<p class="origem">Raciocínio</p><p class="lider neutro">Sem dados suficientes</p><p>Responda às perguntas do centro. A hipótese aparece quando houver base para ela.</p>';
 
   const maior = Math.max(8, A.ranking.length ? A.ranking[0].pontos : 0);
@@ -781,6 +784,8 @@ function pintarDireita() {
     ${Object.keys(A.erros).length ? `<section class="bloco">${dobra('erros', (n => n > 1 ? n + ' itens do conteúdo com erro, ignorados' : '1 item do conteúdo com erro, ignorado')(Object.keys(A.erros).length), itens(Object.keys(A.erros), k => esc(k + ': ' + A.erros[k])))}</section>` : ''}`;
   dir.scrollTop = pos;
 }
+/* Tudo respondido e nenhuma hipótese: mostrar o mesmo destino que vai para o SOAP. */
+const semLider = () => !menor() && typeof S.q.destino === 'function' && A.dados >= 8 && !A.fila.some(p => p.essencial);
 const semArquivo = () => [[RR.exames[S.q.id], 'exames complementares'], [RR.documentos[S.q.id], 'documentos']].filter(x => !x[0]).map(x => x[1]);
 function dobraAberta(id, xs) { return xs.length <= 5 ? xs.join('') : xs.slice(0, 4).join('') + dobra(id, 'Mais ' + (xs.length - 4), xs.slice(4).join('')); }
 
@@ -979,7 +984,7 @@ function folhaImpressa(t, via) {
   const u = S.ctx.unidade, m = (RR.documentos.base || {}).medico || {}, nome = DOCS.filter(x => x[0] === t)[0], hoje = new Date();
   const p2 = n => ('0' + n).slice(-2), data = p2(hoje.getDate()) + '/' + p2(hoje.getMonth() + 1) + '/' + hoje.getFullYear();
   const crm = m.crm ? (/crm/i.test(m.crm) ? m.crm : 'CRM ' + m.crm) : '';
-  return `<section class="folha${t === 'soap' || t === 'clm' ? ' longa' : ''}"><header>${u && lista(u.linhas).some(l => l.indexOf(u.nome) >= 0) ? '' : `<b>${esc(u ? u.nome : '')}</b>`}${u ? (lista(u.linhas).length ? lista(u.linhas) : [[u.cidade, u.uf].filter(Boolean).join(' – ')]).map(l => l.indexOf(u.nome) >= 0 ? `<b>${esc(l)}</b>` : `<span>${esc(l)}</span>`).join('') : ''}</header>
+  return `<section class="folha${t === 'soap' || t === 'clm' || t === 'encaminhamento' ? ' longa' : ''}"><header>${u && lista(u.linhas).some(l => l.indexOf(u.nome) >= 0) ? '' : `<b>${esc(u ? u.nome : '')}</b>`}${u ? (lista(u.linhas).length ? lista(u.linhas) : [[u.cidade, u.uf].filter(Boolean).join(' – ')]).map(l => l.indexOf(u.nome) >= 0 ? `<b>${esc(l)}</b>` : `<span>${esc(l)}</span>`).join('') : ''}</header>
     <h1>${esc(nome[2])}</h1>${via ? `<p class="via">${esc(via)}</p>` : ''}
     <p class="pac">Paciente: ${esc(S.ctx.pac.nome.trim()) || '______________________________________'} &nbsp; CPF: ____________________</p>
     <div class="txt">${S.docs[t].seg.map(x => !x.p ? esc(x.t) : ehVitais(x.t) ? x.t.split(', ').map(y => /___/.test(y) ? `<i>${esc(y)}</i>` : esc(y)).join(', ') : `<i>${esc(x.t)}</i>`).join('')}</div>

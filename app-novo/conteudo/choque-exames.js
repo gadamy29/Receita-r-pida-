@@ -246,7 +246,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'tipagem', nome: 'Tipagem sanguínea e prova cruzada', prioridade: 'pedir',
-      se: function (ctx) { return sangra(ctx) || (investigar(ctx) && simEm(ctx, ['atraso_menstrual'])); },
+      se: function (ctx) { return sangra(ctx) || (investigar(ctx) && (simEm(ctx, ['atraso_menstrual', 'dor_costas']) || alteradoEm(ctx, ['pulsacao_abdominal', 'us_aorta']))); },
       motivo: 'No choque hemorrágico falta quem carregue oxigênio, e o soro não faz isso. Colher cedo adianta o sangue compatível.',
       muda: 'Permite trocar o sangue de emergência pelo do próprio tipo. Também informa o Rh, que importa na gestante.',
       seNormal: 'Não se aplica: é preparo, não diagnóstico.',
@@ -369,7 +369,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- Urina e gestação ----------
     {
       id: 'urina', nome: 'Urina tipo 1 (EAS); urocultura se houver', prioridade: 'considerar',
-      se: function (ctx) { return investigar(ctx) && (infeccao(ctx) || simEm(ctx, ['trauma_recente'])); },
+      se: function (ctx) { return simEm(ctx, ['foco_urina']) || (investigar(ctx) && (infeccao(ctx) || simEm(ctx, ['trauma_recente']))); },
       motivo: 'O trato urinário é um foco comum de sepse, e no idoso pode vir sem ardência. No trauma, procura sangue.',
       muda: 'Reforça o foco urinário e a escolha do antibiótico. Com cálculo e infecção, a via urinária obstruída precisa ser drenada: transferir.',
       seNormal: 'Sem leucócitos na urina, infecção urinária fica improvável. Se houver obstrução, a urina infectada pode não descer: o ultrassom do rim ajuda.',
