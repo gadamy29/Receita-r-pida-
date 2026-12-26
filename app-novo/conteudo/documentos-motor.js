@@ -32,6 +32,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   - Resposta marcada vence o típico. O que não foi perguntado ou examinado sai como "Não informado" ou "Não examinado".
   - "pendentes" traz trechos que existem literalmente no texto.
   - "Realizado" só tem o que foi marcado como feito. Dose ou volume que o passo não define com um valor único fica ___.
+  - Passo da queixa com volume:true e mlDose entra como volume, com a quantidade.
+  - u.essenciaisNormais(ctx) só é verdadeiro com todo exame essencial aplicável respondido normal.
   - Destino vem só de queixa.destino. Sem ela, fica a definir; nunca vira alta.
 
   Atestado: Resolução CFM 2.381/2024, art. 5º. https://www.legisweb.com.br/legislacao/?id=461136
@@ -194,13 +196,47 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ['monitor', /monitor/i, fixo('monitorização')],
     ['reavaliacao', /reavaliar|reavalia[çc][ãa]o/i, fixo('reavaliação da pressão e da perfusão')]
   ];
+  // Passos cujo id ou começo enganaria a leitura acima. null = lembrete, não é medida e não entra no "Realizado".
+  var POR_ID = {
+    informar_bomba: null, dobutamina_sem_bomba: null, nitrato_nao: null, vni_nao: null, capitulo: null, melhorou: null,
+    sem_volume: ['outro', fixo('volume suspenso por congestão pulmonar')],
+    extravasamento: ['outro', fixo('extravasamento tratado e infusão trocada de acesso')],
+    comprimir: ['hemostasia', fixo('controle do sangramento externo, método ' + VAZIO)],
+    sangramento: ['outro', fixo('sangramento oculto pesquisado')],
+    txa: ['tranexamico', med('ácido tranexâmico', 'EV')],
+    reverter: ['reversao', fixo('reversão do anticoagulante, nome e dose ' + VAZIO)],
+    ectopica: ['outro', fixo('avaliação ginecológica de emergência acionada')],
+    digestiva: ['outro', fixo('medidas para hemorragia digestiva, medicamento e dose ' + VAZIO)],
+    sangue: ['hemocomponente', fixo('hemocomponente, tipo e quantidade ' + VAZIO)],
+    anticoagular: ['heparina', fixo('anticoagulante, nome, via e dose ' + VAZIO)],
+    calcio: ['calcio', fixo('cálcio EV, sal e dose ' + VAZIO)],
+    puncao: ['pericardio', fixo('pericardiocentese, volume retirado ' + VAZIO + ' mL')],
+    descomprimir: ['descompressao', fixo('descompressão torácica, lado ' + VAZIO)],
+    dreno: ['drenagem', fixo('drenagem de tórax, lado ' + VAZIO)],
+    sentado: ['posicao', fixo('mantida a posição sentada')],
+    vni: ['vni', fixo('ventilação não invasiva')],
+    refrataria: ['transferencia', fixo('transferência acionada por falta de resposta à adrenalina IM')],
+    exames: ['exames', fixo('exames coletados')],
+    dengue: ['outro', fixo('hematócrito seriado, sem AAS e sem anti-inflamatório')],
+    em_pe: ['outro', fixo('PA medida em decúbito e em pé')],
+    remedio: ['outro', fixo('medicamentos em uso revistos')],
+    rever: ['outro', fixo('hipótese revista por falta de resposta')]
+  };
   function lerFeito(x) {
-    var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(f.texto), hora = limpar(f.hora);
+    var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(f.texto), hora = limpar(f.hora), id = String(f.id || '');
     if (!t) return null;
-    var titulo = t.split(/[.:;(]/)[0], achou = null, pos = Infinity, alvos = [String(f.id || '').replace(/_/g, ' '), titulo];
-    // "Não dar volume", "Evitar..." não é medida feita com aquele remédio
-    if (!/^(n[ãa]o|evitar|sem)\b/i.test(titulo)) {
+    var titulo = t.split(/[.:;(]/)[0], achou = null, pos = Infinity, alvos = [id.replace(/_/g, ' '), titulo];
+    if (Object.prototype.hasOwnProperty.call(POR_ID, id)) {
+      achou = POR_ID[id];
+      if (!achou) return null;
+    } else if (id === 'deitar' && /acesso/i.test(t)) {
+      achou = ['acesso', fixo('decúbito, monitorização e acesso venoso, local e calibre ' + VAZIO)];
+    } else if (f.volume === true) {
+      achou = FEITOS.filter(function (c) { return c[0] === 'volume'; })[0];
+    } else {
       for (var a = 0; a < alvos.length && !achou; a++) {
+        // "Não dar volume", "Evitar..." não é medida feita com aquele remédio
+        if (a && /^(n[ãa]o|evitar|sem|informe)\s/i.test(titulo)) break;
         FEITOS.forEach(function (c) {
           var i = alvos[a].search(c[1]);
           if (i >= 0 && i < pos) { pos = i; achou = c; }
@@ -208,7 +244,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       }
     }
     if (f.adrenalina === true) achou = FEITOS.filter(function (c) { return c[0] === 'adrenalina'; })[0];
-    var ml = achou && achou[0] === 'volume' ? volumeMl(t) : null;
+    // O volume registrado pelo passo (mlDose) vale mais que o lido no texto
+    var ml = achou && achou[0] === 'volume' ? (num(f.ml) || num(f.mlDose) || volumeMl(t)) : null;
     // "Reavaliar após o volume" não é volume dado
     if (achou && achou[0] === 'volume' && ml === null && /^(reavaliar|ap[óo]s|depois)/i.test(titulo)) achou = FEITOS[FEITOS.length - 1];
     var preparo = /^(preparar|deixar|separar)/i.test(titulo) && achou && /vasopressor|inotropico|adrenalina/.test(achou[0]);
@@ -216,7 +253,6 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       achou ? achou[2](t, f, ml) : minuscula(semPonto(titulo));
     return { cat: achou ? (preparo ? 'preparo' : achou[0]) : 'outro', texto: curta + (hora ? ', às ' + hora : ', hora ' + VAZIO), ml: ml, hora: hora };
   }
-  function feitos(ctx) { return lista(obj(ctx).feitos).map(lerFeito).filter(Boolean); }
 
   // ---------- momentos do atendimento ----------
   function medidas(ctx) { return lista(obj(ctx).medidas).filter(function (m) { return m && typeof m === 'object'; }); }
@@ -258,11 +294,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function chamar(f, ctx) { try { return typeof f === 'function' ? f(ctx) : null; } catch (e) { return null; } }
 
   // Ferramentas entregues à config do capítulo
-  var u = {
+  var UTIL = {
     VAZIO: VAZIO, resposta: resposta, houveSim: houveSim, achado: achado, achadoPior: achadoPior, sinais: sinais, momentos: momentos,
     porSexo: porSexo, ladoEsquerdo: ladoEsquerdo,
     marcado: function (ctx, id) { return parte(ctx, 'c')[id] === true; },
-    fez: function (ctx, cat) { return feitos(ctx).some(function (f) { return f.cat === cat; }); },
     houveHipotensao: function (ctx) { return momentos(ctx).some(function (x) { return sinais(x).hipotenso; }); },
     houveFebre: function (ctx) { return momentos(ctx).some(function (x) { return sinais(x).febril; }); },
     // Melhora exige medida e exame atuais, não a falta deles
@@ -298,6 +333,26 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var FRASES = obj(cfg.frases), SINTOMAS = obj(cfg.sintomas), EPISODIO = obj(cfg.episodio);
 
     function queixa() { return obj(RR.queixas[ID]); }
+    function feitos(ctx) {
+      return lista(obj(ctx).feitos).map(function (x) {
+        var f = obj(x), c = obj(obj(queixa().condutas)[f.hipotese]), p = porId(lista(c.passos).concat(lista(c.seNaoResponder)), f.id);
+        // Passo marcado com volume:true na queixa; mlDose é o volume daquela etapa
+        if (!p || p.volume !== true) return lerFeito(x);
+        var ml = num(f.ml) || num(f.mlDose) || num(typeof p.mlDose === 'function' ? chamar(p.mlDose, ctx) : p.mlDose);
+        return lerFeito(Object.assign({}, f, { volume: true, ml: ml }));
+      }).filter(Boolean);
+    }
+    // Ferramentas da config, com o que depende desta queixa
+    var u = Object.assign({}, UTIL, {
+      fez: function (ctx, cat) { return feitos(ctx).some(function (f) { return f.cat === cat; }); },
+      destino: function (ctx, hip) { return verDestino(ctx, hip).destino; },
+      // Todos os exames essenciais que se aplicam foram feitos e estão normais, sem alteração em avaliação anterior
+      essenciaisNormais: function (ctx) {
+        var todos = lista(queixa().exame).filter(Boolean), l = todos.filter(function (x) { return x.essencial && aplicavel(ctx, x); });
+        if (todos.some(function (x) { return achadoPior(ctx, x.id) === 'alterado'; })) return false;
+        return l.length > 0 &&l.every(function (x) { return achado(ctx, x.id) === 'normal' && !alteradoAntes(ctx, x.id); });
+      }
+    });
     // Chamada protegida: erro na config não derruba o documento
     function usar(nome, reserva) {
       if (typeof cfg[nome] !== 'function') return reserva;
@@ -514,7 +569,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       var t = obj(obj(obj(queixa().condutas)[hip]).observacao).tempo;
       var fontes = [limpar(typeof t === 'string' ? t : chamar(t, ctx)), v.texto];
       for (var i = 0; i < fontes.length; i++) {
-        var m = fontes[i].match(/pelo menos \d+ ?h(?:oras)?|\d+ a \d+ ?h(?:oras)?|reavaliar em \d+ ?h(?:oras)?|até [^.;]+/i);
+        var m = fontes[i].match(/pelo menos \d+ ?h(?:oras)?|m[íi]nimo de \d+ ?h(?:oras)?|\d+ a \d+ ?h(?:oras)?|reavaliar em \d+ ?h(?:oras)?|até [^.;]+/i);
         if (m) return ' Tempo previsto: ' + minuscula(m[0]);
       }
       return '';

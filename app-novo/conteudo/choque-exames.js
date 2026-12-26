@@ -39,6 +39,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     capilar: 'Glicemia à beira do leito no choque, 2022 (https://pmc.ncbi.nlm.nih.gov/articles/PMC9758800/)',
     tap: 'HC-UFTM, POP de TAP, versão 2, 2026 (https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-sudeste/hc-uftm/documentos/procedimentos-e-rotinas-operacionais-padrao/pops/POP.HCUFTMUACAP.011DeterminacaodoTempodeAtivacaodaProtrombinaversao2.pdf)',
 
+    v4r: 'AAFP, Right Ventricular Infarction, 1999 (https://www.aafp.org/pubs/afp/issues/1999/1015/p1727.html)',
+    sincope: 'AAFP, resumo da diretriz ACC/AHA/HRS 2017 de síncope, 2018 (https://www.aafp.org/afp/2018/0401/p478)',
+    aaa: 'Ultrassom à beira do leito no aneurisma de aorta abdominal, metanálise, J Clin Ultrasound, 2024 (https://pmc.ncbi.nlm.nih.gov/articles/PMC11821468)',
+    intox: 'EMCrit IBCC, intoxicação por bloqueador de cálcio e betabloqueador, fonte secundária (https://emcrit.org/ibcc/ccb)',
+
     // Já verificadas no capítulo de reação alérgica.
     pcdtSca: 'Ministério da Saúde, PCDT Síndromes Coronarianas Agudas (https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2020/pcdt_sindromescoronarianasagudas.pdf)',
     sbd: 'Sociedade Brasileira de Diabetes, Orientações sobre hipoglicemia, 2023 (https://diabetes.org.br/wp-content/uploads/2023/09/Orientacoes_Hipoglicemia_SBD.pdf)',
@@ -95,25 +100,46 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Cortes abaixo: escolha operacional, só para mostrar o exame.
   function quedaDaHabitual(ctx) {
     var h = sv(ctx, 'pasHabitual');
-    return h !== null && h > 0 && vitalEm(ctx, 'pas', function (p) { return p < 0.7 * h; });
+    return h !== null && h > 0 && vitalEm(ctx, 'pas', function (p) { return h - p >= 40 || p < 0.7 * h; });
+  }
+  // Mesmo critério de choque.js: PAS < 90 ou PAM < 65 (a queda da habitual entra em maPerfusao).
+  function hipotenso(ctx) {
+    return emAlgum(ctx, function (m) {
+      var s = sv(m, 'pas'), d = sv(m, 'pad');
+      return s !== null && (s < 90 || (d !== null && (s + 2 * d) / 3 < 65));
+    });
   }
   function maPerfusao(ctx) {
     return alteradoEm(ctx, ['estado_geral', 'perfusao', 'extremidades', 'livedo', 'neurologico']) ||
       simEm(ctx, ['sincope', 'sintoma_agora', 'diurese_baixa']) ||
       vitalEm(ctx, 'glasgow', function (g) { return g < 15; }) || quedaDaHabitual(ctx);
   }
-  var SINTOMAS = ['febre_infeccao', 'sangramento_visivel', 'melena_hematemese', 'trauma_recente', 'vomito_diarreia',
+  var SINTOMAS = ['suspeita_infeccao', 'dor_rasga', 'dor_costas', 'dengue_suspeita', 'dengue_alarme', 'excesso_cardiaco', 'febre_infeccao','sangramento_visivel', 'melena_hematemese', 'trauma_recente', 'vomito_diarreia',
     'dor_toracica', 'dispneia', 'dor_abdominal', 'exposicao_alergeno', 'parou_corticoide', 'excesso_remedio', 'atraso_menstrual'];
   // PA habitualmente baixa, sem sintoma e bem perfundido: exige resposta explícita.
   function habitualBem(ctx) {
     return parte(ctx, 'r').pa_habitual_baixa === 'sim' && nao(ctx, 'sintoma_agora') && normal(ctx, 'perfusao') &&
-      !maPerfusao(ctx) && !simEm(ctx, SINTOMAS) && !febre(ctx) && !spo2Baixa(ctx) && !ritmo(ctx);
+      !maPerfusao(ctx) && !simEm(ctx, SINTOMAS) &&
+      !alteradoEm(ctx, ['abdome', 'toque_retal', 'pulsacao_abdominal', 'us_aorta', 'us_abdome_fast', 'us_derrame', 'us_vd', 'jugulares']) && !febre(ctx) && !spo2Baixa(ctx) && !ritmo(ctx);
   }
   function investigar(ctx) {
-    return !habitualBem(ctx) && (maPerfusao(ctx) || vitalEm(ctx, 'pas', function (p) { return p < 90; }));
+    return !habitualBem(ctx) && (maPerfusao(ctx) || hipotenso(ctx));
+  }
+  function dissecao(ctx) { return simEm(ctx, ['dor_rasga']); }
+  // 50 anos: regra do app (relatório de revisão, R6).
+  function aneurisma(ctx) {
+    var i = idade(ctx);
+    return simEm(ctx, ['dor_costas']) || alteradoEm(ctx, ['pulsacao_abdominal', 'us_aorta']) ||
+      (i !== null && i >= 50 && (simEm(ctx, ['dor_abdominal', 'sincope']) || investigar(ctx)));
+  }
+  function dengue(ctx) { return simEm(ctx, ['dengue_suspeita', 'dengue_alarme']); }
+  function intoxicado(ctx) { return simEm(ctx, ['excesso_remedio', 'excesso_cardiaco']); }
+  function intoxCardiaca(ctx) {
+    return simEm(ctx, ['excesso_cardiaco']) ||
+      (simEm(ctx, ['excesso_remedio']) && !nao(ctx, 'excesso_cardiaco') && (tem(ctx, 'betabloqueador') || tem(ctx, 'bloqueador_calcio')));
   }
   function febre(ctx) { return vitalEm(ctx, 'tax', function (t) { return t >= 38 || t < 36; }); }
-  function infeccao(ctx) { return simEm(ctx, ['febre_infeccao']) || febre(ctx); }
+  function infeccao(ctx) { return simEm(ctx, ['febre_infeccao', 'suspeita_infeccao']) || febre(ctx); }
   function spo2Baixa(ctx) { return vitalEm(ctx, 'spo2', function (s) { return s < 94; }); }
   function ritmo(ctx) { return vitalEm(ctx, 'fc', function (f) { return f < 50 || f > 150; }); }
   function sangra(ctx) {
@@ -121,14 +147,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       alteradoEm(ctx, ['toque_retal', 'us_abdome_fast']);
   }
   function coracao(ctx) {
-    return simEm(ctx, ['dor_toracica']) || alteradoEm(ctx, ['ausculta_cardiaca', 'jugulares', 'us_coracao']) ||
+    return simEm(ctx, ['dor_toracica']) || alteradoEm(ctx, ['ausculta_cardiaca', 'jugulares', 'us_coracao', 'us_vd', 'us_derrame']) ||
       ritmo(ctx) || (tem(ctx, 'cardiopatia') && investigar(ctx));
   }
   function pulmao(ctx) {
     return simEm(ctx, ['dispneia']) || alteradoEm(ctx, ['ausculta_pulmonar', 'us_pulmao']) || spo2Baixa(ctx);
   }
   function suspeitaTep(ctx) {
-    return simEm(ctx, ['dispneia', 'dor_toracica', 'sincope']) || alteradoEm(ctx, ['mmii', 'us_vv_mmii']) ||
+    return simEm(ctx, ['dispneia', 'dor_toracica', 'sincope']) || alteradoEm(ctx, ['mmii', 'us_vv_mmii', 'us_vd']) ||
       tem(ctx, 'tev_previo') || tem(ctx, 'cancer_ativo') || tem(ctx, 'cirurgia_recente');
   }
   function adrenal(ctx) { return tem(ctx, 'corticoide_cronico') || simEm(ctx, ['parou_corticoide']); }
@@ -166,35 +192,57 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'ecg', nome: 'ECG de 12 derivações', prioridade: 'pedir',
-      se: function (ctx) { return !habitualBem(ctx); },
-      motivo: 'Mostra se falta bomba: infarto, bloqueio ou taquiarritmia. Também dá pistas de potássio alto (T apiculada, QRS largo), de tamponamento (baixa voltagem) e de excesso de betabloqueador ou bloqueador de cálcio (bradicardia).',
+      // Sempre na síncope e na intoxicação, mesmo com pressão normal ou paciente já bem (regra do app).
+      se: function (ctx) { return simEm(ctx, ['sincope']) || intoxicado(ctx) || !habitualBem(ctx); },
+      motivo: 'Fazer sempre no desmaio e no excesso de remédio, mesmo com o paciente já bem. Mostra se falta bomba: infarto, bloqueio ou taquiarritmia. Também dá pistas de potássio alto (T apiculada, QRS largo), de tamponamento (baixa voltagem) e de excesso de betabloqueador ou bloqueador de cálcio (bradicardia).',
       muda: 'Supra de ST: reperfusão e transferência. Arritmia que explica a hipotensão: tratar o ritmo, não dar mais volume. Bradicardia em quem usa betabloqueador ou bloqueador de cálcio: ver potássio e função renal, porque os três se somam (BRASH).',
       seNormal: 'Não afasta infarto, TEP nem tamponamento. A taquicardia sinusal é resposta ao choque: procurar a causa, não frear o coração. Potássio alto pode vir com ECG sem as alterações clássicas.',
-      quando: 'Em até 10 minutos, com a reanimação já em curso. Dor que persiste: repetir a cada 10 a 20 minutos. Repetir também se o ritmo ou o quadro mudar.',
+      quando: 'Em até 10 minutos, com a reanimação já em curso. Dor que persiste: repetir a cada 10 a 20 minutos. Repetir também se o ritmo ou o quadro mudar. Na síncope, antes da alta. Na intoxicação, repetir durante a observação, porque QRS, QT e bloqueio podem surgir depois; intervalo conforme o CIATox.',
       semRecurso: 'Usar o monitor ou o desfibrilador para o ritmo; ele não avalia ST com segurança. Dor torácica ou arritmia com hipotensão e sem ECG: transferir.',
-      fonte: fontes(F.sbcDor, F.potassio, F.tampona, F.brash, RAC)
+      fonte: fontes(F.sbcDor, F.sincope, F.intox, F.potassio, F.tampona, F.brash, RAC)
     },
     {
       id: 'ecg_direitas_posteriores', nome: 'ECG com V3R, V4R e V7 a V9', prioridade: 'considerar',
-      se: function (ctx) { return simEm(ctx, ['dor_toracica']) || alteradoEm(ctx, ['jugulares', 'us_coracao']); },
+      se: function (ctx) { return simEm(ctx, ['dor_toracica', 'supra_st', 'supra_inferior']) || alteradoEm(ctx, ['jugulares', 'us_coracao', 'us_vd']); },
       motivo: 'O ECG comum enxerga mal o ventrículo direito e a parede posterior. V3R e V4R: supra em parede inferior (D2, D3, aVF), ou jugular cheia com pulmão limpo. V7 a V9: infra de ST de V1 a V3.',
-      muda: 'Supra de 0,5 mm ou mais em V3R e V4R sugere infarto de ventrículo direito. Ele depende do volume que chega: evitar nitrato e diurético e dar volume com cautela. Supra de 0,5 mm ou mais em V7 a V9 confirma infarto posterior: é reperfusão, mesmo sem supra no ECG comum.',
+      muda: 'Supra de 1 mm ou mais em V4R isolado, ou de 0,5 mm ou mais em 2 derivações direitas vizinhas (V3R e V4R), sugere infarto de ventrículo direito. Ele depende do volume que chega: evitar nitrato e diurético e dar volume com cautela. Supra de 0,5 mm ou mais em V7 a V9 confirma infarto posterior: é reperfusão, mesmo sem supra no ECG comum.',
       seNormal: 'Não afasta infarto de ventrículo direito: o supra nas direitas pode ser passageiro.',
       quando: 'Logo depois do ECG comum, antes de qualquer nitrato. Repetir junto com o ECG seriado.',
       semRecurso: 'É o mesmo aparelho, só mudam os eletrodos. V3R e V4R são o espelho de V3 e V4 à direita. V7 a V9 seguem a altura de V6 para as costas. Anotar no papel a posição usada.',
-      fonte: fontes(F.sbcDor, F.vd, F.vdNormal, RAC)
+      fonte: fontes(F.sbcDor, F.v4r, F.vd, F.vdNormal, RAC)
+    },
+    {
+      id: 'glicemia_potassio_intox', nome: 'Glicemia capilar e potássio seriados (excesso de betabloqueador ou bloqueador de cálcio)', prioridade: 'pedir',
+      se: intoxCardiaca,
+      motivo: 'Os dois remédios deixam o coração lento e fraco, mas a glicose ajuda a separar. O bloqueador de cálcio impede o pâncreas de soltar insulina, e a glicose costuma subir. O betabloqueador pode baixar a glicose e esconde o tremor e a taquicardia. O potássio alto soma com o remédio e piora a bradicardia.',
+      muda: 'Glicose alta com bradicardia e hipotensão favorece bloqueador de cálcio. Glicose baixa: corrigir já. Potássio alto com alteração no ECG: tratar. Se for usada insulina em dose alta, glicose e potássio caem e precisam de controle próximo.',
+      seNormal: 'Não afasta intoxicação. Comprimido de liberação prolongada pode agir horas depois: manter monitor.',
+      quando: 'Na chegada e durante toda a observação. Com insulina em dose alta, a fonte aberta usa glicose a cada 15 a 30 minutos até estabilizar e potássio de hora em hora no início. Sem insulina, intervalo conforme o CIATox.',
+      semRecurso: 'Glicosímetro e ECG repetidos dão conta do começo. Sem potássio na unidade, não iniciar insulina em dose alta por conta própria: discutir com o CIATox e transferir.',
+      fonte: fontes(F.intox, F.brash, F.sbd, RAC)
     },
 
     // ---------- Sangue ----------
     {
       id: 'hemograma', nome: 'Hemograma com plaquetas', prioridade: 'pedir',
-      se: investigar,
+      // Na suspeita de dengue, o item seguinte já inclui o hemograma.
+      se: function (ctx) { return (investigar(ctx) || sangra(ctx)) && !dengue(ctx); },
       motivo: 'Dá o ponto de partida para comparar. No sangramento agudo a hemoglobina pode vir normal: saem hemácias e plasma juntos, e a concentração do que sobra não muda. Ela só cai quando a água dos tecidos, ou o soro, dilui o sangue.',
       muda: 'Hemoglobina caindo entre duas coletas: procurar e controlar o sangramento. Hematócrito subindo com febre: plasma vazando, pensar em dengue grave. Plaqueta baixa: risco de sangrar, sepse ou dengue.',
       seNormal: 'Não afasta hemorragia nem sepse. Em um estudo com 289 pacientes com bactéria no sangue, só 48% tinham leucócitos altos e 17% não tinham nem febre nem leucocitose na chegada.',
       quando: 'Junto com o acesso venoso. Repetir se houver suspeita de sangramento; o intervalo exato não foi confirmado, e o que manda é a evolução. Na dengue com choque, hematócrito a cada 2 horas.',
       semRecurso: 'Decidir por história, pulso, enchimento capilar, consciência e diurese. Sangramento com má perfusão não espera hemoglobina para controlar a fonte e transferir.',
       fonte: fontes(F.trauma, F.fluidos, F.leucoNormal, F.dengue)
+    },
+    {
+      id: 'hemograma_dengue', nome: 'Hemograma seriado (hematócrito e plaquetas), TGO, TGP e albumina', prioridade: 'pedir',
+      se: dengue,
+      motivo: 'Na dengue grave o vaso vaza plasma e as hemácias ficam: o hematócrito sobe antes de a pressão cair. A plaqueta cai junto e ajuda a acompanhar, mas quem mostra o vazamento é o hematócrito. Albumina baixa também indica plasma fora do vaso.',
+      muda: 'Hematócrito subindo: repor volume pelas etapas do Ministério da Saúde. Hematócrito caindo com choque que persiste: procurar sangramento. Caindo com melhora e sem sangrar: rever excesso de soro. Plaqueta baixa: suspender AINE e AAS e evitar injeção intramuscular.',
+      seNormal: 'Não afasta dengue grave: o vazamento costuma vir quando a febre baixa. Sinal de alarme vale mais que hemograma normal.',
+      quando: 'Na chegada. Com sinal de alarme, hematócrito 2 horas após a etapa de volume; com choque, a cada 2 horas. Albumina, TGO e TGP são para sinal de alarme ou choque. Alta só com os cinco critérios do Ministério, entre eles hematócrito estável por 24 horas e plaquetas subindo.',
+      semRecurso: 'Com sinal de alarme e sem hemograma no local: iniciar o volume e transferir. Vigiar pressão de pulso menor que 20 mmHg, extremidades, enchimento capilar e diurese. Ultrassom: líquido no abdome ou na pleura. Prova do laço negativa no choque não afasta.',
+      fonte: fontes(F.dengue, RAC)
     },
     {
       id: 'tipagem', nome: 'Tipagem sanguínea e prova cruzada', prioridade: 'pedir',
@@ -208,7 +256,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'creatinina', nome: 'Creatinina', prioridade: 'pedir',
-      se: investigar,
+      se: function (ctx) { return investigar(ctx) || intoxicado(ctx); },
       motivo: 'O rim é um dos primeiros a perder sangue no choque. A creatinina mostra se ele já sofreu e quais remédios precisam de ajuste.',
       muda: 'Alta ou subindo: suspender AINE, IECA ou BRA, medir diurese e pesar na decisão de transferir.',
       seNormal: 'Não afasta lesão: ela demora para subir. A diurese costuma avisar antes.',
@@ -238,7 +286,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'potassio', nome: 'Potássio', prioridade: 'pedir',
-      se: investigar,
+      // No excesso de betabloqueador ou bloqueador de cálcio já há o item seriado.
+      se: function (ctx) { return (investigar(ctx) || intoxicado(ctx)) && !intoxCardiaca(ctx); },
       motivo: 'Alto, pode parar o coração e deixá-lo lento. Baixo, facilita arritmia. No choque ele sobe porque o rim falha e as células soltam potássio.',
       muda: 'Alto com ECG alterado ou bradicardia: tratar já. Alto com sódio baixo: lembrar crise adrenal. Baixo com arritmia: repor com monitor.',
       seNormal: 'Não afasta crise adrenal. Quem parou corticoide costuma ter falta só de cortisol; a aldosterona continua, e o potássio pode ser normal.',
@@ -248,7 +297,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'tgo_tgp', nome: 'TGO e TGP', prioridade: 'considerar',
-      se: function (ctx) { return investigar(ctx) && (infeccao(ctx) || abdome(ctx) || coracao(ctx) || tem(ctx, 'hepatopatia') || simEm(ctx, ['excesso_remedio'])); },
+      se: function (ctx) { return investigar(ctx) && !dengue(ctx) && (infeccao(ctx) || abdome(ctx) || coracao(ctx) || tem(ctx, 'hepatopatia') || simEm(ctx, ['excesso_remedio'])); },
       motivo: 'O fígado que ficou com pouco sangue solta TGO e TGP em grande quantidade. Também ajuda na suspeita de dengue grave, hepatite e intoxicação.',
       muda: 'Subida muito grande mostra que o choque já atingiu órgão: reforça a transferência e o cuidado com remédios que o fígado elimina.',
       seNormal: 'Não afasta choque: a alteração pode aparecer depois.',
@@ -290,7 +339,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       id: 'troponina', nome: 'Troponina seriada', prioridade: 'considerar',
       se: function (ctx) { return !habitualBem(ctx) && coracao(ctx); },
       motivo: 'Mostra se o músculo do coração sofreu. No choque ela sobe também sem coronária fechada: sepse, TEP, arritmia e hipotensão prolongada.',
-      muda: 'Alta com dor ou ECG compatível: conduzir como infarto e transferir. Alta sem isso: indica gravidade; tratar a causa do choque, sem anticoagular só pelo número.',
+      muda: 'Alta com dor ou ECG compatível: conduzir como infarto e transferir, desde que a dor não sugira dissecção (súbita, que rasga ou vai para as costas). Alta sem isso: indica gravidade; tratar a causa do choque, sem anticoagular só pelo número.',
       seNormal: 'Uma dosagem precoce normal não afasta infarto.',
       quando: 'Na chegada. Convencional: segunda coleta entre 3 e 6 horas (SBC 2025); o PCDT do Ministério usa entre 9 e 12 horas do início dos sintomas. Com supra de ST, não esperar.',
       semRecurso: 'Decidir por dor, ECG seriado e contração do coração no ultrassom. Choque com suspeita de causa cardíaca: transferir sem troponina.',
@@ -334,7 +383,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       motivo: 'A gravidez ectópica rota sangra para dentro do abdome. Pode haver pouco ou nenhum sangramento vaginal, e o ombro pode doer porque o sangue irrita o diafragma.',
       muda: 'Positivo com hipotensão ou líquido livre no ultrassom: ectópica rota até prova em contrário. Tipagem, reanimação e transferência imediata para cirurgia.',
       seNormal: 'Quase sempre afasta, mas não sempre: há relato de ectópica rota com teste de urina negativo e hCG de 10 no sangue. A fita costuma positivar a partir de 25 mUI/mL. Com líquido livre sem explicação, manter a suspeita.',
-      quando: 'Na chegada, em toda paciente que pode estar grávida. O valor de hCG não decide se o ultrassom é necessário.',
+      quando: 'Na chegada, em toda mulher que pode engravidar com dor abdominal, desmaio ou hipotensão, mesmo que ela não saiba dizer se a menstruação atrasou ou diga que não. O valor de hCG não decide se o ultrassom é necessário.',
       semRecurso: 'Data da última menstruação e ultrassom convexo procurando líquido entre fígado e rim e na pelve. Líquido livre com hipotensão: transferir sem o teste.',
       fonte: fontes(F.hcgNeg, F.ectopica, RAC)
     },
@@ -342,16 +391,36 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- Imagem ----------
     {
       id: 'rx_torax', nome: 'Radiografia de tórax', prioridade: 'considerar',
-      se: function (ctx) { return !habitualBem(ctx) && (pulmao(ctx) || coracao(ctx) || simEm(ctx, ['trauma_recente']) || (investigar(ctx) && infeccao(ctx))); },
+      se: function (ctx) { return !habitualBem(ctx) && (pulmao(ctx) || coracao(ctx) || dissecao(ctx) || alteradoEm(ctx, ['murmurio_unilateral', 'us_deslizamento']) || simEm(ctx, ['trauma_recente']) || (investigar(ctx) && infeccao(ctx))); },
       motivo: 'Procura pneumonia, congestão, derrame, coração aumentado e mediastino largo. Não é exame para confirmar pneumotórax hipertensivo.',
       muda: 'Pneumonia define o foco. Congestão pede cautela com volume. Mediastino largo com dor torácica: pensar em dissecção de aorta e não anticoagular.',
-      seNormal: 'Não afasta TEP, dissecção nem tamponamento. Deitado, a radiografia vê só cerca de metade dos pneumotórax do trauma (sensibilidade de 47%, contra 91% do ultrassom).',
+      seNormal: 'Não afasta dissecção: o mediastino largo falta em parte dos casos (aparece em 60 a 90%). Dor que rasga com radiografia normal continua suspeita. Também não afasta TEP nem tamponamento. Deitado, a radiografia vê só cerca de metade dos pneumotórax do trauma (sensibilidade de 47%, contra 91% do ultrassom).',
       quando: 'Depois de iniciar a reanimação, de preferência no leito. Hipotensão com murmúrio abolido de um lado: descomprimir antes, sem imagem. Repetir depois de drenar ou intubar.',
       semRecurso: 'Ultrassom: linear para deslizamento da pleura; convexo para linhas B, derrame e consolidação.',
       fonte: fontes(F.sbcDor, F.pneumo, F.pneumoUs, F.tampona, RAC)
     },
     {
-      id: 'tomografia', nome: 'Tomografia, somente se estável e no destino', prioridade: 'considerar',
+      id: 'dissecao_imagem', nome: 'Suspeita de dissecção: ultrassom aqui; angiotomografia de aorta só na referência', prioridade: 'pedir',
+      se: dissecao,
+      motivo: 'Na dissecção, o sangue entra na parede da aorta e pode fechar artérias, vazar para o pericárdio ou romper. O ultrassom procura derrame pericárdico e uma lâmina se mexendo dentro da aorta abdominal. Quem confirma é a angiotomografia de tórax e abdome.',
+      muda: 'Derrame ou lâmina na aorta: suspeita muito forte, acionar cirurgia cardiovascular na referência. Enquanto não for afastada: sem AAS, sem anticoagulante e sem fibrinolítico, mesmo com supra de ST, porque a dissecção pode fechar a coronária.',
+      seNormal: 'Ultrassom e radiografia normais não afastam. A janela com convexo é limitada e não vê a aorta torácica inteira.',
+      quando: 'Ultrassom junto com o ECG, em poucos minutos. Angiotomografia no hospital de destino; não atrasar a transferência por exame local.',
+      semRecurso: 'Medir a pressão nos dois braços, comparar pulsos e procurar déficit neurológico e sopro novo. Suspeita clínica basta para transferir a serviço com angiotomografia e cirurgia.',
+      fonte: fontes(F.sbcDor, RAC)
+    },
+    {
+      id: 'aorta_abdominal', nome: 'Ultrassom de aorta abdominal à beira do leito', prioridade: 'considerar',
+      se: aneurisma,
+      motivo: 'O aneurisma roto pode parecer cólica renal, lombalgia ou desmaio. O ultrassom mede a aorta em poucos minutos, com o transdutor convexo.',
+      muda: 'Aorta acima de 3 cm com dor, desmaio ou hipotensão: aneurisma roto até prova em contrário. Acionar cirurgia vascular e transferir sem esperar tomografia; pedir tipagem.',
+      seNormal: 'Aorta vista inteira e com calibre normal torna aneurisma muito improvável: na metanálise, sensibilidade de cerca de 98% e especificidade acima de 99%, com operador treinado. Gás ou obesidade que escondem a aorta deixam o exame inconclusivo, não normal.',
+      quando: 'Na chegada, em 50 anos ou mais com dor abdominal, nas costas ou no flanco, desmaio ou hipotensão. Não repetir se foi bem visto.',
+      semRecurso: 'Palpar acima do umbigo e comparar pulsos femorais; palpação normal não afasta. Idoso com dor súbita e hipotensão: transferir pela suspeita. O ultrassom vê o aneurisma, mas não afasta ruptura: o sangue atrás do peritônio não aparece no FAST.',
+      fonte: fontes(F.aaa, RAC)
+    },
+    {
+      id: 'tomografia',nome: 'Tomografia, somente se estável e no destino', prioridade: 'considerar',
       se: function (ctx) { return !habitualBem(ctx) && (simEm(ctx, ['trauma_recente', 'dor_abdominal']) || (investigar(ctx) && suspeitaTep(ctx))); },
       motivo: 'Acha a fonte do sangramento, a coleção infectada, o TEP e a dissecção. Entra no pedido de transferência, não na estabilização.',
       muda: 'Define cirurgia, drenagem ou reperfusão no hospital que recebe.',
