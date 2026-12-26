@@ -1,0 +1,93 @@
+# Receita Rápida
+
+App pessoal de um médico emergencista que atende em UPAs e hospitais pequenos do Brasil, muitas vezes como único médico do plantão. Não será vendido nem usado por outras pessoas.
+
+## Ideia central
+
+Um professor ao lado do médico durante o atendimento. Ele conduz o raciocínio, avisa o que faltou perguntar, explica o porquê e entrega os documentos prontos. Com o tempo, o médico aprende a andar sozinho.
+
+O app não é um bulário nem uma lista de doenças. Toda informação aparece dentro do contexto daquele paciente.
+
+## Objetivos, em ordem de prioridade
+
+1. Não deixar passar o paciente de risco.
+2. Não alarmar nem indicar internamento em quadro que pode ir para casa.
+3. Ganhar tempo: resolver quase tudo por clique, em uma só tela.
+4. Ensinar o porquê de cada pergunta, manobra, exame e remédio.
+
+## Fluxo do atendimento
+
+1. Escolher a cidade ou unidade (os documentos saem com o nome dela).
+2. Escolher adulto ou pediátrico. Informar idade, sexo, comorbidades, eventos prévios e remédios em uso.
+3. Registrar os sinais vitais, que já sugerem causas (ex.: SIRS, desidratação).
+4. Escolher a queixa, em pastas por sistema e com termos médicos (ex.: cefaleia).
+5. Fazer as perguntas dirigidas, que se adaptam às respostas e vão da mais abrangente à mais específica.
+6. Fazer o exame físico direcionado, com manobras menos comuns quando mudarem a conduta.
+7. Ver as principais hipóteses, os red flags e os escores calculados na hora.
+8. Ver os exames a pedir, com o motivo, e interpretar os resultados.
+9. Definir a conduta: alta com critérios, observação ou transferência.
+10. Imprimir só o necessário: SOAP, receita para casa, atestado, encaminhamento, pedido de exame.
+
+A medicação interna é prescrita no sistema de cada hospital. O app faz a receita externa.
+
+## Regras do raciocínio clínico
+
+- Partir sempre da queixa, nunca de um diagnóstico pronto.
+- Cada pergunta pede uma única resposta e traz o porquê: qual hipótese muda, e para que lado, com sim e com não.
+- Explicar o mecanismo (fisiopatologia e anatomia) em linguagem simples. Não usar regra decorada do tipo "dói ao comer é estômago".
+- Fazer pesar idade, sexo, epidemiologia, comorbidades, eventos prévios e remédios em uso. Exemplo: bradicardia em quem usa betabloqueador; ou taquicardia ausente no choque pelo mesmo motivo.
+- Avisar quando faltar uma pergunta ou um dado que mude a conduta.
+- Descartar primeiro o que é grave, em tom calmo, de colega para colega.
+- Estratificar o risco antes de sugerir internamento ou conduta agressiva.
+- Considerar a realidade local: poucos recursos, sem todos os exames.
+
+## Fontes
+
+- Base: Tratado de Medicina de Emergência da ABRAMEDE (2025) e os materiais que o médico enviar.
+- Complemento: sociedades brasileiras, Ministério da Saúde, Anvisa, sociedades internacionais da área e artigos de alta qualidade.
+- Toda dose, corte de escore e conduta traz fonte e ano.
+- Nunca inventar dose, número ou referência. Sem fonte, escrever "não confirmado".
+- Se o livro e a diretriz divergirem, registrar os dois e avisar o médico.
+- Ao receber um material, incluir todas as doenças que estão nele.
+
+## Estado atual
+
+- O app novo está sendo feito do zero, um capítulo por vez, e ainda não está em uso.
+- Ordem: abordagem inicial do paciente grave; depois sinais e sintomas; depois pacientes em observação, documentos e aba de medicamentos.
+- Valores do livro entram como estão, marcados "a conferir". Só perdem a marca depois que o revisor-doses conferir e o médico aprovar.
+- Conteúdo pediátrico espera o material do médico. Não adaptar dose de adulto para criança.
+
+## Equipe
+
+| Agente | Quando usar |
+|---|---|
+| conteudo-clinico | Escrever ou ampliar queixas, perguntas, hipóteses e condutas |
+| exames | Indicação e interpretação de laboratório, ECG e imagem |
+| revisor-doses | Conferir doses, interações e contraindicações (só aponta) |
+| calibrador-risco | Conferir red flags, critérios de alta e excesso de alarme (só aponta) |
+| documentos | SOAP, receita, atestado, encaminhamento e pedido de exame |
+| programador | Telas, cliques, cálculos e impressão |
+| testador | Simular casos e procurar falhas (só aponta) |
+
+### Ordem de trabalho para um capítulo
+
+1. conteudo-clinico escreve e exames complementa.
+2. revisor-doses e calibrador-risco conferem.
+3. O médico lê os apontamentos e decide.
+4. documentos e programador colocam no app.
+5. testador simula casos antes de publicar.
+
+Para ajuste pequeno de texto ou tela, não acionar a equipe toda.
+
+## Limites
+
+- Nenhuma mudança clínica entra no app sem aprovação do médico.
+- Tarefa agendada só relata, não altera o app.
+- Nenhum dado que identifique paciente nos arquivos. Usar só o número sequencial.
+- Antes de mudança grande, fazer cópia do arquivo na pasta `copias`.
+- Não publicar no Netlify. O médico publica.
+- Ao terminar, listar só os arquivos modificados.
+
+## Como falar com o médico
+
+Português do Brasil, direto, organizado e com termos médicos corretos. Ele não é programador: explicar os passos técnicos de forma simples.
