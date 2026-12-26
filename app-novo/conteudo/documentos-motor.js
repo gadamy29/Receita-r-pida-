@@ -19,7 +19,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     episodio         {idContexto: frase}             contexto que é do episódio, não histórico
     rotulos          {id: nome}                      nomes para "faltam" e "Não examinado"
     plano            (ctx, hip, u) -> [frases]
-    vigiar, retorno  textos do fechamento
+    vigiar, retorno  textos do fechamento; retorno pode ser (ctx, hip, u) -> texto
+    sistemas         {rotulo: [ids]}                 ordem dos exames dentro do sistema; rótulo novo vira sistema novo
+    exameIndependente true: um achado alterado não apaga o típico dos outros do mesmo sistema; exameTipico decide
+    exameExtra       [ids]                          itens que a queixa não pergunta, mas entram no exame
+    feitos           [[categoria, padrão, (texto) -> frase]] medidas próprias do capítulo, somadas às daqui
+    resumo           (ctx, destino, u) -> bool       se o resumo da emergência entra no encaminhamento e na Central
     receita          {hip: [itens]}
     semReceita       (ctx, hip, u) -> aviso ou ''
     orientacoes      {hip: [..], geral: [..], transferencia: [..]}
@@ -38,6 +43,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   - Passo da queixa com volume:true e mlDose entra como volume, com a quantidade.
   - u.essenciaisNormais(ctx) só é verdadeiro com todo exame essencial aplicável respondido normal.
   - Destino vem só de queixa.destino. Sem ela, fica a definir; nunca vira alta.
+  - Pergunta com "opcoes": ctx.r[id] é o id da opção e a frase vem do soap dela. u.opcao(ctx, id) devolve o id, em qualquer pergunta.
+  - Queixa com "mapa": ctx.local é a lista de regiões. A frase do local sai no "consulta" do capítulo; vazio sai como "Não informado".
+  - Atestado: sem op.dias, vale a sugestão de queixa.atestado[hip]. diasSugeridos(ctx, conclusao) -> {dias, porque} ou null, para a tela.
 
   Atestado: Resolução CFM 2.381/2024, art. 5º. https://www.legisweb.com.br/legislacao/?id=461136
   O nome do paciente não é salvo aqui.
@@ -246,8 +254,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var LEMBRETE = /^(nao|sem|informar|confirmar|afastar)_|_(nao|falta|sem_bomba|tempo)$/;
   function comHora(s, hora) { return s + (hora ? ', às ' + hora : ', hora ' + VAZIO); }
   // O "Realizado" nunca derruba o documento: passo desconhecido ou com erro sai pela primeira oração
-  function lerFeito(x) {
-    try { return interpretar(x); } catch (e) {
+  function lerFeito(x, extras) {
+    try { return interpretar(x, extras); } catch (e) {
       var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(String(f.texto || '').split(/[.:;(]/)[0]), hora = limpar(f.hora);
       return t ? { cat: 'outro', texto: comHora(minuscula(t), hora), ml: null, hora: hora } : null;
     }
@@ -261,18 +269,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     return null;
   }
-  function lerFeitos(ctx, idQueixa, filtro) {
+  function lerFeitos(ctx, idQueixa, filtro, extras) {
     return lista(obj(ctx).feitos).filter(function (x) { return !filtro || filtro(x); }).map(function (x) {
       var f = obj(x), p = acharPasso(f, idQueixa);
       if (f.acao === false || (p && p.acao === false)) return null;
       // f.volume é o volume em mL gravado no "Feito"; mlDose do passo é a reserva
       if (p && p.volume === true && !(num(f.volume) > 0)) {
-        return lerFeito(Object.assign({}, f, { volume: true, ml: num(typeof p.mlDose === 'function' ? chamar(p.mlDose, ctx) : p.mlDose) }));
+        return lerFeito(Object.assign({}, f, { volume: true, ml: num(typeof p.mlDose === 'function' ? chamar(p.mlDose, ctx) : p.mlDose) }), extras);
       }
-      return lerFeito(x);
+      return lerFeito(x, extras);
     }).filter(Boolean);
   }
-  function interpretar(x) {
+  function interpretar(x, extras) {
     var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(f.texto), hora = limpar(f.hora), id = String(f.id || '');
     if (!t) return null;
     var titulo = t.split(/[.:;(]/)[0], achou = null, pos = Infinity, alvos = [id.replace(/_/g, ' '), titulo];
@@ -289,7 +297,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       for (var a = 0; a < alvos.length && !achou; a++) {
         // "Não dar volume", "Evitar..." não é medida feita com aquele remédio
         if (a && /^(n[ãa]o|evitar|sem|informe)\s/i.test(titulo)) break;
-        FEITOS.forEach(function (c) {
+        FEITOS.concat(lista(extras)).forEach(function (c) {
           var i = alvos[a].search(c[1]);
           if (i >= 0 && i < pos) { pos = i; achou = c; }
         });
@@ -352,6 +360,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var UTIL = {
     VAZIO: VAZIO, resposta: resposta, houveSim: houveSim, achado: achado, achadoPior: achadoPior, sinais: sinais, momentos: momentos,
     porSexo: porSexo, ladoEsquerdo: ladoEsquerdo,
+    // Id da resposta marcada, inclusive nas perguntas com opções; '' se não respondida
+    opcao: function (ctx, id) { return limpar(parte(ctx, 'r')[id]); },
+    locais: function (ctx) { return lista(obj(ctx).local); },
     marcado: function (ctx, id) { return parte(ctx, 'c')[id] === true; },
     houveHipotensao: function (ctx) { return momentos(ctx).some(function (x) { return sinais(x).hipotenso; }); },
     houveFebre: function (ctx) { return momentos(ctx).some(function (x) { return sinais(x).febril; }); },
@@ -388,7 +399,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var FRASES = obj(cfg.frases), SINTOMAS = obj(cfg.sintomas), EPISODIO = obj(cfg.episodio);
 
     function queixa() { return obj(RR.queixas[ID]); }
-    function feitos(ctx) { return lerFeitos(ctx, ID); }
+    function feitos(ctx) { return lerFeitos(ctx, ID, null, cfg.feitos); }
     // Ferramentas da config, com o que depende desta queixa
     var u = Object.assign({}, UTIL, {
       fez: function (ctx, cat) { return feitos(ctx).some(function (f) { return f.cat === cat; }); },
@@ -477,12 +488,19 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       var T = new Texto(), falta = [], tempo = tempoInicio(ctx), motivo = usar('consulta', '', ctx, hip, u) || semPonto(queixa().nome) || 'queixa não informada';
       T.por(identificacao(ctx) + ', ' + porSexo(ctx, 'atendido', 'atendida', 'atendido(a)') + ' por ' + motivo);
       if (tempo) T.por('Tempo de início: ' + tempo);
-      else T.por('Tempo de início: não informado', confirmado ? null : 'Perguntar o tempo de início');
+      // Capítulo sem "tempos" pergunta o início entre as perguntas
+      else if (lista(queixa().tempos).length || !lista(queixa().perguntas).length) T.por('Tempo de início: não informado', confirmado ? null : 'Perguntar o tempo de início');
 
       var qs = lista(queixa().perguntas).filter(Boolean);
       var extras = Object.keys(FRASES).filter(function (id) { return !porId(qs, id); }).map(function (id) { return { id: id, avulsa: true }; });
+      if (queixa().mapa && !u.locais(ctx).length) falta.push('localização');
       qs.concat(extras).forEach(function (q) {
-        var r = resposta(ctx, q.id);
+        var ops = lista(q.opcoes), op = ops.length ? porId(ops, u.opcao(ctx, q.id)) : null;
+        if (op) {
+          T.por(genero(ctx, semPonto(op.soap) || obj(FRASES[q.id])[op.id] || (obj(FRASES[q.id]).rotulo || semPonto(q.texto).replace(/\?$/, '')) + ': ' + minuscula(semPonto(op.rotulo || op.id)), true), conflito(ctx, 'r', q.id));
+          return;
+        }
+        var r = ops.length ? null : resposta(ctx, q.id);
         if (r) {
           var t = semPonto(fraseResposta(q.id, r)), hora = r === 'nao' && SINTOMAS[q.id] ? simAntes(ctx, q.id) : '';
           if (t) T.por(genero(ctx, t, true) + (hora ? ' no momento; sintoma presente na avaliação das ' + hora : ''), conflito(ctx, 'r', q.id));
@@ -494,7 +512,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         else if (q.essencial || q.avulsa) falta.push(obj(FRASES[q.id]).rotulo || 'se ' + minuscula(limpar(q.texto).replace(/\?$/, '')));
       });
       Object.keys(EPISODIO).forEach(function (id) { if (parte(ctx, 'c')[id] === true) T.por(EPISODIO[id]); });
-      if (falta.length) T.por('Não informado: ' + falta.join(', '), 'Perguntar ou apagar');
+      if (falta.length && !confirmado) T.por('Não informado: ' + falta.join(', '), 'Perguntar ou apagar');
 
       [['Comorbidades', 'comorbidade'], ['Eventos prévios', 'evento'], ['Medicações em uso', 'remedio']].forEach(function (g) {
         var l = contexto(ctx, g[1]);
@@ -532,9 +550,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
     function exameFisico(ctx, hip, confirmado) {
       var T = new Texto(), itens = lista(queixa().exame).filter(Boolean), anteriores = medidas(ctx).filter(function (m) { return avaliacaoAnterior(ctx, m); });
+      var ordem = obj(cfg.sistemas), sempre = ['otoscopia', 'cadeias_cervicais'].concat(lista(cfg.exameExtra));
       var conhecidos = SISTEMAS.reduce(function (l, x) { return l.concat(x.ids); }, []);
-      var grupos = SISTEMAS.map(function (x) {
-        return { rotulo: x.rotulo, ids: x.ids.filter(function (id) { return !itens.length || porId(itens, id) || achado(ctx, id) || id === 'otoscopia' || id === 'cadeias_cervicais'; }) };
+      Object.keys(ordem).forEach(function (k) { conhecidos = conhecidos.concat(lista(ordem[k])); });
+      var valem = function (ids) { return ids.filter(function (id) { return !itens.length || porId(itens, id) || achado(ctx, id) || sempre.indexOf(id) >= 0; }); };
+      var grupos = SISTEMAS.map(function (x) { return { rotulo: x.rotulo, ids: valem(lista(ordem[x.rotulo] || x.ids)) }; });
+      Object.keys(ordem).forEach(function (k) {
+        if (!SISTEMAS.some(function (x) { return x.rotulo === k; })) grupos.push({ rotulo: k, ids: valem(lista(ordem[k])) });
       });
       var us = [], outros = { rotulo: 'Outros achados', ids: [] }, faltam = [], refazer = [];
       itens.forEach(function (m) {
@@ -581,7 +603,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           if (confirmado || g.soFeito || (m && !aplicavel(ctx, m))) return;
           var grave = lista(cfg.exameGravidade).indexOf(id) >= 0, tp = usar('exameTipico', typeof cfg.exameTipico === 'function' ? null : undefined, ctx, hip, id, u);
           if (tp === undefined) tp = normalDe(id);
-          if (brigou || alteradoAntes(ctx, id) || (grave && medidas(ctx).length)) tp = null;
+          if ((brigou && !cfg.exameIndependente) || alteradoAntes(ctx, id) || (grave && medidas(ctx).length)) tp = null;
           if (tp) presumidos.push(maiuscula(semPonto(genero(ctx, tp, doPaciente))));
           // Manobra complementar não feita simplesmente não aparece
           else if (grave || normalDe(id) || (m && m.essencial)) (medidas(ctx).some(function (x) { return obj(x.e)[id]; }) ? refazer : faltam).push(nomeDado(id));
@@ -653,7 +675,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     function fechamento(ctx, hip) {
       var v = verDestino(ctx, hip), vigiar = cfg.vigiar || 'sinais vitais e estado geral';
-      if (v.destino === 'alta') return ['Destino: alta com orientações por escrito', cfg.retorno || 'Retornar imediatamente se houver piora'];
+      if (v.destino === 'alta') return ['Destino: alta com orientações por escrito', usar('retorno', typeof cfg.retorno === 'string' ? cfg.retorno : '', ctx, hip, u) || 'Retornar imediatamente se houver piora'];
       if (v.destino === 'transferencia') {
         return [u.fez(ctx, 'transferencia') ? 'Destino: transferência já acionada, aguardando vaga e transporte' : 'Destino: solicitar transferência para hospital de referência', 'Manter monitorização e reavaliar ' + vigiar + ' até a saída'];
       }
@@ -710,7 +732,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var NO_RESUMO = /^(volume|vasopressor|inotropico|antibiotico|acesso|diurese)$/;
     // O resumo entra na transferência e sempre que houve hipotensão, volume ou vasopressor
     function precisaResumo(ctx, d) {
-      return d === 'transferencia' || u.houveHipotensao(ctx) || feitos(ctx).some(function (x) { return /^(volume|vasopressor|inotropico)$/.test(x.cat); });
+      return usar('resumo', d === 'transferencia', ctx, d, u) || u.houveHipotensao(ctx) || feitos(ctx).some(function (x) { return /^(volume|vasopressor|inotropico)$/.test(x.cat); });
     }
     // Urgência pelo destino e pelos sinais de alarme; "eletiva" só com alta e sem alarme
     function urgencia(d, c, sugerida) {
@@ -748,9 +770,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
 
     // ---------- atestado ----------
+    // Sugestão de dias: regra do app, o médico decide. Nada na transferência nem em menor de 18 anos.
+    function diasSugeridos(ctx, conclusao) {
+      var hip = obj(conclusao).principal || null;
+      if (!hip || menor(ctx) || verDestino(ctx, hip).destino === 'transferencia') return null;
+      var s = obj(obj(queixa().atestado)[hip]), n = num(s.dias);
+      return n !== null && n > 0 && n % 1 === 0 ? { dias: n, porque: limpar(s.porque) } : null;
+    }
     function atestado(ctx, conclusao, op) {
       op = obj(op);
-      var d = num(op.dias), h = hipotese(obj(conclusao).principal, ctx), base = obj(RR.documentos.base);
+      var d = num(op.dias);
+      if (d === null) d = num(obj(diasSugeridos(ctx, conclusao)).dias);
+      var h = hipotese(obj(conclusao).principal, ctx), base = obj(RR.documentos.base);
       var nome = typeof base.nomePaciente === 'function' ? base.nomePaciente(ctx) : VAZIO;
       var dias = d !== null && d > 0 && d % 1 === 0 ? d + (EXTENSO[d] ? ' (' + EXTENSO[d] + ')' : '') + (d === 1 ? ' dia' : ' dias') : VAZIO + ' dias';
       var t = 'Atesto que ' + nome + ' foi ' + porSexo(ctx, 'atendido', 'atendida', 'atendido(a)') + ' nesta unidade em ' + hoje() + ' e necessita de ' + dias + ' de afastamento de suas atividades, a partir desta data.';
@@ -838,6 +869,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       orientacoesDe: orientacoesDe,
       avisoDestino: function (ctx, conclusao) { return avisoDestino(ctx, obj(conclusao).principal || null); },
       atestado: atestado,
+      diasSugeridos: diasSugeridos,
       encaminhamento: encaminhamento,
       clm: clm,
       pedidoExames: pedidoExames
@@ -845,5 +877,5 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
 
   // lerFeitos também serve aos capítulos com documento próprio, para medidas feitas em outro capítulo
-  RR.documentosMotor = { criar: criar, lerFeitos: lerFeitos };
+  RR.documentosMotor = { criar: criar, lerFeitos: lerFeitos, med: med };
 })();
