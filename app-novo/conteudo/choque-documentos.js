@@ -68,6 +68,52 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return d === 'alta' || (d !== 'transferencia' && !mafFluxo(ctx, u) && !u.marcado(ctx, 'queimadura_extensa') && ['C', 'D'].indexOf(dengue(ctx, u)) < 0);
   }
 
+  function infarto(ctx, u) { return u.houveSim(ctx, 'supra_st'); }
+  function vd(ctx, u) { return u.houveSim(ctx, 'v4r') || (u.houveSim(ctx, 'supra_inferior') && u.resposta(ctx, 'v4r') !== 'nao'); }
+  function ectopica(ctx, u) {
+    var gravida = u.houveSim(ctx, 'atraso_menstrual') || (ctx.pac && ctx.pac.gestante === true && ctx.pac.sexo !== 'M' && !u.ladoEsquerdo(ctx));
+    return gravida && (u.houveHipotensao(ctx) || u.houveSim(ctx, 'dor_abdominal') || u.houveSim(ctx, 'sincope') || altera(ctx, u, ['us_abdome_fast']));
+  }
+  function aneurisma(ctx, u) {
+    var i = ctx.pac ? Number(ctx.pac.idade) : NaN;
+    return altera(ctx, u, ['pulsacao_abdominal', 'us_aorta']) || (i > 60 && u.houveSim(ctx, 'dor_costas') && (mafFluxo(ctx, u) || u.houveSim(ctx, 'sincope')));
+  }
+  // Atual primeiro; se já corrigiu, vale a avaliação em que a arritmia apareceu
+  function tipoArritmia(ctx, u) {
+    var l = [ctx].concat(u.momentos(ctx));
+    for (var i = 0; i < l.length; i++) {
+      var f = u.sinais(l[i]).fc;
+      if (f !== null && f < 50) return 'bradi';
+      if (f !== null && (f >= 150 || (f >= 100 && u.resposta(l[i], 'onda_p') === 'nao'))) return 'taqui';
+    }
+    return '';
+  }
+  // Nome conforme o paciente e causa associada. CID da causa: a conferir.
+  function ajustarHipotese(ctx, hip, u) {
+    var a = [];
+    if ((hip === 'cardiogenico' || hip === 'arritmia') && infarto(ctx, u)) {
+      a.push('infarto com supradesnivelamento de ST (CID I21.9)' + (u.houveSim(ctx, 'v4r') ? ', com acometimento do ventrículo direito' : vd(ctx, u) ? ', parede inferior, ventrículo direito a avaliar em V4R' : ''));
+    }
+    if (hip === 'hemorragico') {
+      if (ectopica(ctx, u)) a.push('suspeita de gestação ectópica rota (CID O00.9)');
+      if (aneurisma(ctx, u)) a.push('suspeita de aneurisma roto da aorta abdominal (CID I71.3)');
+    }
+    if (hip === 'medicamentoso' && !u.houveHipotensao(ctx)) {
+      return { nome: u.houveSim(ctx, 'excesso_remedio') ? 'Uso de medicamento acima da dose, sem hipotensão medida' : 'Possível efeito de medicamento, sem hipotensão medida', cid: 'T50.9', cidOpcoes: 'T50.9 (medicamento não especificado); trocar pelo CID do medicamento', associados: a };
+    }
+    return a.length ? { associados: a } : null;
+  }
+  // Situação hemodinâmica e resposta ao que já foi feito, para o motivo do encaminhamento
+  function situacao(ctx, u) {
+    var s = u.sinais(ctx), t = mafFluxo(ctx, u) ? 'instabilidade hemodinâmica' : 'risco de instabilidade hemodinâmica', reavaliado = (ctx.medidas || []).length > 0;
+    if (u.fez(ctx, 'volume')) {
+      t += !reavaliado || s.pas === null ? ', com resposta ao volume ainda não registrada' : u.melhorou(ctx) ? ', com melhora após volume' :
+        s.hipotenso || u.achado(ctx, 'perfusao') === 'alterado' ? ', sem resposta adequada ao volume' : ', com PA recuperada após volume e perfusão a reavaliar';
+    }
+    if (u.fez(ctx, 'vasopressor')) t += ', em uso de vasopressor';
+    return t;
+  }
+
   var hipoteses = {
     septico: { nome: 'Choque séptico', cid: 'A41.9', dd: 'choque hipovolêmico, crise adrenal, choque cardiogênico' },
     hemorragico: { nome: 'Choque hemorrágico', cid: 'R57.1', dd: 'choque hipovolêmico por desidratação, choque séptico' },
@@ -82,6 +128,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     adrenal: { nome: 'Crise adrenal', cid: 'E27.2', dd: 'choque séptico, choque hipovolêmico' },
     medicamentoso: { nome: 'Hipotensão por medicamento', cid: 'I95.2', dd: 'choque cardiogênico, arritmia, choque séptico' },
     disseccao: { nome: 'Dissecção de aorta', cid: 'I71.0', dd: 'infarto agudo do miocárdio, tromboembolismo pulmonar, tamponamento cardíaco' },
+    choque_a_esclarecer: { nome: 'Choque de causa a esclarecer', cid: 'R57.9', dd: 'choque hemorrágico, choque séptico, choque cardiogênico, tromboembolismo pulmonar' },
+    infeccao_sem_sepse: { nome: 'Infecção sem sinais de sepse', cid: 'A49.9 (a confirmar)', dd: 'sepse em fase inicial, dengue, tromboembolismo pulmonar' },
     hipotensao_sem_choque: { nome: 'Hipotensão sem sinais de choque', cid: 'I95.9', dd: 'desidratação, efeito de medicamento, infecção em fase inicial' }
   };
 
@@ -145,6 +193,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var ecg = ecgLido(ctx, u) ? '' : 'ECG de 12 derivações';
     var alvo = alvoTrauma(ctx, u), den = dengue(ctx, u), rasga = u.houveSim(ctx, 'dor_rasga');
     var semCoagulo = 'Dor súbita que rasga: não dar AAS, anticoagulante nem trombolítico até afastar dissecção de aorta';
+    var planoBradi = fez('marcapasso') ? 'Manter o marca-passo e conferir a captura pelo pulso' : fez('atropina') || fez('adrenalina') ? 'Bradicardia: reavaliar a resposta e indicar marca-passo transcutâneo se persistir a instabilidade' :
+      'Bradicardia instável: atropina e, sem resposta, marca-passo transcutâneo';
+    // No infarto de ventrículo direito quem limita o volume é o pulmão
+    var planoInfarto = !infarto(ctx, u) ? [] : [
+      vd(ctx, u) ? 'Possível infarto de ventrículo direito: sem nitrato, morfina ou diurético; volume em etapa pequena só com pulmão limpo' : '',
+      rasga ? semCoagulo : fez('aas') ? 'AAS já administrado; informar o horário ao hospital de destino' : 'AAS após afastar sangramento e dissecção',
+      rasga ? '' : 'Combinar a reperfusão com o hospital de destino sem atraso; anticoagulante depois, em conjunto com ele'];
     var planoDengue = {
       D: ['Dengue com choque (grupo D): expansão com SF 0,9% sem esperar exame, com reavaliação a cada etapa', 'Após a resposta, seguir como grupo C, com internação por no mínimo 48 h'],
       C: ['Dengue com sinal de alarme (grupo C): internação por no mínimo 48 h e hidratação venosa', 'Reavaliação clínica em 1 h e laboratorial em 2 h, com hematócrito seriado', 'Solicitar hemograma, albumina e transaminases'],
@@ -173,26 +228,37 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     switch (hip) {
       case 'septico':
         l = [fez('antibiotico') ? 'Antimicrobiano já iniciado; manter os horários das próximas doses' :
-          'Antimicrobiano de amplo espectro sem atraso, sem esperar exames' + (alergia ? '; há alergia conhecida, conferir a substância antes de escolher' : ', após perguntar sobre alergia'),
+          'Antimicrobiano de amplo espectro sem atraso, sem esperar exames' + (u.resposta(ctx, 'alergia_betalactamico') === 'sim' ? ', sem betalactâmico, por reação grave prévia' : u.resposta(ctx, 'alergia_betalactamico') === 'nao' && !alergia ? '' : alergia ? '; há alergia conhecida, conferir a substância antes de escolher' : ', após perguntar sobre alergia'),
         acesso, volume, vaso, 'Procurar e controlar o foco da infecção'].concat(planoDengue);
         if (u.marcado(ctx, 'corticoide_cronico') || u.houveSim(ctx, 'parou_corticoide')) l.push(fez('corticoide') ? '' : 'Uso de corticoide: tratar também a possível crise adrenal');
         break;
       case 'hemorragico':
         l = [fez('hemostasia') ? 'Manter o controle do sangramento e reavaliar o local' : 'Controlar o sangramento acessível', acesso,
           alvo, melhor ? volume : alvo ? 'Volume em etapas até o alvo de pressão, e hemocomponente assim que houver' :
+            u.houveSim(ctx, 'melena_hematemese') && !u.houveSim(ctx, 'trauma_recente') ? 'Volume em etapas, reavaliando a perfusão a cada uma, e hemocomponente cedo; sem aceitar pressão baixa como alvo' :
             'Volume em pequenas etapas, só o necessário para manter a perfusão, até haver hemocomponente',
-          'Controle definitivo do sangramento no hospital de destino, sem atrasar a saída', 'Evitar hipotermia'];
+          'Controle definitivo do sangramento no hospital de destino, sem atrasar a saída', 'Solicitar tipagem sanguínea e prova cruzada', 'Evitar hipotermia'];
         if (u.marcado(ctx, 'anticoagulante')) l.push('Em uso de anticoagulante: suspender e discutir reversão com o hospital de destino');
         if (u.marcado(ctx, 'antiagregante_aine')) l.push('Suspender AINE; discutir o antiagregante com o hospital de destino');
-        if (u.houveSim(ctx, 'atraso_menstrual')) l.push('Atraso menstrual com hipotensão: suspeita de gestação ectópica, com avaliação ginecológica de emergência e beta-hCG sem atrasar a transferência');
+        if (ectopica(ctx, u)) l.push('Suspeita de gestação ectópica rota: avaliação ginecológica de emergência e beta-hCG, sem atrasar a transferência');
+        if (aneurisma(ctx, u)) l.push('Suspeita de aneurisma roto da aorta abdominal: cirurgia vascular de emergência, sem esperar tomografia nesta unidade');
         break;
       case 'hipovolemico':
         l = planoDengue.concat([acesso, den === 'D' && !melhor && !fez('volume') ? '' : melhor ? volume : fez('volume') ? 'Seguir a reposição conforme perfusão e diurese' : volume, 'Dosar eletrólitos e função renal', 'Tratar a causa da perda e excluir sangramento oculto']);
         break;
       case 'cardiogenico':
-        l = [ecg, 'Evitar volume em bolus se houver congestão pulmonar', fez('inotropico') ? 'Ajustar o inotrópico pela perfusão e vigiar arritmia' : '', vaso,
-          'Oxigênio se houver hipoxemia', rasga ? semCoagulo : 'Discutir reperfusão imediata com o hospital de destino se o ECG sugerir infarto'];
+        l = [ecg, tipoArritmia(ctx, u) === 'bradi' ? planoBradi : '', vd(ctx, u) ? '' : 'Evitar volume em bolus se houver congestão pulmonar', fez('inotropico') ? 'Ajustar o inotrópico pela perfusão e vigiar arritmia' : '', vaso,
+          'Oxigênio se houver hipoxemia'].concat(planoInfarto.length ? planoInfarto : [rasga ? semCoagulo : 'Discutir reperfusão imediata com o hospital de destino se o ECG sugerir infarto']);
         break;
+      case 'choque_a_esclarecer':
+        l = [acesso, 'Monitorização e glicemia capilar', ecg, volume, vaso, 'Completar as perguntas essenciais e o ultrassom à beira do leito para definir o mecanismo', 'Procurar sangramento, infecção, arritmia, embolia, tamponamento e efeito de medicamento'];
+        break;
+      case 'infeccao_sem_sepse':
+        l = [['foco_pulmao', 'foco_urina', 'foco_pele', 'foco_meninge'].some(function (id) { return u.houveSim(ctx, id); }) ? 'Tratar conforme o foco da infecção' : 'Definir o foco da infecção',
+          'Antimicrobiano só se o foco indicar' + (u.resposta(ctx, 'alergia_betalactamico') === 'sim' ? ', sem betalactâmico, por reação grave prévia' : ''),
+          'Hidratação por via oral, se não houver restrição de líquidos; sem indicação de expansão volêmica', 'Reavaliar PA, frequência respiratória, consciência e diurese antes de liberar'].concat(planoDengue);
+        if (!u.essenciaisNormais(ctx)) l.push('Completar o exame essencial e esclarecer o que estiver alterado antes de liberar');
+        return l;
       case 'disseccao':
         l = ['Sem AAS, sem anticoagulante e sem trombolítico', fez('aas') || fez('heparina') || fez('trombolise') ? 'Informar ao hospital de destino o antitrombótico já administrado, com dose e horário' : '',
           'Medir PA e pulsos nos dois braços', ecg, acesso, 'Tratar a dor',
@@ -201,9 +267,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           'Angiotomografia e avaliação cirúrgica no destino, sem atrasar a saída'];
         break;
       case 'arritmia':
-        l = [ecg, fez('cardioversao') || fez('marcapasso') || fez('atropina') || fez('antiarritmico') ? 'Repetir o ECG e vigiar recorrência da arritmia' :
-          'Tratar o ritmo conforme o ECG: taquiarritmia instável com cardioversão sincronizada; bradicardia instável com atropina e marca-passo transcutâneo',
-        'Procurar isquemia, distúrbio do potássio e efeito de medicamento'];
+        var tipo = tipoArritmia(ctx, u);
+        l = [ecg, tipo === 'bradi' ? planoBradi : fez('cardioversao') || fez('antiarritmico') ? 'Repetir o ECG e vigiar recorrência da arritmia' :
+          tipo === 'taqui' ? (u.resposta(ctx, 'onda_p') === 'nao' ? 'Taquiarritmia instável: cardioversão elétrica sincronizada' : 'Definir no ECG se há onda P antes de cada QRS; se for taquicardia sinusal, tratar a causa e não cardioverter') :
+          'Definir o ritmo no ECG antes de tratar',
+        'Procurar isquemia, distúrbio do potássio e efeito de medicamento'].concat(planoInfarto);
         break;
       case 'tep':
         l = [ecg, 'Evitar volume em excesso, pelo risco de dilatar mais o ventrículo direito', vaso,
@@ -245,6 +313,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     if (alvo && hip !== 'hemorragico' && hip !== 'neurogenico') l.push(alvo);
     if (hip && hip !== 'medicamentoso' && usaAnti(ctx, u) && (hip !== 'disseccao' || u.sinais(ctx).hipotenso)) l.push('Não administrar os anti-hipertensivos de uso contínuo até estabilizar');
+    // Na observação, o tempo já sai na linha do destino
+    if (hip === 'anafilatico' && u.destino(ctx, hip) !== 'observacao') l.push('Observação por pelo menos 12 h após a resolução dos sintomas');
     if (esquerdo && hip !== 'anafilatico') l.push('Manter em decúbito lateral esquerdo');
     if (esquerdo) l.push('Solicitar avaliação obstétrica');
     return l;
@@ -263,7 +333,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     neurogenico: 'tomografia, neurocirurgia ou ortopedia e terapia intensiva',
     adrenal: 'terapia intensiva, laboratório seriado e endocrinologia',
     medicamentoso: 'terapia intensiva e suporte toxicológico',
-    disseccao: 'angiotomografia, cirurgia cardiovascular e terapia intensiva'
+    disseccao: 'angiotomografia, cirurgia cardiovascular e terapia intensiva',
+    choque_a_esclarecer: 'terapia intensiva, laboratório, imagem e definição da causa',
+    infeccao_sem_sepse: 'leito clínico, investigação e tratamento do foco'
   };
   function recurso(ctx, hip, u) {
     if (hip === 'hipovolemico') {
@@ -271,27 +343,31 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (d === 'D') return 'terapia intensiva, hematócrito seriado e hemocomponentes, por dengue com choque (grupo D)';
       if (d === 'C') return 'leito de internação por no mínimo 48 h, com hidratação venosa e hematócrito seriado, por dengue com sinal de alarme (grupo C)';
     }
+    if (hip === 'hemorragico' && ectopica(ctx, u)) return 'cirurgia ginecológica de emergência e hemocomponentes';
+    if (hip === 'hemorragico' && aneurisma(ctx, u)) return 'cirurgia vascular de emergência, hemocomponentes e terapia intensiva';
+    if (hip === 'arritmia' && infarto(ctx, u)) return RECURSO.cardiogenico;
     if (hip === 'hemorragico' && tce(ctx, u)) return RECURSO.hemorragico + ', tomografia e neurocirurgia';
     if (hip === 'hemorragico' && medula(ctx, u)) return RECURSO.hemorragico + ', tomografia e avaliação da coluna';
     return RECURSO[hip] || '';
   }
 
+  // A urgência sai do destino, no motor. A daqui só vale na alta sem sinal de alarme.
   function encaminhar(ctx, hip, destino, u) {
-    var rec = recurso(ctx, hip, u);
-    if (destino === 'alta' && (hip === 'hipovolemico' || hip === 'medicamentoso')) {
-      return { para: 'Unidade Básica de Saúde ou médico que acompanha', emergencia: false, urgencia: hip === 'medicamentoso' ? 'prioritária, para revisar a medicação' : 'eletiva',
-        motivo: hip === 'medicamentoso' ? 'provável efeito de medicamento na pressão; revisar doses e horários e controlar a PA' : 'perda de líquidos tratada nesta unidade; reavaliar hidratação e PA' };
+    var rec = recurso(ctx, hip, u), ubs = 'Unidade Básica de Saúde ou médico que acompanha', episodio = u.houveHipotensao(ctx) ? 'episódio de hipotensão' : 'suspeita de hipotensão, sem valor baixo registrado';
+    if (destino !== 'transferencia' && (hip === SEM || !hip || hip === 'infeccao_sem_sepse' || leve(ctx, hip, u))) {
+      var alta = destino === 'alta';
+      return { para: alta ? ubs : '', urgencia: alta && (hip === 'medicamentoso' || usaAnti(ctx, u)) ? 'prioritária, para revisar a medicação' : 'eletiva',
+        motivo: hip === 'medicamentoso' ? (u.houveSim(ctx, 'excesso_remedio') ? 'uso de medicamento acima da dose' : 'possível efeito de medicamento') + '; revisar doses e horários e controlar a PA' :
+          hip === 'hipovolemico' ? 'perda de líquidos; reavaliar hidratação e PA' + (dengue(ctx, u) ? ', com suspeita de dengue' : '') :
+          hip === 'infeccao_sem_sepse' ? 'infecção sem disfunção de órgão identificada; seguimento do foco' :
+          !hip ? (alta ? 'seguimento da queixa que motivou o atendimento' : 'hipotensão ou má perfusão a esclarecer') :
+          usaAnti(ctx, u) ? episodio + ', em uso de anti-hipertensivo; revisar doses e horários e controlar a PA' : episodio + (u.essenciaisNormais(ctx) ? ', sem sinais de choque' : '') + '; controle da PA e investigação da causa' };
     }
-    if (destino !== 'transferencia' && leve(ctx, hip, u)) return { emergencia: false, urgencia: 'a definir conforme a evolução na observação', motivo: 'seguimento após observação nesta unidade' };
-    if (hip === SEM && destino !== 'transferencia') {
-      return { para: 'Unidade Básica de Saúde ou médico que acompanha', emergencia: false, urgencia: usaAnti(ctx, u) ? 'prioritária, para revisar a medicação' : 'eletiva',
-        motivo: usaAnti(ctx, u) ? 'episódio de hipotensão em uso de anti-hipertensivo; revisar doses e horários e controlar a PA' : 'episódio de hipotensão' + (u.essenciaisNormais(ctx) ? ' sem sinais de choque' : '') + '; controle da PA e investigação da causa' };
-    }
-    if (!hip && destino !== 'transferencia') return { emergencia: false, urgencia: 'a definir após completar a avaliação', motivo: 'hipotensão ou má perfusão a esclarecer' };
-    var den = hip === 'hipovolemico' ? dengue(ctx, u) : '';
-    return { para: 'Hospital de referência' + (hip === 'disseccao' ? ' com cirurgia cardiovascular' : '') + (/terapia intensiva/.test(rec) ? ' com UTI' : ''), emergencia: true, urgencia: 'emergência, transferência imediata',
-      motivo: (hip === 'disseccao' ? 'suspeita de dissecção de aorta, sem AAS nem anticoagulante' : den === 'C' ? 'dengue com sinal de alarme' : den === 'D' ? 'dengue com choque' :
-        hip === SEM ? 'hipotensão com sinal de alarme' : hip ? (mafFluxo(ctx, u) ? 'instabilidade hemodinâmica' : 'risco de instabilidade hemodinâmica') : 'hipotensão ou má perfusão de causa não definida') + '; necessita de ' + (rec || 'monitorização contínua e investigação não disponíveis nesta unidade') };
+    var den = hip === 'hipovolemico' ? dengue(ctx, u) : '', nome = ajustarHipotese(ctx, hip, u) || {}, causa = (nome.associados || []).map(function (t) { return t.replace(/ \(CID [^)]*\)/, ''); }).join('; ');
+    var base = hip === 'disseccao' ? 'suspeita de dissecção de aorta, sem AAS nem anticoagulante' : den === 'C' ? 'dengue com sinal de alarme' : den === 'D' ? 'dengue com choque' :
+      hip === SEM ? 'hipotensão com sinal de alarme' : hip === 'choque_a_esclarecer' || !hip ? 'hipotensão ou má perfusão de causa não definida' : causa;
+    return { para: destino === 'transferencia' ? 'Hospital de referência' + (hip === 'disseccao' ? ' com cirurgia cardiovascular' : '') + (/terapia intensiva/.test(rec) ? ' com UTI' : '') : '',
+      motivo: (base ? base + '; ' : '') + situacao(ctx, u) + '; necessita de ' + (rec || 'monitorização contínua e investigação não disponíveis nesta unidade') };
   }
 
   function indicacao(ctx, hip, ids, u) {
@@ -302,9 +378,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (dengue(ctx, u)) l.push({ D: 'dengue com choque (grupo D)', C: 'dengue com sinal de alarme (grupo C)' }[dengue(ctx, u)] || 'suspeita de dengue');
     sim('sangramento_visivel', 'sangramento'); sim('melena_hematemese', 'sangramento digestivo'); sim('trauma_recente', 'trauma recente');
     sim('vomito_diarreia', 'perdas gastrointestinais'); sim('dor_toracica', 'dor torácica'); sim('dispneia', 'dispneia');
-    sim('dor_abdominal', 'dor abdominal'); sim('sincope', 'síncope'); sim('atraso_menstrual', 'atraso menstrual'); sim('diurese_baixa', 'diurese reduzida');
+    sim('dor_abdominal', 'dor abdominal'); sim('dor_costas', 'dor lombar'); sim('sincope', 'síncope'); sim('atraso_menstrual', 'atraso menstrual'); sim('diurese_baixa', 'diurese reduzida');
     var q = (RR.queixas.choque || {}).hipoteses, h = (Array.isArray(q) ? q : []).filter(function (x) { return x && x.id === hip; })[0] || hipoteses[hip];
-    if (h && hip !== SEM) l.push('hipótese: ' + String(h.nome).charAt(0).toLowerCase() + String(h.nome).slice(1));
+    var ajuste = ajustarHipotese(ctx, hip, u) || {}, nome = String(ajuste.nome || (h && h.nome) || '');
+    if (nome && hip !== SEM) l.push('hipótese: ' + nome.charAt(0).toLowerCase() + nome.slice(1));
+    (ajuste.associados || []).forEach(function (t) { l.push(t.replace(/ \(CID [^)]*\)/, '')); });
     return l.join('; ');
   }
 
@@ -334,6 +412,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       return u.houveHipotensao(ctx) ? 'hipotensão' : altera(ctx, u, ['perfusao', 'livedo', 'extremidades']) ? 'sinais de má perfusão' : 'suspeita de hipotensão ou má perfusão';
     },
     frases: frases,
+    ajustarHipotese: ajustarHipotese,
+    alergias: { alergia_betalactamico: { sim: 'reação grave prévia a betalactâmico', nao: 'nega reação grave a penicilina e cefalosporina' } },
+    observacao: function (ctx, hip, u) {
+      return hip === 'anafilatico' ? 'pelo menos 12 h, contadas da resolução dos sintomas' : hip === 'hipovolemico' && dengue(ctx, u) === 'C' ? 'mínimo de 48 h' : '';
+    },
     sintomas: { sintoma_agora: 'sintomas de baixo fluxo', dor_toracica: 'dor torácica', dispneia: 'dispneia', dor_abdominal: 'dor abdominal', sangramento_visivel: 'sangramento visível', sincope: 'síncope', diurese_baixa: 'redução da diurese', dor_rasga: 'dor súbita e lancinante', dengue_alarme: 'sinal de alarme de dengue' },
     // Só entra se a pergunta não for essencial em choque.js
     tipico: {
@@ -384,6 +467,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         if (d === 'alta') return hip === 'hipovolemico' && !u.houveSim(ctx, 'vomito_diarreia') ? 'Sem medicamento para casa. Entregar as orientações por escrito.' : '';
         if (d !== 'transferencia') return 'Sem receita para casa por enquanto: rever depois da observação, quando a alta estiver definida.';
       }
+      if (hip === 'infeccao_sem_sepse') {
+        return u.destino(ctx, hip) === 'transferencia' ? 'Sem receita para casa: o destino é transferência.' : 'O app ainda não tem receita por foco de infecção. Se houver alta, o médico escreve o tratamento e entrega as orientações.';
+      }
+      if (!hip && u.destino(ctx, null) === 'alta') return 'Sem medicamento sugerido. Entregar as orientações por escrito.';
       return hip ? 'Sem receita para casa: suspeita de choque ou de causa grave de hipotensão. O tratamento é na unidade e no hospital de destino.' :
         'Sem receita para casa: a hipótese ainda não foi definida.';
     },
@@ -404,8 +491,15 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         'Volte na hora se tiver muito sono, pulso muito lento ou dificuldade para acordar.',
         ALARME, ALARME2
       ],
+      infeccao_sem_sepse: [
+        'Você tem sinais de infecção.',
+        'Siga o tratamento que o médico escreveu e não pare antes do tempo.',
+        'Volte na hora se tiver confusão, muito sono, falta de ar, pele fria ou manchada, manchas roxas ou se urinar muito pouco.',
+        'Volte também se a febre continuar depois de 2 dias, se voltar depois de ter parado ou se você piorar.',
+        ALARME
+      ],
       hipotensao_sem_choque: [
-        'Sua pressão ficou baixa hoje.',
+        '',   // primeira frase conforme o que foi medido, em ajustarOrientacoes
         'Levante devagar: sente na beira da cama por alguns minutos antes de ficar em pé.',
         'Se sentir tontura, sente ou deite na hora e eleve as pernas.',
         'Evite bebida alcoólica e ficar muito tempo em pé parado.',
@@ -414,6 +508,16 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ]
     },
     ajustarOrientacoes: function (ctx, hip, u, l) {
+      // Só fala em pressão baixa se ela foi medida
+      var baixou = u.houveHipotensao(ctx), mediu = u.momentos(ctx).some(function (m) { return u.sinais(m).pas !== null; });
+      if (hip === SEM) {
+        l[0] = !mediu ? 'Sua avaliação foi por suspeita de pressão baixa.' : baixou ? 'Sua pressão ficou baixa hoje.' : u.achadoPior(ctx, 'pa_em_pe') === 'alterado' ? 'Sua pressão caiu quando você ficou em pé.' :
+          u.houveSim(ctx, 'sincope') ? 'Você teve um desmaio. A pressão não estava baixa quando foi medida aqui.' : 'Sua pressão não estava baixa quando foi medida aqui.';
+      } else if (hip === 'medicamentoso' && !baixou) {
+        l[0] = u.houveSim(ctx, 'excesso_remedio') ? 'Você tomou remédio acima da dose.' : 'Um remédio pode ter causado o que você sentiu.';
+      } else if (!hip && u.destino(ctx, null) === 'alta') {
+        l[0] = 'Siga as orientações do médico para a queixa que trouxe você aqui.';
+      }
       // Só se afirma que não há gravidade com todos os exames essenciais respondidos normais e alta definida
       if (u.destino(ctx, hip) === 'alta' && u.essenciaisNormais(ctx)) l[0] = l[0].replace(/\.$/, '') + '. A avaliação não mostrou sinais de gravidade.';
       if (hip === 'medicamentoso') {
@@ -430,6 +534,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         if (den) perdas = perdas.concat(limitaLiquido(ctx, u) ? DENGUE.slice(1) : DENGUE);
         return l.slice(0, 1).concat(perdas, l.slice(1));
       }
+      if (hip === 'infeccao_sem_sepse') {
+        return dengue(ctx, u) ? l.concat(limitaLiquido(ctx, u) ? DENGUE.slice(1) : DENGUE) : l;
+      }
+      if (!hip && u.destino(ctx, null) === 'alta') return l;
       if (hip !== SEM) return [l.length && /^Ainda/.test(l[0]) ? l[0] : 'Não há receita para casa. Aguarde a decisão do médico.', ALARME, ALARME2];
       if (u.ladoEsquerdo(ctx)) l = l.map(function (t) { return t.replace('sente ou deite na hora e eleve as pernas', 'sente ou deite do lado esquerdo na hora'); });
       var limita = limitaLiquido(ctx, u);
@@ -444,10 +552,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     encaminhar: encaminhar,
     indicacao: indicacao,
     central: function (ctx, hip, destino, u) {
-      var emerg = encaminhar(ctx, hip, destino, u).emergencia, rec = recurso(ctx, hip, u);
+      var emerg = destino !== 'alta' && hip !== SEM && !leve(ctx, hip, u) || destino === 'transferencia', rec = recurso(ctx, hip, u);
       return {
-        vaga: emerg ? 'emergência' : '',
-        leito: !emerg ? '' : /terapia intensiva/.test(rec) ? 'UTI adulto' : /48 h/.test(rec) ? 'enfermaria clínica adulto' : 'leito monitorizado adulto, avaliar UTI',
+        vaga: destino === 'transferencia' ? 'emergência' : emerg ? 'urgência' : '',
+        leito: !emerg ? '' : /terapia intensiva/.test(rec) ? 'UTI adulto' : /48 h|leito clínico/.test(rec) ? 'enfermaria clínica adulto' : 'leito monitorizado adulto, avaliar UTI',
         recurso: (emerg && rec) || (emerg ? 'monitorização contínua e investigação' : ''),
         internamento: u.marcado(ctx, 'cirurgia_recente') ? 'cirurgia recente, hospital e data ___' : ''
       };

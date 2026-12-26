@@ -616,6 +616,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var s = t.split(/\. | \(|: |; /)[0].replace(/[.\s]+$/, '');
     return s ? s.charAt(0).toLowerCase() + s.slice(1) : '';
   }
+  function deOutroCapitulo(o) {
+    if (o.queixa) return o.queixa !== ID;
+    return !!o.hipotese && !obj(queixa().condutas)[o.hipotese];
+  }
   function feitos(ctx) {
     var l = lista(obj(ctx).feitos).map(function (x) {
       var o = obj(x), t = limpar(typeof x === 'string' ? x : o.texto).replace(/[.\s]+$/, ''), hora = limpar(o.hora), id = String(o.id || '');
@@ -626,6 +630,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (ehAdrenalina(x)) {
         var dose = t.match(/\d+(?:,\d+)? mg IM\b/);
         return 'adrenalina ' + (dose ? dose[0] : 'IM, dose ' + VAZIO) + ', às ' + (hora || VAZIO);
+      }
+      // Medida feita em outro capítulo (volume, vasopressor): quem lê é o motor
+      if (deOutroCapitulo(o) && RR.documentosMotor && typeof RR.documentosMotor.lerFeitos === 'function') {
+        var lido = RR.documentosMotor.lerFeitos({ feitos: [o], pac: parte(ctx, 'pac'), sv: parte(ctx, 'sv'), c: parte(ctx, 'c'), r: parte(ctx, 'r'), e: parte(ctx, 'e') }, o.queixa)[0];
+        return lido ? lido.texto : '';
       }
       var curta = typeof x === 'string' ? t : fraseCurta(ctx, t);
       return curta && hora ? curta + ', às ' + hora : curta;

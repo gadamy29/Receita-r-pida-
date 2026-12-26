@@ -24,7 +24,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     semReceita       (ctx, hip, u) -> aviso ou ''
     orientacoes      {hip: [..], geral: [..], transferencia: [..]}
     ajustarOrientacoes (ctx, hip, u, lista) -> lista
-    encaminhar       (ctx, hip, destino, u) -> {para, motivo, urgencia, emergencia}
+    ajustarHipotese  (ctx, hip, u) -> {nome, cid, cidOpcoes, associados:[..]} ou null
+    alergias         {idPergunta: {sim, nao}}        pergunta da queixa que já responde parte das alergias
+    observacao       (ctx, hip, u) -> tempo de observação, se não for o da conduta
+    encaminhar       (ctx, hip, destino, u) -> {para, motivo, urgencia}; urgencia só vale na alta sem sinal de alarme
     indicacao        (ctx, hip, ids, u) -> texto do pedido de exames
     central          (ctx, hip, destino, u) -> {vaga, leito, recurso, internamento}
 
@@ -91,7 +94,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var s = parte(ctx, 'pac').sexo;
     return s === 'F' ? f : s === 'M' ? m : sem;
   }
-  var ADJETIVOS = /\b(l[úu]cid|desorientad|orientad|descorad|corad|desidratad|hidratad|acian[óo]tic|cian[óo]tic|anict[ée]ric|ict[ée]ric|prostrad|confus|sudoreic|p[áa]lid|toxemiad|agitad|toporos|torporos|eupneic|taquipneic|dispneic|obnubilad)o\b/gi;
+  var ADJETIVOS = /\b(l[úu]cid|desorientad|orientad|descorad|corad|desidratad|hidratad|acian[óo]tic|cian[óo]tic|anict[ée]ric|ict[ée]ric|prostrad|confus|sudoreic|p[áa]lid|toxemiad|agitad|assintom[áa]tic|sintom[áa]tic|acamad|toporos|torporos|eupneic|taquipneic|dispneic|obnubilad)o\b/gi;
   function genero(ctx, s, descrevePaciente) {
     s = limpar(s);
     var sexo = parte(ctx, 'pac').sexo;
@@ -185,7 +188,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ['coluna', /colar cervical|coluna|restri[çc][ãa]o de movimento/i, fixo('restrição de movimento da coluna')],
     ['diurese', /sonda vesical|sondagem|diurese/i, fixo('controle de diurese, volume ' + VAZIO + ' mL')],
     ['glicose', /glicose|hipoglicemia/i, fixo('glicose EV, dose ' + VAZIO)],
-    ['volume', /cristal[oó]ide|ringer|soro|salina|volume|bolus|alíquota/i, function (t, f, ml) { return 'cristaloide EV, ' + (ml === null ? VAZIO : ml) + ' mL'; }],
+    ['volume', /cristal[oó]ide|ringer|soro|salina|volume|bolus|alíquota/i, function (t, f, ml) { return 'cristaloide EV ' + (ml === null ? VAZIO : ml) + ' mL'; }],
     ['acesso', /acesso/i, fixo('acesso venoso, local e calibre ' + VAZIO)],
     ['oxigenio', /oxig[êe]nio|\bo2\b|m[áa]scara/i, fixo('oxigênio suplementar, fluxo ' + VAZIO + ' L/min')],
     ['viaaerea', /intuba|via a[ée]rea/i, fixo('via aérea avaliada')],
@@ -220,19 +223,68 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     dengue: ['outro', fixo('hematócrito seriado, sem AAS e sem anti-inflamatório')],
     em_pe: ['outro', fixo('PA medida em decúbito e em pé')],
     remedio: ['outro', fixo('medicamentos em uso revistos')],
-    rever: ['outro', fixo('hipótese revista por falta de resposta')]
+    rever: ['outro', fixo('hipótese revista por falta de resposta')],
+    ver_jugular: null, ritmo_causa: null, percutir: null, capitulo_foco: null, sem_antitrombotico: null, insulina_sem_bomba: null,
+    anticoagulante_em_uso: ['outro', fixo('anticoagulante em uso conferido, nome e hora da última dose ' + VAZIO)],
+    anticoagulante_em_uso_iam: ['outro', fixo('anticoagulante em uso conferido, nome e hora da última dose ' + VAZIO)],
+    insulina: ['insulina', fixo('insulina EV em dose alta, dose e glicose ' + VAZIO)],
+    dois_bracos: ['outro', fixo('PA e pulsos medidos nos dois braços')],
+    procurar_tamponamento: ['outro', fixo('derrame pericárdico e hemotórax pesquisados')],
+    pressao_alta: ['outro', fixo('controle de dor, frequência e pressão combinado com o hospital de destino')],
+    analgesia: ['analgesia', fixo('analgesia, medicamento e dose ' + VAZIO)],
+    monitorar: ['monitor', fixo('monitorização, com PA e frequência cardíaca repetidas')],
+    via_oral: ['via_oral', fixo('hidratação por via oral, volume aceito ' + VAZIO + ' mL')],
+    causa: ['outro', fixo('causa do quadro abordada')],
+    causas: ['outro', fixo('causas reversíveis pesquisadas')],
+    gatilho: ['outro', fixo('fator desencadeante abordado')],
+    fonte: ['outro', fixo('fonte do sangramento pesquisada de novo')],
+    parada: ['outro', fixo('manobras de reanimação, início e duração ' + VAZIO)],
+    confirmar: ['outro', fixo('perfusão, consciência e diurese conferidas')],
+    orientar: ['outro', fixo('orientações de retorno por escrito')]
   };
+  // Lembrete ou checagem, não medida: "nao_repetir_adrenalina", "informar_bomba_adrenalina", "anticoagular_falta", "txa_tempo"
+  var LEMBRETE = /^(nao|sem|informar|confirmar|afastar)_|_(nao|falta|sem_bomba|tempo)$/;
+  function comHora(s, hora) { return s + (hora ? ', às ' + hora : ', hora ' + VAZIO); }
+  // O "Realizado" nunca derruba o documento: passo desconhecido ou com erro sai pela primeira oração
   function lerFeito(x) {
+    try { return interpretar(x); } catch (e) {
+      var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(String(f.texto || '').split(/[.:;(]/)[0]), hora = limpar(f.hora);
+      return t ? { cat: 'outro', texto: comHora(minuscula(t), hora), ml: null, hora: hora } : null;
+    }
+  }
+  // Passo marcado, procurado na queixa em que foi feito; o atendimento pode ter trocado de capítulo
+  function acharPasso(f, idQueixa) {
+    var ids = [f.queixa, idQueixa].concat(Object.keys(obj(RR.queixas)));
+    for (var i = 0; i < ids.length; i++) {
+      var c = obj(obj(obj(obj(RR.queixas)[ids[i]]).condutas)[f.hipotese]), p = porId(lista(c.passos).concat(lista(c.seNaoResponder)), f.id);
+      if (p) return p;
+    }
+    return null;
+  }
+  function lerFeitos(ctx, idQueixa, filtro) {
+    return lista(obj(ctx).feitos).filter(function (x) { return !filtro || filtro(x); }).map(function (x) {
+      var f = obj(x), p = acharPasso(f, idQueixa);
+      if (f.acao === false || (p && p.acao === false)) return null;
+      // f.volume é o volume em mL gravado no "Feito"; mlDose do passo é a reserva
+      if (p && p.volume === true && !(num(f.volume) > 0)) {
+        return lerFeito(Object.assign({}, f, { volume: true, ml: num(typeof p.mlDose === 'function' ? chamar(p.mlDose, ctx) : p.mlDose) }));
+      }
+      return lerFeito(x);
+    }).filter(Boolean);
+  }
+  function interpretar(x) {
     var f = typeof x === 'string' ? { texto: x } : obj(x), t = semPonto(f.texto), hora = limpar(f.hora), id = String(f.id || '');
     if (!t) return null;
     var titulo = t.split(/[.:;(]/)[0], achou = null, pos = Infinity, alvos = [id.replace(/_/g, ' '), titulo];
-    if (Object.prototype.hasOwnProperty.call(POR_ID, id)) {
-      achou = POR_ID[id];
-      if (!achou) return null;
-    } else if (id === 'deitar' && /acesso/i.test(t)) {
-      achou = ['acesso', fixo('decúbito, monitorização e acesso venoso, local e calibre ' + VAZIO)];
-    } else if (f.volume === true) {
+    if (f.volume === true || num(f.volume) > 0) {
       achou = FEITOS.filter(function (c) { return c[0] === 'volume'; })[0];
+    } else if (Object.prototype.hasOwnProperty.call(POR_ID, id)) {
+      if (!POR_ID[id]) return null;
+      achou = [POR_ID[id][0], null, POR_ID[id][1]];
+    } else if (LEMBRETE.test(id)) {
+      return null;
+    } else if (/^(deitar|oxigenio|suporte|acesso)$/.test(id) && /acesso/i.test(t)) {
+      achou = ['acesso', null, fixo((/deitar/i.test(t) ? 'decúbito, ' : '') + 'monitorização e acesso venoso, local e calibre ' + VAZIO)];
     } else {
       for (var a = 0; a < alvos.length && !achou; a++) {
         // "Não dar volume", "Evitar..." não é medida feita com aquele remédio
@@ -244,14 +296,17 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       }
     }
     if (f.adrenalina === true) achou = FEITOS.filter(function (c) { return c[0] === 'adrenalina'; })[0];
-    // O volume registrado pelo passo (mlDose) vale mais que o lido no texto
-    var ml = achou && achou[0] === 'volume' ? (num(f.ml) || num(f.mlDose) || volumeMl(t)) : null;
+    // O volume registrado pelo passo vale mais que o lido no texto
+    var ml = achou && achou[0] === 'volume' ? (num(f.volume) || num(f.ml) || volumeMl(t)) : null;
     // "Reavaliar após o volume" não é volume dado
     if (achou && achou[0] === 'volume' && ml === null && /^(reavaliar|ap[óo]s|depois)/i.test(titulo)) achou = FEITOS[FEITOS.length - 1];
     var preparo = /^(preparar|deixar|separar)/i.test(titulo) && achou && /vasopressor|inotropico|adrenalina/.test(achou[0]);
     var curta = preparo ? semPonto(achou[2](t, f, ml)).split(/,| EV| IM/)[0] + ' preparada, sem início registrado' :
       achou ? achou[2](t, f, ml) : minuscula(semPonto(titulo));
-    return { cat: achou ? (preparo ? 'preparo' : achou[0]) : 'outro', texto: curta + (hora ? ', às ' + hora : ', hora ' + VAZIO), ml: ml, hora: hora };
+    return { cat: achou ? (preparo ? 'preparo' : achou[0]) : 'outro', texto: comHora(curta, hora), ml: ml, hora: hora };
+  }
+  function volumeTotal(l) {
+    return l.filter(function (x) { return x.cat === 'volume'; }).reduce(function (s, x) { return s === null || x.ml === null ? null : s + x.ml; }, 0);
   }
 
   // ---------- momentos do atendimento ----------
@@ -333,15 +388,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var FRASES = obj(cfg.frases), SINTOMAS = obj(cfg.sintomas), EPISODIO = obj(cfg.episodio);
 
     function queixa() { return obj(RR.queixas[ID]); }
-    function feitos(ctx) {
-      return lista(obj(ctx).feitos).map(function (x) {
-        var f = obj(x), c = obj(obj(queixa().condutas)[f.hipotese]), p = porId(lista(c.passos).concat(lista(c.seNaoResponder)), f.id);
-        // Passo marcado com volume:true na queixa; mlDose é o volume daquela etapa
-        if (!p || p.volume !== true) return lerFeito(x);
-        var ml = num(f.ml) || num(f.mlDose) || num(typeof p.mlDose === 'function' ? chamar(p.mlDose, ctx) : p.mlDose);
-        return lerFeito(Object.assign({}, f, { volume: true, ml: ml }));
-      }).filter(Boolean);
-    }
+    function feitos(ctx) { return lerFeitos(ctx, ID); }
     // Ferramentas da config, com o que depende desta queixa
     var u = Object.assign({}, UTIL, {
       fez: function (ctx, cat) { return feitos(ctx).some(function (f) { return f.cat === cat; }); },
@@ -360,11 +407,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
 
     // ---------- hipótese e destino ----------
-    function hipotese(id) {
+    // Com ctx, a config ajusta o nome ao paciente e acrescenta a causa associada (infarto, gestação ectópica)
+    function hipotese(id, ctx) {
       if (!id) return null;
       var h = porId(queixa().hipoteses, id) || {}, f = obj(obj(cfg.hipoteses)[id]);
       var cid = limpar(h.cid || f.cid), codigos = cid.match(/[A-Z]\d{2}(?:\.\d)?/g) || [];
-      return { id: id, nome: semPonto(h.nome || f.nome || id), cid: codigos[0] || VAZIO, dd: f.dd || '', cidOpcoes: !h.cid || codigos.length !== 1 || /confirmar/i.test(cid) ? cid || VAZIO : '' };
+      var pronta = base();
+      return ctx ? Object.assign(pronta, obj(usar('ajustarHipotese', null, ctx, id, u))) : pronta;
+      function base() { return { id: id, nome: semPonto(h.nome || f.nome || id), cid: codigos[0] || VAZIO, dd: f.dd || '', cidOpcoes: !h.cid || codigos.length !== 1 || /confirmar/i.test(cid) ? cid || VAZIO : '' }; }
+    }
+    // Nome, CID e causas associadas em uma linha
+    function linhaHipotese(h) {
+      return h ? h.nome + ' (CID ' + h.cid + ')' + (lista(h.associados).length ? ', com ' + h.associados.join('; ') : '') : (cfg.semHipotese || 'Quadro a esclarecer') + ', hipótese principal não definida';
     }
     function nomeDado(id) {
       if (id && typeof id === 'object') id = id.id || id.texto || '';
@@ -431,12 +485,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         var r = resposta(ctx, q.id);
         if (r) {
           var t = semPonto(fraseResposta(q.id, r)), hora = r === 'nao' && SINTOMAS[q.id] ? simAntes(ctx, q.id) : '';
-          if (t) T.por(genero(ctx, t) + (hora ? ' no momento; sintoma presente na avaliação das ' + hora : ''), conflito(ctx, 'r', q.id));
+          if (t) T.por(genero(ctx, t, true) + (hora ? ' no momento; sintoma presente na avaliação das ' + hora : ''), conflito(ctx, 'r', q.id));
           return;
         }
         if (confirmado || (q.avulsa && qs.length) || !aplicavel(ctx, q)) return;
         var tp = tipica(ctx, hip, q.id, q);
-        if (tp) T.por(genero(ctx, tp), 'Quadro típico, ainda não perguntado');
+        if (tp) T.por(genero(ctx, tp, true), 'Quadro típico, ainda não perguntado');
         else if (q.essencial || q.avulsa) falta.push(obj(FRASES[q.id]).rotulo || 'se ' + minuscula(limpar(q.texto).replace(/\?$/, '')));
       });
       Object.keys(EPISODIO).forEach(function (id) { if (parte(ctx, 'c')[id] === true) T.por(EPISODIO[id]); });
@@ -447,7 +501,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         if (l.length) T.por(g[0] + ': ' + l.join(', '));
         else if (!confirmado) T.por(g[0] + ': não informado', 'Nada marcado. Ausência de marcação não é negativa');
       });
-      if (parte(ctx, 'c').alergia_conhecida === true) T.por('Alergias: alergia conhecida, substância ' + VAZIO, confirmado ? null : 'Escrever a substância');
+      // Pergunta de alergia já respondida na queixa entra aqui, com o alcance dela
+      var alergias = Object.keys(obj(cfg.alergias)).map(function (id) { return obj(cfg.alergias[id])[resposta(ctx, id)]; }).filter(Boolean);
+      if (parte(ctx, 'c').alergia_conhecida === true) T.por('Alergias: ' + alergias.concat(['alergia conhecida, substância ' + VAZIO]).join('; '), confirmado ? null : 'Escrever a substância');
+      else if (alergias.length) T.por('Alergias: ' + alergias.join('; ') + '; outras não informadas', confirmado ? null : 'Perguntar outras alergias');
       else T.por('Alergias: não informado', confirmado ? null : 'Perguntar alergias');
       return T;
     }
@@ -494,6 +551,21 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       var linha = (anteriores.length ? 'Reavaliação (' + (hora || VAZIO) + '): ' : hora ? 'Avaliação inicial (' + hora + '): ' : 'Sinais vitais: ') + sv;
       T.por(linha, !confirmado && /___/.test(linha) ? 'Há sinal vital não medido ou hora em branco' : null);
 
+      // Ultrassom que já estava na avaliação anterior não sai como repetido agora. O alterado já aparece naquela avaliação.
+      var antigos = {}, todas = medidas(ctx), ultima = todas[todas.length - 1];
+      us = us.filter(function (id) {
+        var a = achado(ctx, id);
+        if (!a || !ultima || obj(ultima.e)[id] !== a) return true;
+        var i = todas.length - 1;
+        while (i > 0 && obj(todas[i - 1].e)[id] === a) i--;
+        if (a === 'normal') {
+          var h = limpar(todas[i].hora) || VAZIO;
+          (antigos[h] = antigos[h] || []).push(semPonto(semRotulo(obj(obj(porId(itens, id)).normal).soap) || nomeDado(id) + ' sem alteração'));
+        }
+        return false;
+      });
+      Object.keys(antigos).forEach(function (h) { T.por('Ultrassom à beira do leito (avaliação das ' + h + '): ' + antigos[h].join('. ')); });
+
       grupos.concat([outros, { rotulo: 'Ultrassom à beira do leito', ids: us, soFeito: true }]).forEach(function (g) {
         var certos = [], brigas = [], presumidos = [], usado = false;
         var brigou = g.ids.some(function (id) { return achado(ctx, id) === 'alterado'; });
@@ -539,10 +611,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
     // ---------- A ----------
     function avaliacao(ctx, c, hip) {
-      var T = new Texto(), h = hipotese(hip), agora = [], antes = [];
+      var T = new Texto(), h = hipotese(hip, ctx), agora = [], antes = [];
       var rank = lista(c.ranking).filter(function (x) { return x && x.id && x.id !== hip && x.pontos > 0; }).slice(0, 3).map(function (x) { return hipotese(x.id).nome; });
       if (h) {
         T.por('Hipótese principal: ' + h.nome + ' (CID ' + h.cid + ')', h.cidOpcoes ? 'Conferir o CID: ' + h.cidOpcoes : null);
+        if (lista(h.associados).length) T.por('Causa associada: ' + h.associados.join('; '), 'Conferir a causa e o CID');
         var k = obj(c.criterio);
         // Só critério publicado sai como critério; regra própria do app fica na tela
         if (k.titulo && /^formal_/.test(String(k.id || ''))) {
@@ -553,9 +626,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (dd) T.por('Diagnósticos diferenciais: ' + dd, 'Conferir os diferenciais');
       lista(c.redflags).forEach(function (x) {
         var id = typeof x === 'string' ? x : obj(x).id, regra = obj(porId(queixa().redflags, id));
-        var t = semPonto(String(obj(x).texto || regra.texto || '').split(/\. /)[0]);
-        if (!t) return;
         var passado = typeof obj(x).agora === 'boolean' ? !x.agora : medidas(ctx).length > 0 && typeof regra.quando === 'function' && !chamar(regra.quando, ctx);
+        // soap(ctx) descreve os achados deste paciente, no momento em que o sinal existiu; o rótulo genérico é a reserva
+        var quem = passado ? momentos(ctx).filter(function (m) { return !!chamar(regra.quando, m); })[0] || ctx : ctx;
+        var t = semPonto(genero(ctx, chamar(regra.soap, quem), true)) || semPonto(String(obj(x).texto || regra.texto || '').split(/\. /)[0]);
+        if (!t) return;
         if (passado) antes.push(t + (limpar(obj(x).hora) ? ' (' + limpar(x.hora) + ')' : '')); else agora.push(t);
       });
       if (agora.length) T.por('Sinais de alarme presentes: ' + agora.join('; '));
@@ -566,6 +641,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- P ----------
     function menor(ctx) { var i = num(parte(ctx, 'pac').idade); return i !== null && i < 18; }
     function tempoObservacao(ctx, hip, v) {
+      var proprio = usar('observacao', '', ctx, hip, u);
+      if (proprio) return ' Tempo previsto: ' + proprio;
       var t = obj(obj(obj(queixa().condutas)[hip]).observacao).tempo;
       var fontes = [limpar(typeof t === 'string' ? t : chamar(t, ctx)), v.texto];
       for (var i = 0; i < fontes.length; i++) {
@@ -587,8 +664,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     // semFeitos: na Central de Leitos o que foi feito tem campo próprio
     function plano(ctx, hip, semFeitos) {
-      var T = new Texto(), f = feitos(ctx);
-      if (f.length && !semFeitos) T.por('Realizado: ' + f.map(function (x) { return x.texto; }).join('; '), 'Conferir dose, volume e horário do que foi feito');
+      var T = new Texto(), f = feitos(ctx), total = volumeTotal(f), etapas = f.filter(function (x) { return x.cat === 'volume'; }).length;
+      if (f.length && !semFeitos) T.por('Realizado: ' + f.map(function (x) { return x.texto; }).join('; ') + (etapas > 1 ? '; volume total ' + (total === null ? VAZIO : total) + ' mL' : ''),'Conferir dose, volume e horário do que foi feito');
       // Conteúdo pediátrico ainda não existe: não se escreve plano de adulto
       if (menor(ctx)) return T.por('Conduta: ' + VAZIO, 'Menor de 18 anos: escrever o plano pela referência pediátrica');
       var l = lista(usar('plano', [], ctx, hip, u)).filter(Boolean);
@@ -614,7 +691,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       var m = momentos(ctx), baixa = m.filter(function (x) { return sinais(x).hipotenso; })[0], tempo = tempoInicio(ctx), L = [];
       L.push(['Início do quadro', (tempo || 'tempo não informado') + ', hora ' + VAZIO + (baixa ? '; primeira PA baixa registrada às ' + (limpar(baixa.hora) || VAZIO) : '')]);
 
-      var vol = de(/^volume$/), total = vol.reduce(function (s, x) { return s === null || x.ml === null ? null : s + x.ml; }, 0);
+      var vol = de(/^volume$/), total = volumeTotal(vol);
       L.push(['Volume infundido', vol.length ? 'total ' + (total === null ? VAZIO : total) + ' mL (' + textos(vol) + ')' : 'sem registro no app']);
 
       var pas = m.filter(function (x) { return sinais(x).pas !== null; }), pa = function (x) { var s = sinais(x); return 'PA ' + v0(s.pas) + ' x ' + v0(s.pad) + ' mmHg às ' + (limpar(x.hora) || VAZIO); };
@@ -631,6 +708,17 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       return L.map(function (x) { return x[0] + ': ' + x[1]; });
     }
     var NO_RESUMO = /^(volume|vasopressor|inotropico|antibiotico|acesso|diurese)$/;
+    // O resumo entra na transferência e sempre que houve hipotensão, volume ou vasopressor
+    function precisaResumo(ctx, d) {
+      return d === 'transferencia' || u.houveHipotensao(ctx) || feitos(ctx).some(function (x) { return /^(volume|vasopressor|inotropico)$/.test(x.cat); });
+    }
+    // Urgência pelo destino e pelos sinais de alarme; "eletiva" só com alta e sem alarme
+    function urgencia(d, c, sugerida) {
+      if (d === 'transferencia') return 'emergência, transferência imediata';
+      if (d === 'observacao') return 'urgência, conforme a evolução na observação';
+      if (d === 'a_definir') return 'urgência, destino ainda a definir';
+      return lista(c.redflags).length ? 'urgência, há sinal de alarme registrado' : sugerida || 'eletiva';
+    }
 
     // ---------- receita e orientações ----------
     function avisoDestino(ctx, hip) {
@@ -662,7 +750,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- atestado ----------
     function atestado(ctx, conclusao, op) {
       op = obj(op);
-      var d = num(op.dias), h = hipotese(obj(conclusao).principal), base = obj(RR.documentos.base);
+      var d = num(op.dias), h = hipotese(obj(conclusao).principal, ctx), base = obj(RR.documentos.base);
       var nome = typeof base.nomePaciente === 'function' ? base.nomePaciente(ctx) : VAZIO;
       var dias = d !== null && d > 0 && d % 1 === 0 ? d + (EXTENSO[d] ? ' (' + EXTENSO[d] + ')' : '') + (d === 1 ? ' dia' : ' dias') : VAZIO + ' dias';
       var t = 'Atesto que ' + nome + ' foi ' + porSexo(ctx, 'atendido', 'atendida', 'atendido(a)') + ' nesta unidade em ' + hoje() + ' e necessita de ' + dias + ' de afastamento de suas atividades, a partir desta data.';
@@ -677,13 +765,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- encaminhamento: só o que foi marcado ----------
     function encaminhamento(ctx, conclusao, op) {
       op = obj(op);
-      var hip = obj(conclusao).principal || null, h = hipotese(hip), d = verDestino(ctx, hip).destino, labs = resultados(ctx), f = feitos(ctx);
-      var e = obj(usar('encaminhar', {}, ctx, hip, d, u)), emerg = d === 'transferencia' || e.emergencia === true;
+      var hip = obj(conclusao).principal || null, h = hipotese(hip, ctx), d = verDestino(ctx, hip).destino, labs = resultados(ctx), f = feitos(ctx);
+      var e = obj(usar('encaminhar', {}, ctx, hip, d, u)), emerg = precisaResumo(ctx, d);
       var outros = f.filter(function (x) { return !emerg || !NO_RESUMO.test(x.cat); }).map(function (x) { return x.texto; });
       return [
-        'Para: ' + (limpar(op.destino) || e.para || (emerg ? 'Hospital de referência' : VAZIO)),
-        'Urgência: ' + frase(e.urgencia || (emerg ? 'emergência, transferência imediata' : 'eletiva')),
-        'Hipótese diagnóstica: ' + (h ? h.nome + ' (CID ' + h.cid + ')' : (cfg.semHipotese || 'Quadro a esclarecer') + ', hipótese principal não definida'),
+        'Para: ' + (limpar(op.destino) || e.para || (d === 'transferencia' ? 'Hospital de referência' : VAZIO)),
+        'Urgência: ' + frase(urgencia(d, obj(conclusao), e.urgencia)),
+        'Hipótese diagnóstica: ' + linhaHipotese(h),
         'Motivo do encaminhamento: ' + frase(limpar(op.motivo) || e.motivo || 'avaliação e seguimento'),
         'Paciente ' + porSexo(ctx, 'atendido', 'atendida', 'atendido(a)') + ' nesta unidade em ' + hoje() + '.',
         'Resumo do quadro: ' + historia(ctx, hip, true).texto(),
@@ -710,11 +798,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
     // ---------- Central de Leitos: MODELO EVOLUÇÃO CLM ----------
     function clm(ctx, conclusao) {
-      var c = obj(conclusao), hip = c.principal || null, h = hipotese(hip), d = verDestino(ctx, hip).destino, pend = [], linhas = [];
+      var c = obj(conclusao), hip = c.principal || null, h = hipotese(hip, ctx), d = verDestino(ctx, hip).destino, pend = [], linhas = [];
       var x = obj(usar('central', {}, ctx, hip, d, u)), f = feitos(ctx), labs = resultados(ctx);
       var morbido = contexto(ctx, 'comorbidade').concat(contexto(ctx, 'evento'));
       if (parte(ctx, 'c').alergia_conhecida === true) morbido.push('alergia conhecida, substância ' + VAZIO);
-      var emerg = d === 'transferencia' || obj(usar('encaminhar', {}, ctx, hip, d, u)).emergencia === true;
+      var emerg = precisaResumo(ctx, d);
       var outros = f.filter(function (y) { return !emerg || !NO_RESUMO.test(y.cat); }).map(function (y) { return y.texto; });
       var medidasFeitas = (emerg ? resumoEmergencia(ctx).slice(1) : []).concat(outros.length ? [(emerg ? 'Outras: ' : '') + outros.join('; ')] : []).join('. ');
 
@@ -728,7 +816,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       campo('Tempo de permanência na unidade/data internação', '', 'Preencher');
       campo('Tipo de vaga solicitada', x.vaga, 'Sugestão, conferir');
       campo('Tipo de leito solicitado', x.leito, 'Sugestão, conferir');
-      campo('Motivo da inserção na Central de Leitos', (h ? h.nome + ' (CID ' + h.cid + ')' : (cfg.semHipotese || 'Quadro a esclarecer')) + ', com necessidade de ' + (x.recurso || VAZIO), 'Conferir o recurso necessário');
+      campo('Motivo da inserção na Central de Leitos', linhaHipotese(h) + '. Necessidade: ' + (x.recurso || VAZIO), 'Conferir o recurso necessário');
       campo('Histórico mórbido pregresso/em caso de criança e RN', morbido.join(', ') || 'não informado', !morbido.length || /___/.test(morbido.join('')) ? 'Nada marcado ou incompleto' : null);
       var rem = contexto(ctx, 'remedio');
       campo('Medicações contínuas', rem.join(', ') || 'não informado', rem.length ? null : 'Nada marcado');
@@ -756,5 +844,6 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     };
   }
 
-  RR.documentosMotor = { criar: criar };
+  // lerFeitos também serve aos capítulos com documento próprio, para medidas feitas em outro capítulo
+  RR.documentosMotor = { criar: criar, lerFeitos: lerFeitos };
 })();

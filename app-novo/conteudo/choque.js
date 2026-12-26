@@ -172,6 +172,23 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function arNaPleura(ctx) {
     return !nao(ctx, 'timpanismo') && ((alterado(ctx, 'murmurio_unilateral') && sim(ctx, 'timpanismo')) || alterado(ctx, 'us_deslizamento'));
   }
+  // Lado mudo com repercussão e ainda sem percussão nem deslizamento avaliados.
+  function percutir(ctx) {
+    return alterado(ctx, 'murmurio_unilateral') && !arNaPleura(ctx) && !nao(ctx, 'timpanismo') && !normal(ctx, 'percussao') &&
+      (instavel(ctx) || jugularCheia(ctx) || abaixo(ctx, 'spo2', 94));
+  }
+  function causaConhecida(ctx) {
+    return [percutir, pneumo, tampona, anafilaxia, hemorragia, disseccaoGrave, taquiInstavel, bradiInstavel, tepProvavel, cardio, dengueChoque, dengueAlarme, sepse, crise, toxico, neurogenicoLimpo, perdaVolume]
+      .some(function (f) { return f(ctx); });
+  }
+  // Choque, ou hipotensão com sintoma, FC acima de 100 ou PAS abaixo de 80, sem mecanismo reconhecido (regra do app).
+  function choqueSemCausa(ctx) {
+    if (causaConhecida(ctx)) { return false; }
+    if (choque(ctx)) { return true; }
+    return hipotensaoReal(ctx) && (abaixo(ctx, 'pas', 80) || (!sim(ctx, 'excesso_remedio') && !sim(ctx, 'prodromo_vagal') && (sim(ctx, 'sintoma_agora') || acima(ctx, 'fc', 100))));
+  }
+  function infeccaoSimples(ctx) { return infeccao(ctx) && !sepse(ctx) && !instavel(ctx) && !sim(ctx, 'dengue_suspeita'); }
+  function outroFoco(ctx) { return ['foco_pulmao', 'foco_urina', 'foco_pele', 'foco_meninge'].some(function (id) { return sim(ctx, id); }); }
   function tampona(ctx) {
     return instavel(ctx) && (alterado(ctx, 'us_derrame') ||
       (jugularCheia(ctx) && (alterado(ctx, 'bulhas_abafadas') || alterado(ctx, 'pulso_paradoxal'))));
@@ -212,7 +229,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return (sim(ctx, 'vomito_diarreia') || tem(ctx, 'queimadura_extensa')) && instavel(ctx) && !jugularCheia(ctx);
   }
   function sepse(ctx) {
-    return infeccao(ctx) && (hipotensaoReal(ctx) || cerebro(ctx) || sim(ctx, 'diurese_baixa') || alterado(ctx, 'perfusao') ||
+    // Tax baixa só conta como infecção se não houver sangramento nem remédio a mais que explique.
+    var fria = abaixo(ctx, 'tax', 36) && !fonteSangramento(ctx) && !sim(ctx, 'excesso_remedio');
+    return (infeccao(ctx) || fria) && (hipotensaoReal(ctx) || cerebro(ctx) || sim(ctx, 'diurese_baixa') || alterado(ctx, 'perfusao') ||
       (abaixo(ctx, 'spo2', 93) && sim(ctx, 'dispneia')) || choque(ctx));
   }
   function crise(ctx) {
@@ -413,12 +432,20 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       passo(ordem, 'aas', 'Supra de ST: AAS mastigado e discussão imediata da reperfusão com o hospital de referência.', 'AAS 160 a 325 mg mastigado; reperfusão',
         fixa('AAS 160 a 325 mg mastigado. Se for receber fibrinolítico: clopidogrel 300 mg até 75 anos; acima de 75, 75 mg, sem ataque.'),
         'No choque, a angioplastia é melhor que o fibrinolítico, qualquer que seja o tempo. Sem hemodinâmica em tempo hábil, o fibrinolítico é decidido com o hospital, depois de rever as contraindicações.', 'sbc2015', function (ctx) { return sim(ctx, 'supra_st') && antiagregar(ctx); }),
-      passo(ordem, 'enoxaparina_iam', 'Enoxaparina no infarto com supra: combinar com o hospital que vai receber.', 'Enoxaparina: combinar com o hospital', doseEnoxaIam,
+      passo(ordem + 2, 'enoxaparina_iam', 'Enoxaparina no infarto com supra: combinar com o hospital que vai receber.', 'Enoxaparina: combinar com o hospital', doseEnoxaIam,
         'Acompanha o fibrinolítico e evita que a artéria feche de novo. No idoso o bolus aumenta o sangramento cerebral, por isso sai.', 'enoxaIam', function (ctx) { return sim(ctx, 'supra_st') && anticoagularIam(ctx); }),
       passo(ordem, 'antitrombotico_falta', 'Supra de ST: antes de AAS, enoxaparina ou fibrinolítico, afastar sangramento e dissecção.', 'Antes do AAS: sangramento? dissecção?',
         function (ctx) { return pendenciasAnticoagular(ctx, false); }, 'A dissecção pode fechar a coronária e imitar um infarto. Nela, o antitrombótico agrava o sangramento.', 'aciDisseccao', function (ctx) { return sim(ctx, 'supra_st') && !antiagregar(ctx); }),
-      passo(ordem, 'anticoagulante_em_uso_iam', 'Já usa anticoagulante: perguntar nome e hora da última dose e não somar enoxaparina sem falar com a referência.', 'Já anticoagulado: nome e hora da dose', null, 'Dois anticoagulantes somados multiplicam o sangramento.', 'bula_enoxa', function (ctx) { return sim(ctx, 'supra_st') && tem(ctx, 'anticoagulante'); })
+      passo(ordem + 2, 'anticoagulante_em_uso_iam', 'Já usa anticoagulante: perguntar nome e hora da última dose e não somar enoxaparina sem falar com a referência.', 'Já anticoagulado: nome e hora da dose', null, 'Dois anticoagulantes somados multiplicam o sangramento.', 'bula_enoxa', function (ctx) { return sim(ctx, 'supra_st') && tem(ctx, 'anticoagulante'); })
     ];
+  }
+  function volumeVD(ordem) {
+    return comVolume(passo(ordem, 'volume_vd', 'Infarto de ventrículo direito com pulmão limpo: volume em etapas de 250 mL.', '250 mL por vez; parar se crepitar', fixa('250 mL de SF 0,9% em 15 min, reavaliando. Parar se surgirem crepitações ou linhas B, ou se a pressão não subir. A jugular cheia, sozinha, não impede.'),
+      'O ventrículo direito infartado é um tubo mole: só empurra sangue para o pulmão se estiver bem cheio. Mas o excesso o dilata e espreme o esquerdo.', 'rvmi2022', function (ctx) { return agora(ctx) && vdInfarto(ctx) && !pulmaoCongesto(ctx); }), 250);
+  }
+  function atropina(ordem) {
+    return passo(ordem, 'atropina', 'Bradicardia instável: atropina.', 'Atropina 1 mg EV, a cada 3 a 5 min', fixa('Atropina 1 mg EV em bolus, repetindo a cada 3 a 5 min, até 3 mg no total. 1 mg = 2 ampolas de 0,5 mg/mL ou 4 ampolas de 0,25 mg/mL: confira o rótulo. A bula brasileira traz 0,5 mg por dose, com o mesmo teto de 3 mg.'),
+      'Ela bloqueia o freio vagal do nó sinusal, comum no infarto inferior. Se o bloqueio está abaixo do nó, ela não funciona: passe logo para o marca-passo.', 'aclsBradi', function (ctx) { return agora(ctx) && bradiInstavel(ctx); });
   }
   function extravasou(ordem) {
     return passo(ordem, 'extravasamento', 'Dor, palidez ou inchaço no acesso da noradrenalina: parar ali, passar para o segundo acesso, aspirar 3 a 5 mL pela cânula, retirar, aquecer e elevar o membro.', null,
@@ -451,9 +478,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Dado presente e alterado também barra a alta. Cortes: regra do app, o médico define.
   function bloqueiosAlta(ctx) {
     var L = [];
-    [['perfusao', 'enchimento capilar lento'], ['extremidades', 'extremidades frias'], ['livedo', 'livedo'], ['neurologico', 'consciência alterada'],
-      ['abdome', 'irritação peritoneal'], ['toque_retal', 'sangue ao toque retal'], ['estado_geral', 'estado geral comprometido']].forEach(function (x) {
-      if (algum(ctx, function (m) { return alterado(m, x[0]); })) { L.push('Exame alterado: ' + x[1] + '.'); }
+    // Qualquer exame alterado barra. Exceções: PA em pé (vale a medida atual) e boca seca na perda leve, que se trata com soro oral.
+    EXAME.forEach(function (x) {
+      if (x.id === 'pa_em_pe' || (x.id === 'mucosas' && sim(ctx, 'vomito_diarreia') && !algum(ctx, instavel))) { return; }
+      if (algum(ctx, function (m) { return alterado(m, x.id); })) { L.push('Exame alterado: ' + x.alterado.soap); }
+    });
+    [['Glicemia abaixo de 70 mg/dL', function (m) { return abaixo(m, 'hgt', 70); }], ['Glicemia acima de 300 mg/dL', function (m) { return acima(m, 'hgt', 300); }],
+      ['PAS de 180 mmHg ou mais', function (m) { return acima(m, 'pas', 179); }], ['PAD de 110 mmHg ou mais', function (m) { return acima(m, 'pad', 109); }]].forEach(function (x) {
+      if (algum(ctx, x[1])) { L.push(x[0] + '.'); }
     });
     [['FC abaixo de 50 bpm', function (m) { return abaixo(m, 'fc', 50); }], ['FC acima de 110 bpm', function (m) { return acima(m, 'fc', 110); }],
       ['FR acima de 22 irpm', function (m) { return acima(m, 'fr', 22); }], ['SpO2 abaixo de 94%', function (m) { return abaixo(m, 'spo2', 94); }],
@@ -468,9 +500,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var i = idade(ctx);
     return sim(ctx, 'vomito_diarreia') && normal(ctx, 'abdome') && i !== null && i < 50 && !algum(ctx, function (m) { return alterado(m, 'abdome'); });
   }
-  function barreirasAlta(ctx) {
-    var L = bloqueiosAlta(ctx);
+  // infeccaoOk: na infecção sem disfunção, a febre e o foco são o próprio diagnóstico e não barram.
+  function barreirasAlta(ctx, infeccaoOk) {
+    var L = bloqueiosAlta(ctx).filter(function (t) { return !(infeccaoOk && t.indexOf('Tax de 38') === 0); });
     GRAVES_SIM.forEach(function (k) {
+      if (infeccaoOk && (k === 'febre_infeccao' || k === 'suspeita_infeccao')) { return; }
       if (k === 'dor_abdominal' && colicaSimples(ctx)) { return; }
       if (algum(ctx, function (m) { return sim(m, k); })) { L.push('Resposta positiva que precisa de explicação: ' + nomePergunta(k)); }
     });
@@ -498,6 +532,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (houveChoque) { return saida('transferencia', 'Transferir: há sinais de choque, mesmo sem mecanismo definido. Estabilizar e acionar já.'); }
       if (houvePA) { return saida('observacao', 'Observar: houve hipotensão ainda sem explicação. Não dar alta antes de definir a causa.'); }
       if (sim(ctx, 'excesso_remedio')) { return saida('observacao', 'Observar: tomou remédio a mais. O tempo depende do remédio e da hora da última dose.'); }
+      if (!motivos.length && !faltam.length && !volume && !barreirasAlta(ctx).length) { return saida('alta', 'Alta possível: sem hipotensão, sem má perfusão e sem sinal de alarme. Orientar conforme a queixa que trouxe o paciente.'); }
       return saida('a_definir', sv(ctx, 'pas') === null ? 'Destino a definir: falta medir a pressão.' : 'Destino a definir: ainda não há hipótese principal.');
     }
     if (idHip === 'hipotensao_sem_choque') {
@@ -507,6 +542,23 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       if (houvePA || motivos.length) { return saida('observacao', 'Observar: há um dado que impede a alta agora. Tempo mínimo: não confirmado; reavaliar até esclarecer.'); }
       if (faltam.length) { return saida('a_definir', 'Destino a definir: a alta depende dos dados que faltam.'); }
       return saida('alta', c.destinoTexto);
+    }
+    if (idHip === 'infeccao_sem_sepse') {
+      if (algum(ctx, sepse) || houveChoque) { return saida('transferencia', 'Há disfunção de órgão ou má perfusão: conduzir como sepse e transferir.'); }
+      motivos = motivos.concat(barreirasAlta(ctx, true));
+      if (idoso(ctx) || tem(ctx, 'imunossupressao') || tem(ctx, 'hepatopatia') || gestante(ctx)) { motivos.push('Maior risco de piora: idade, imunossupressão, hepatopatia ou gestação.'); }
+      if (sim(ctx, 'foco_meninge')) { motivos.push('Suspeita de meningite.'); }
+      if (!outroFoco(ctx)) { motivos.push('Foco ainda não definido.'); }
+      if (houvePA || motivos.length) { return saida('observacao', c.destinoTexto); }
+      if (faltam.length) { return saida('a_definir', 'Destino a definir: a alta depende dos dados que faltam.'); }
+      return saida('alta', 'Alta com tratamento do foco, sinais de alarme por escrito e retorno: sem disfunção de órgão.');
+    }
+    if (idHip === 'pneumotorax_hipertensivo' && !algum(ctx, pneumo) && algum(ctx, percutir)) {
+      return houveChoque || houvePA ? saida('transferencia', 'Percutir agora e acionar a transferência: falta saber se é ar ou líquido, mas há instabilidade.')
+        : saida('observacao', 'Percutir agora: o resultado define a conduta. Sem alta com um lado do tórax sem murmúrio.');
+    }
+    if (idHip === 'choque_a_esclarecer' && !houveChoque && !algum(ctx, function (m) { return abaixo(m, 'pas', 80); })) {
+      return saida('observacao', 'Tratar e reavaliar agora. Transferir se a pressão não ceder com a primeira etapa ou se surgir sinal de má perfusão.');
     }
     if (idHip === 'anafilatico') { return saida('observacao', c.destinoTexto); }
     if (idHip === 'disseccao' && algum(ctx, function (m) { return sim(m, 'dor_rasga'); })) { return saida('transferencia', c.destinoTexto); }
@@ -617,6 +669,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       aFavor: ['Dose repetida, remédio novo ou troca recente', 'Bradicardia em quem usa betabloqueador', 'Sonolência após sedativo'],
       contra: ['Febre, sangramento ou dor que expliquem melhor'],
       enganos: 'O mesmo remédio de sempre passa a sobrar quando o rim piora ou o paciente desidrata: procure a causa.' },
+    { id: 'choque_a_esclarecer', nome: 'Choque de causa a esclarecer', cid: 'R57.9', gravidade: 'grave',
+      resumo: 'O paciente está mal perfundido e ainda não há pista do mecanismo. Tratar e investigar ao mesmo tempo.',
+      mecanismo: 'Todo choque é falta de fluxo por um de quatro caminhos: falta volume, falta bomba, vaso aberto ou obstrução. Mão, jugular, pulmão e ECG apontam o caminho em poucos minutos.',
+      aFavor: ['Hipotensão com má perfusão', 'Perguntas essenciais ainda sem resposta'],
+      contra: ['Mecanismo já reconhecido'],
+      enganos: 'Chamar de sepse por falta de outra ideia. Sem infecção referida nem temperatura alterada, procure sangramento, arritmia, embolia e remédio.' },
+    { id: 'infeccao_sem_sepse', nome: 'Infecção sem sinal de sepse', cid: 'A49.9 (a confirmar; trocar pelo CID do foco)', gravidade: 'moderada',
+      resumo: 'Há infecção, mas pressão, consciência, urina e perfusão estão preservadas.',
+      mecanismo: 'A resposta inflamatória está contida no foco. Vira sepse quando transborda e prejudica outro órgão: por isso a reavaliação importa mais que um exame isolado.',
+      aFavor: ['Febre ou foco de infecção', 'Enchimento capilar, consciência, urina e pressão normais'],
+      contra: ['Qualquer disfunção de órgão'],
+      enganos: 'Sepse no começo, sobretudo em idoso e imunossuprimido. Dengue e embolia também dão febre.' },
     { id: 'hipotensao_sem_choque', nome: 'Pressão baixa sem choque (habitual, postural leve ou vasovagal resolvido)', cid: 'I95.9 (postural: I95.1; síncope: R55)', gravidade: 'leve',
       resumo: 'O número é baixo, mas o sangue chega aonde precisa. Pode ir para casa.',
       mecanismo: 'Choque é falta de fluxo para o tecido, não um número. Pele quente, urina presente e cabeça lúcida mostram que o fluxo basta.',
@@ -665,18 +729,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('sintoma_agora', 'Está com mal-estar ou tontura agora, deitado?', true,
       'Deitado, o cérebro fica na altura do coração e recebe sangue com facilidade. Sintoma mesmo assim sugere fluxo insuficiente.',
       ['A pressão baixa está tendo consequência. Veja enchimento capilar e consciência já.', { hipotensao_sem_choque: -3, septico: 1, hemorragico: 1 }, 'Sintomático em decúbito.'],
-      ['Pesa a favor de pressão baixa sem choque, se a perfusão estiver normal.', { hipotensao_sem_choque: 2 }, 'Sem mal-estar em decúbito.'], enxuta('sintoma_agora')),
+      ['Pesa a favor de pressão baixa sem choque, se a perfusão estiver normal.', {}, 'Sem mal-estar em decúbito.'], enxuta('sintoma_agora')),
     pergunta('exposicao_alergeno', 'Piorou em minutos após remédio, alimento ou picada?', true,
       'Só a alergia esvazia o vaso em minutos sem sangrar. É a causa com tratamento mais rápido: adrenalina IM.',
       ['Hipotensão agora é anafilaxia: adrenalina IM e abra o capítulo de reação alérgica.', { anafilatico: 3, hipotensao_sem_choque: -1 }, 'Piora em minutos após exposição a possível alérgeno.'],
       ['Anafilaxia pouco provável.', { anafilatico: -3 }, 'Nega exposição a alérgeno antes do quadro.']),
     pergunta('febre_infeccao', 'Teve febre ou calafrio?', true,
       'A infecção é a causa mais comum de vaso aberto. Febre pode faltar no idoso, no imunossuprimido e em quem tomou antitérmico.',
-      ['Com hipotensão, confusão, pouca urina ou enchimento lento, é sepse. Procure o foco. Embolia também pode dar febre.', { septico: 3, hipotensao_sem_choque: -2, cardiogenico: -1 }, 'Refere febre.'],
+      ['Com hipotensão, confusão, pouca urina ou enchimento lento, é sepse. Procure o foco. Embolia também pode dar febre.', { infeccao_sem_sepse: 3, septico: 1, hipotensao_sem_choque: -2, cardiogenico: -1 }, 'Refere febre.'],
       ['Não descarta sepse. A próxima pergunta procura o foco.', { septico: -1 }, 'Nega febre.']),
     pergunta('suspeita_infeccao', 'Tem foco ou sintoma de infecção?', true,
       'O foco pode aparecer sem febre: tosse, dor ao urinar, ferida, dor abdominal. No idoso, às vezes só a confusão.',
-      ['Vale como infecção mesmo sem febre. Defina o foco: ele escolhe o antibiótico.', { septico: 3, hipotensao_sem_choque: -2 }, 'Sintomas sugestivos de infecção.'],
+      ['Vale como infecção mesmo sem febre. Defina o foco: ele escolhe o antibiótico.', { infeccao_sem_sepse: 3, septico: 1, hipotensao_sem_choque: -2 }, 'Sintomas sugestivos de infecção.'],
       ['Sem febre e sem foco, sepse desce. Em idoso, imunossuprimido ou cirrótico, continue procurando.', { septico: -1 }, 'Nega sintomas de foco infeccioso.']),
     pergunta('sangramento_visivel', 'Tem sangramento visível?', true,
       'O sangue que se vê é o mais fácil de parar. Pressão direta vem antes do soro.',
@@ -780,7 +844,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('diurese_baixa', 'Urinou pouco ou nada nas últimas 6 horas?', true,
       'O rim é o primeiro a perder fluxo. Pouca urina avisa antes da pressão. O prazo de 6 horas é prático; o corte formal é abaixo de 0,5 mL/kg/h.',
       ['Uma das três janelas do choque está alterada. Diurético e retenção urinária confundem.', { hipotensao_sem_choque: -3, septico: 1, hipovolemico: 1 }, 'Diurese reduzida.'],
-      ['Rim ainda recebe fluxo.', { hipotensao_sem_choque: 1 }, 'Diurese preservada.']),
+      ['Rim ainda recebe fluxo.', {},'Diurese preservada.']),
     pergunta('parou_corticoide', 'Parou ou esqueceu o corticoide nos últimos dias?', true,
       'Sem o comprimido e com a suprarrenal adormecida, falta o hormônio que mantém o vaso firme.',
       ['Com hipotensão, hidrocortisona agora. Não esperar exame.', { adrenal: 3 }, 'Interrupção recente do corticoide.'],
@@ -809,7 +873,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Meningite possível: ceftriaxona já e precaução por gotículas.', { septico: 2 }, 'Cefaleia intensa com rigidez de nuca.'], ['Meningite menos provável.', {}, 'Sem cefaleia intensa com rigidez de nuca.'], abreFocos),
     pergunta('dengue_suspeita', 'Há suspeita de dengue?', true,
       'Na dengue o plasma vaza quando a febre está baixando. A pressão de pulso estreita antes de a pressão cair.',
-      ['Volume em esquema próprio do Ministério da Saúde. Sem AAS e sem AINE.', { hipovolemico: 3, septico: -1 }, 'Suspeita clínica de dengue.'],
+      ['Volume em esquema próprio do Ministério da Saúde. Sem AAS e sem AINE.', { hipovolemico: 3, septico: -1, infeccao_sem_sepse: -3 }, 'Suspeita clínica de dengue.'],
       ['Segue como infecção bacteriana até definir.', {}, 'Sem suspeita clínica de dengue.'], infeccao),
     pergunta('dengue_alarme', 'Tem algum sinal de alarme da dengue?', true,
       'Dor abdominal intensa e contínua, vômito persistente, sangramento de mucosa, letargia, lipotimia, fígado aumentado, líquido em pleura ou abdome, hematócrito subindo. Todos avisam que o plasma começou a vazar.',
@@ -836,10 +900,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     (instavel(ctx) && (sim(ctx, 'dispneia') || sim(ctx, 'dor_toracica') || sim(ctx, 'sincope'))); }
   var EXAME = [
     manobra('estado_geral', 'Geral', 'Estado geral', 'Olhe da porta: cor, respiração, agitação e se conversa.', true, 'Prostração é sinal de fluxo baixo antes de qualquer número.',
-      ['Bom estado geral, conversando.', { hipotensao_sem_choque: 2 }], ['Trate como grave enquanto investiga.', 'Estado geral comprometido.', { hipotensao_sem_choque: -3, septico: 1 }]),
+      ['Bom estado geral, conversando.', {}], ['Trate como grave enquanto investiga.', 'Estado geral comprometido.', { hipotensao_sem_choque: -3, septico: 1 }]),
     manobra('perfusao', 'Circulatório', 'Enchimento capilar', 'Pressione a polpa do indicador até ficar branca, por 10 segundos, e solte. Conte até a cor voltar. Acima de 3 segundos é alterado. Mão gelada pelo frio engana: aqueça ou teste no esterno.', true,
       'É o substituto do lactato. O corpo tira sangue da pele para proteger cérebro e coração. No ANDROMEDA-SHOCK-2, guiar o tratamento por ele encurtou o suporte, sem reduzir a mortalidade.',
-      ['Enchimento capilar de até 3 segundos.', { hipotensao_sem_choque: 2 }], ['Má perfusão, mesmo com pressão normal. Repita a cada 30 min: é o alvo do tratamento.', 'Enchimento capilar acima de 3 segundos.', { hipotensao_sem_choque: -3, hemorragico: 1, cardiogenico: 1, septico: 1, hipovolemico: 1 }]),
+      ['Enchimento capilar de até 3 segundos.', {}], ['Má perfusão, mesmo com pressão normal. Repita a cada 30 min: é o alvo do tratamento.', 'Enchimento capilar acima de 3 segundos.', { hipotensao_sem_choque: -3, hemorragico: 1, cardiogenico: 1, septico: 1, hipovolemico: 1 }]),
     manobra('extremidades', 'Circulatório', 'Temperatura das mãos e dos joelhos (alterado = fria)', 'Use o dorso da mão. Suba do pé ao joelho e sinta onde esquenta.', true,
       'Este toque separa os mecanismos. Fria: o débito caiu e o vaso fechou (falta volume, falta bomba ou há obstrução). Quente: o vaso abriu (sepse, anafilaxia, medula).',
       ['Extremidades aquecidas.', { septico: 1, neurogenico: 2, anafilatico: 1, cardiogenico: -1, hemorragico: -1 }], ['Choque frio. Agora a jugular decide: vazia é volume; cheia é bomba ou obstrução.', 'Extremidades frias.', { hemorragico: 1, hipovolemico: 1, cardiogenico: 2, tamponamento: 1, tep: 1, neurogenico: -3, hipotensao_sem_choque: -2 }]),
@@ -883,7 +947,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     manobra('mucosas', 'Mucosas', 'Mucosas', 'Veja língua, saliva e conjuntiva.', false, 'Boca seca sugere falta de água. Quem respira pela boca também seca.',
       ['Mucosas úmidas.', { hipovolemico: -1 }], ['Sobe desidratação.', 'Mucosas secas.', { hipovolemico: 2 }]),
     manobra('neurologico', 'Neurológico', 'Consciência e orientação', 'Pergunte nome, lugar e data. Compare com o habitual: a família sabe.', true, 'Confusão ou sonolência nova é o cérebro recebendo pouco sangue. Glicemia baixa imita.',
-      ['Lúcido e orientado.', { hipotensao_sem_choque: 2 }], ['Janela do choque alterada. Meça a glicemia agora.', 'Alteração da consciência.', { hipotensao_sem_choque: -3, septico: 1 }]),
+      ['Lúcido e orientado.', {}], ['Janela do choque alterada. Meça a glicemia agora.', 'Alteração da consciência.', { hipotensao_sem_choque: -3, septico: 1 }]),
     manobra('mmii', 'Membros inferiores', 'Assimetria de panturrilhas', 'Meça as duas pernas no mesmo ponto. Edema igual nos dois lados fala de coração, não de trombose.', true, 'O coágulo do pulmão costuma vir da veia da perna.',
       ['Panturrilhas simétricas.', {}], ['Com dispneia ou síncope, sobe embolia.', 'Assimetria de panturrilhas.', { tep: 3 }], function (ctx) { return sim(ctx, 'dispneia') || sim(ctx, 'dor_toracica') || sim(ctx, 'sincope') || riscoTev(ctx); }),
     manobra('elevacao_pernas', 'Circulatório', 'Elevação das pernas (alterado = a pressão sobe)', 'Partindo de semissentado, baixe o tronco e eleve as pernas a 45 graus. Meça a PA em 1 minuto. Sem medir o débito, o teste perde força: PA que não muda não exclui resposta. Não fazer em trauma de pelve ou de crânio.', false,
@@ -892,7 +956,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       function (ctx) { return instavel(ctx) && !comTrauma(ctx) && !congesto(ctx); }),
     manobra('pa_em_pe', 'Circulatório', 'Pressão em pé (alterado = cai)', 'Só com pressão estável deitado. Meça deitado e, em pé, com 1 e 3 minutos. Cai se a sistólica desce 20 mmHg ou mais, a diastólica 10 ou mais, ou a sistólica fica abaixo de 90. Em quem já vive abaixo de 90, só valem a queda de 20/10 ou o sintoma.', true,
       'Em pé, o sangue desce para as pernas e o vaso precisa fechar. Se falta volume ou o nervo falha, a pressão cai.',
-      ['Sem queda da pressão em ortostase.', { hipotensao_sem_choque: 1 }], ['Procure perda de volume, remédio ou sangramento oculto antes da alta.', 'Queda da pressão em ortostase.', { hipovolemico: 1, medicamentoso: 1 }],
+      ['Sem queda da pressão em ortostase.', {}], ['Procure perda de volume, remédio ou sangramento oculto antes da alta.', 'Queda da pressão em ortostase.', { hipovolemico: 1, medicamentoso: 1 }],
       function (ctx) { return sv(ctx, 'pas') !== null && !instavel(ctx) && !comTrauma(ctx); }),
     manobra('us_coracao', US, 'Coração: contração do ventrículo esquerdo (alterado = fraca)', 'Convexo abaixo do xifoide, quase deitado na pele, apontando para o ombro esquerdo, com o fígado como janela. Veja se as paredes se aproximam a cada batimento. A imagem é pior que a do setorial.', false,
       'Coração que mal se mexe não aceita volume. Coração pequeno e vigoroso pede volume.',
@@ -970,7 +1034,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       L.push({ id: 'spo2_baixa', nivel: 'grave', texto: 'SpO2 ' + spo2 + '%.', porque: 'Oxigênio agora. Com pulmão limpo, pense em embolia; com crepitações, em pulmão congesto; de um lado só, em pneumotórax. Atenção: extremidade fria e mal perfundida falseia a leitura para baixo.', efeitos: { tep: 1, cardiogenico: 1 } });
     }
     if (tax !== null && tax >= 38) {
-      L.push({ id: 'febre', nivel: 'atencao', texto: 'Tax ' + br(tax, 1) + ' °C.', porque: 'Com hipotensão, infecção é a primeira hipótese. Procure o foco e não atrase o antibiótico.', efeitos: { septico: 2 } });
+      L.push({ id: 'febre', nivel: 'atencao', texto: 'Tax ' + br(tax, 1) + ' °C.', porque: 'Com hipotensão, infecção é a primeira hipótese. Procure o foco e não atrase o antibiótico.', efeitos: { infeccao_sem_sepse: 2, septico: 1 } });
     } else if (tax !== null && tax < 36) {
       L.push({ id: 'hipotermia', nivel: 'grave', texto: 'Tax ' + br(tax, 1) + ' °C.', porque: 'Temperatura baixa na sepse é sinal de gravidade, não de alívio. No sangramento, o frio piora a coagulação: aqueça o paciente e o soro.', efeitos: { septico: 2, hemorragico: 1 } });
     }
@@ -979,6 +1043,19 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
     if (hgt !== null && hgt < 70) {
       L.push({ id: 'hgt_baixo', nivel: 'grave', texto: 'Glicemia ' + hgt + ' mg/dL.', porque: 'Corrija antes de seguir. Hipoglicemia imita choque e acompanha crise adrenal, sepse e intoxicação por betabloqueador. Corte de 70 mg/dL: Sociedade Brasileira de Diabetes, 2023.', efeitos: { adrenal: 1 } });
+    }
+    // Itens que dizem qual queixa lidera quando não há gravidade.
+    var excesso = sim(ctx, 'excesso_remedio') && !toxico(ctx), perda = sim(ctx, 'vomito_diarreia') && !instavel(ctx);
+    if (sim(ctx, 'dengue_suspeita')) {
+      L.push({ id: 'dengue_lidera', nivel: 'info', texto: 'Dengue: o risco é o vazamento de plasma.', porque: 'Acompanhe pressão de pulso, hematócrito e sinais de alarme, sobretudo quando a febre baixar.', efeitos: { hipovolemico: 3 } });
+    } else if (perda) {
+      L.push({ id: 'perda_leve', nivel: 'info', texto: 'Vômito ou diarreia, sem hipotensão nem má perfusão.', porque: 'A perda está compensada: soro por via oral costuma bastar.', efeitos: { hipovolemico: 3 } });
+    }
+    if (excesso) {
+      L.push({ id: 'remedio_sem_repercussao', nivel: 'atencao', texto: 'Remédio a mais, sem repercussão até agora.', porque: 'O efeito pode chegar ao pico horas depois. Suspender, monitorar e fazer ECG.', efeitos: { medicamentoso: 3 } });
+    }
+    if (!excesso && !perda && !choque(ctx) && !infeccao(ctx) && (algum(ctx, hipotenso) || alterado(ctx, 'pa_em_pe') || sim(ctx, 'sincope') || sim(ctx, 'pa_habitual_baixa'))) {
+      L.push({ id: 'pa_baixa_sem_choque', nivel: 'info', texto: 'Queixa de pressão baixa ou desmaio, sem sinal de má perfusão até agora.', porque: 'Falta de fluxo aparece na pele, na urina e na consciência. Complete essas três antes de concluir.', efeitos: { hipotensao_sem_choque: 3 } });
     }
     if (instavel(ctx) && !vasoativo(ctx) && !feito(ctx, 'volume') && pas !== null) {
       L.push({ id: 'tempo', nivel: 'atencao', texto: 'Comece a tratar enquanto investiga.', porque: 'Deitar, dois acessos, oxigênio se a saturação está baixa e monitor. O raciocínio corre junto, não antes.', efeitos: {} });
@@ -993,7 +1070,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var CRITERIOS = [
     criterio('pneumotorax_app', 'pneumotorax_hipertensivo', 'Instabilidade com sinal de ar na pleura: timpanismo ou deslizamento ausente (regra do app)', pneumo,
       'Ar preso de um lado empurra o mediastino e dobra as veias cavas: o sangue não volta ao coração. Descomprima agora, sem esperar radiografia. É a causa de choque que se resolve em segundos.', 'atls_msd'),
-    criterio('tamponamento_app', 'tamponamento', 'Instabilidade com derrame pericárdico, ou jugular cheia com bulhas abafadas ou pulso paradoxal (regra do app)', tampona,
+    criterio('percutir_app', 'pneumotorax_hipertensivo', 'Lado do tórax sem murmúrio e com repercussão: percutir agora (regra do app)', percutir,
+      'Um lado está mudo e há hipotensão, jugular cheia ou SpO2 baixa. Falta saber se é ar ou líquido: percuta com a agulha na mão. Só som timpânico, ou deslizamento pleural ausente no ultrassom, autoriza a agulha.', 'atls_msd'),
+    criterio('tamponamento_app','tamponamento', 'Instabilidade com derrame pericárdico, ou jugular cheia com bulhas abafadas ou pulso paradoxal (regra do app)', tampona,
       'O líquido no pericárdio impede o coração de encher. O sangue para na jugular e o pulmão fica seco. Volume ajuda pouco e por pouco tempo: quem resolve é a drenagem.', 'tamponamento'),
     criterio('formal_wao_anafilaxia', 'anafilatico', 'Critério da WAO: alérgeno provável com hipotensão ou broncoespasmo', anafilaxia,
       'Exposição recente com hipotensão ou sibilos fecha o critério, mesmo sem lesão de pele. Adrenalina IM agora, antes de qualquer exame. Abra o capítulo de reação alérgica para a sequência completa.', 'wao2020'),
@@ -1014,7 +1093,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           (fonteSangramento(ctx) || sim(ctx, 'vomito_diarreia') ? ' Há perda de volume: reponha junto.' : '');
       }, 'acls2025'),
     criterio('formal_acls_bradi', 'arritmia', 'Bradicardia com instabilidade (ACLS 2025)', bradiInstavel,
-      'FC abaixo de 50 com má perfusão: atropina primeiro e, se não resolver, marca-passo transcutâneo ou adrenalina em infusão. Procure a causa no ECG e nos remédios: infarto inferior, hipercalemia, betabloqueador.', 'aclsBradi'),
+      function (ctx) {
+        return 'FC abaixo de 50 com instabilidade: atropina primeiro e, se não resolver, marca-passo transcutâneo ou adrenalina em infusão. ' +
+          (vdInfarto(ctx) ? 'A causa provável é o infarto inferior com ventrículo direito: 250 mL por vez se o pulmão estiver limpo, sem nitrato, e reperfusão. O antitrombótico vem depois de afastar sangramento e dissecção.' :
+            sim(ctx, 'supra_st') ? 'A causa provável é o infarto: a reperfusão corre junto.' : 'Procure a causa no ECG e nos remédios: infarto inferior, hipercalemia, betabloqueador.');
+      }, 'aclsBradi'),
     criterio('tep_app', 'tep', 'Suspeita de embolia pulmonar com instabilidade (regra do app)', tepProvavel,
       'Instabilidade com dispneia, dor torácica ou síncope, somada a sinal de trombose, ventrículo direito dilatado ou jugular cheia com pulmão limpo. É suspeita: antes de anticoagular, afaste sangramento, dissecção e tamponamento. Sem tomografia, o ultrassom com ventrículo direito dilatado ou veia que não comprime já sustenta a decisão.', 'esc2019tep'),
     criterio('cardiogenico_app', 'cardiogenico', 'Má perfusão com sinal de falência da bomba (regra do app)', cardio,
@@ -1049,7 +1132,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         if (tem(ctx, 'queimadura_extensa')) { return 'Queimadura extensa: a perda é de plasma e continua por horas. Reposição calculada pela área queimada, ajustada pela diurese.'; }
         return 'Perda de água e sal com hipotensão ou má perfusão. ' + (normal(ctx, 'jugulares') ? '' : 'Examine a jugular: ela ainda não foi avaliada. ') + 'É o choque que mais responde ao volume: faça em etapas e reavalie o pulmão a cada uma.';
       }, 'esicm2014'),
-    criterio('sem_choque_app', 'hipotensao_sem_choque', 'Pressão baixa sem sinal de má perfusão (regra do app)',
+    // Último dos graves: qualquer mecanismo reconhecido vem antes.
+    criterio('choque_sem_causa_app', 'choque_a_esclarecer', 'Choque ainda sem causa reconhecida (regra do app)', choqueSemCausa,
+      function (ctx) {
+        return 'Há hipotensão ou má perfusão, e nada do que foi respondido aponta o mecanismo. Comece o suporte, faça o ECG e responda às perguntas essenciais. Não chame de sepse sem infecção.' + (acima(ctx, 'fc', 149) ? ' Com FC de 150 ou mais, o ECG vem antes de tudo.' : '');
+      }, 'esicm2025'),
+    criterio('infeccao_app', 'infeccao_sem_sepse', 'Infecção sem disfunção de órgão até agora (regra do app)', infeccaoSimples,
+      'Há febre ou foco, sem hipotensão, confusão, queda da urina ou enchimento lento. Trate o foco e reavalie: o que falta examinar ainda pode mudar isso.', 'ssc2026'),
+    criterio('sem_choque_app','hipotensao_sem_choque', 'Pressão baixa sem sinal de má perfusão (regra do app)',
       function (ctx) { return habitual(ctx) && !choque(ctx); },
       'Pressão habitualmente baixa, sem sintoma agora, com enchimento capilar, consciência e diurese normais e sem nenhuma resposta positiva de alarme. Choque é falta de fluxo, não um número. Pode ir para casa com orientação, depois de medir a pressão em pé.', 'esicm2014')
   ];
@@ -1059,7 +1149,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var REDFLAGS = [
     flag('rf_choque', choque, 'Sinal de má perfusão: enchimento capilar lento, livedo, confusão ou pouca urina.', 'Trate agora e procure o mecanismo pelo toque e pela jugular. Pressão normal não afasta choque.', 'esicm2025'),
     flag('rf_hipotensao', hipotensaoReal, 'Hipotensão: PAS abaixo de 90, PAM abaixo de 65 ou queda de 40 mmHg da habitual.', 'Deitar, dois acessos, monitor. Volume ou vasopressor conforme o mecanismo. Não deixar levantar.', 'esicm2014'),
-    flag('rf_percutir', function (ctx) { return alterado(ctx, 'murmurio_unilateral') && instavel(ctx) && !arNaPleura(ctx) && !nao(ctx, 'timpanismo'); }, 'Murmúrio abolido de um lado com instabilidade: falta saber se é ar ou líquido.', 'Percuta agora, ou veja o deslizamento pleural. Timpânico: descomprimir. Maciço: hemotórax ou derrame.', 'atls_msd'),
+    flag('rf_percutir', percutir, 'Murmúrio abolido de um lado com repercussão: falta saber se é ar ou líquido.', 'Percuta agora, ou veja o deslizamento pleural. Timpânico: descomprimir. Maciço: hemotórax ou derrame.', 'atls_msd'),
     flag('rf_pneumotorax', pneumo, 'Sinal de ar na pleura (timpanismo ou deslizamento ausente) com instabilidade.', 'Descompressão imediata com agulha no 4º ou 5º espaço, linha axilar média, seguida de dreno. Não esperar radiografia.', 'atls_msd'),
     flag('rf_tamponamento', tampona, 'Suspeita de tamponamento: derrame pericárdico, ou jugular cheia com bulhas abafadas ou pulso paradoxal.', 'Volume pequeno como ponte e transferência para drenagem. Evitar ventilação com pressão positiva enquanto não drenar.', 'tamponamento'),
     flag('rf_congestao', function (ctx) { return instavel(ctx) && freioVolume(ctx) && !crepitaSemJugular(ctx); }, 'Sinal de congestão: o volume pode piorar.', 'Pare o volume de rotina. Se insistir, 250 mL de cada vez, com ausculta antes e depois. Pense em bomba, embolia ou tamponamento.', 'esicm2025'),
@@ -1069,7 +1159,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_aorta', aortaAtencao, 'Mais de 60 anos com dor abdominal ou dorsal súbita: olhar a aorta, mesmo com pressão normal.', 'Ultrassom de aorta agora. Sem ultrassom ou com aorta acima de 3 cm, falar com o cirurgião vascular.', 'nice156'),
     flag('rf_disseccao', function (ctx) { return sim(ctx, 'dor_rasga'); }, 'Dor súbita, que rasga: dissecção de aorta não afastada.', 'Compare pulso e pressão nos dois braços. Sem AAS, anticoagulante ou fibrinolítico até afastar. Transferir para tomografia.', 'aciDisseccao'),
     flag('rf_aneurisma', aneurisma, 'Suspeita de aneurisma roto: massa pulsátil ou aorta acima de 3 cm com sintoma, ou mais de 60 anos com dor dorsal e instabilidade.', 'Aneurisma roto até prova em contrário. Chame o cirurgião vascular e transfira; mantenha a pressão no limite mais baixo que conserve a consciência.', 'nice156'),
-    flag('rf_sepse_antibiotico', sepse, 'Infecção com disfunção de órgão: cada hora sem antibiótico piora o desfecho.', 'Primeira dose na primeira hora, pelo foco, sem esperar exame nem vaga. Colha hemocultura se não atrasar.', 'ssc2026'),
+    flag('rf_dengue_choque', dengueChoque, 'Dengue com sinal de choque.', 'SF 0,9% 20 mL/kg em até 20 min, já, e reavaliar. Leito monitorizado e transferência. Sem AINE e sem AAS.', 'ms_dengue'),
+    flag('rf_sepse_antibiotico', function (ctx) { return sepse(ctx) && (!sim(ctx, 'dengue_suspeita') || outroFoco(ctx)); },'Infecção com disfunção de órgão: cada hora sem antibiótico piora o desfecho.', 'Primeira dose na primeira hora, pelo foco, sem esperar exame nem vaga. Colha hemocultura se não atrasar.', 'ssc2026'),
     flag('rf_dengue_alarme', dengueAlarme, 'Dengue com sinal de alarme.', 'Internar por pelo menos 48 h. SF 0,9% 10 mL/kg na primeira hora, sem esperar exame. Sem AINE e sem AAS.', 'ms_dengue'),
     flag('rf_purpura', function (ctx) { return infeccao(ctx) && alterado(ctx, 'pele') && instavel(ctx); }, 'Infecção com lesão de pele e instabilidade: ver se é púrpura (meningococcemia).', 'Aperte a lesão: se não some, é púrpura. Antibiótico agora, sem esperar punção lombar nem exame. Precaução por gotículas e notificação à vigilância: prazos não confirmados nesta rodada.', 'ssc2026'),
     flag('rf_adrenal', crise, 'Hipotensão em quem usa corticoide crônico.', 'Hidrocortisona 100 mg EV ou IM agora, junto com o volume. Não espere cortisol: o atraso mata e a dose não prejudica quem não tem a doença.', 'endo2020'),
@@ -1084,6 +1175,54 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_vasoativo', vasoativo, 'Em uso de droga vasoativa.', 'Não dar alta. Transferir para leito monitorizado, mesmo que a pressão tenha normalizado, e olhar o acesso de hora em hora.', 'ccjm2024'),
     flag('rf_glicemia', function (ctx) { return abaixo(ctx, 'hgt', 70); }, 'Hipoglicemia.', 'Corrija agora: glicose 50%, 50 a 100 mL EV em bolus, em veia calibrosa, e repita a glicemia (intervalo de 15 min: não confirmado). Ela imita e acompanha choque, crise adrenal e intoxicação.', 'msdHipo')
   ];
+
+  // Frase para o "A" do SOAP: só com o que está presente neste paciente.
+  function junta(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1] : L[0] || ''; }
+  function pa(ctx) {
+    var s = sv(ctx, 'pas'), d = sv(ctx, 'pad');
+    return s === null ? '' : d === null ? 'PAS ' + s + ' mmHg' : 'PA ' + s + 'x' + d + ' mmHg';
+  }
+  function vital(ctx, campo, nome, un) { var v = sv(ctx, campo); return v === null ? '' : nome + ' ' + br(v, 1) + un; }
+  function lista(ctx, pares) { return pares.filter(function (x) { return x[0]; }).map(function (x) { return x[1]; }).filter(Boolean); }
+  function maPerfusao(ctx) {
+    return lista(ctx, [[alterado(ctx, 'perfusao'), 'enchimento capilar acima de 3 segundos'], [alterado(ctx, 'livedo'), 'livedo em joelhos'], [alterado(ctx, 'extremidades'), 'extremidades frias'],
+      [alterado(ctx, 'neurologico'), 'alteração da consciência'], [abaixo(ctx, 'glasgow', 15), vital(ctx, 'glasgow', 'Glasgow', '')], [sim(ctx, 'diurese_baixa'), 'diurese reduzida']]);
+  }
+  function instabilidade(ctx) { return (hipotenso(ctx) ? [pa(ctx)] : []).concat(maPerfusao(ctx)); }
+  // titulo + achados presentes; sem achado, só o título.
+  function frase(titulo, achados) {
+    return function (ctx) { var L = achados(ctx).filter(Boolean); return titulo + (L.length ? ': ' + junta(L) : '') + '.'; };
+  }
+  var SOAP_RF = {
+    rf_choque: frase('Sinais de má perfusão', instabilidade),
+    rf_hipotensao: frase('Hipotensão', function (ctx) { var h = sv(ctx, 'pasHabitual'); return [pa(ctx), h !== null ? 'PAS habitual ' + h + ' mmHg' : '']; }),
+    rf_percutir: frase('Murmúrio vesicular abolido unilateralmente, com percussão pendente', function (ctx) { return lista(ctx, [[hipotenso(ctx), pa(ctx)], [jugularCheia(ctx), 'turgência jugular'], [abaixo(ctx, 'spo2', 94), vital(ctx, 'spo2', 'SpO2', '%')]]); }),
+    rf_pneumotorax: frase('Suspeita de pneumotórax hipertensivo', function (ctx) { return lista(ctx, [[alterado(ctx, 'murmurio_unilateral'), 'murmúrio abolido unilateralmente'], [sim(ctx, 'timpanismo'), 'timpanismo'], [alterado(ctx, 'us_deslizamento'), 'deslizamento pleural ausente'], [jugularCheia(ctx), 'turgência jugular'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_tamponamento: frase('Suspeita de tamponamento cardíaco', function (ctx) { return lista(ctx, [[alterado(ctx, 'us_derrame'), 'derrame pericárdico ao ultrassom'], [jugularCheia(ctx), 'turgência jugular'], [alterado(ctx, 'bulhas_abafadas'), 'bulhas hipofonéticas'], [alterado(ctx, 'pulso_paradoxal'), 'pulso paradoxal'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_congestao: frase('Sinais de congestão, com restrição de volume', function (ctx) { return lista(ctx, [[jugularCheia(ctx), 'turgência jugular'], [alterado(ctx, 'ausculta_pulmonar'), 'crepitações bilaterais'], [alterado(ctx, 'us_pulmao'), 'linhas B difusas']]); }),
+    rf_vd: frase('Infarto de parede inferior com instabilidade', function (ctx) { return lista(ctx, [[sim(ctx, 'v4r'), 'supradesnivelamento em V4R'], [sim(ctx, 'supra_inferior') && !respondida(ctx, 'v4r'), 'V4R pendente'], [hipotenso(ctx), pa(ctx)], [abaixo(ctx, 'fc', 50), vital(ctx, 'fc', 'FC', ' bpm')]]); }),
+    rf_ectopica: frase('Suspeita de gravidez ectópica rota', function (ctx) { return lista(ctx, [[sim(ctx, 'atraso_menstrual'), 'atraso menstrual'], [gestante(ctx), 'gestação'], [sim(ctx, 'dor_abdominal'), 'dor abdominal'], [sim(ctx, 'sincope'), 'síncope'], [alterado(ctx, 'us_abdome_fast'), 'líquido livre abdominal'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_ectopica_nao_afastada: frase('Gravidez ectópica não afastada', function (ctx) { return lista(ctx, [[sim(ctx, 'dor_abdominal'), 'dor abdominal'], [sim(ctx, 'sincope'), 'síncope'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_aorta: frase('Dor súbita acima de 60 anos, com aorta a avaliar', function (ctx) { return lista(ctx, [[sim(ctx, 'dor_abdominal'), 'dor abdominal'], [sim(ctx, 'dor_costas'), 'dor dorsal']]); }),
+    rf_disseccao: frase('Dissecção de aorta não afastada', function (ctx) { return ['dor súbita com característica de dissecção'].concat(hipotenso(ctx) ? [pa(ctx)] : []); }),
+    rf_aneurisma: frase('Suspeita de aneurisma de aorta abdominal roto', function (ctx) { return lista(ctx, [[alterado(ctx, 'pulsacao_abdominal'), 'massa pulsátil abdominal'], [alterado(ctx, 'us_aorta'), 'aorta acima de 3 cm'], [sim(ctx, 'dor_abdominal'), 'dor abdominal'], [sim(ctx, 'dor_costas'), 'dor dorsal'], [sim(ctx, 'sincope'), 'síncope'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_dengue_choque: frase('Suspeita de dengue com sinais de choque', function (ctx) { var pp = pressaoPulso(ctx); return instabilidade(ctx).concat(pp !== null && pp < 20 ? ['pressão de pulso de ' + pp + ' mmHg'] : []); }),
+    rf_sepse_antibiotico: frase('Infecção com disfunção orgânica', function (ctx) { return instabilidade(ctx).concat(lista(ctx, [[abaixo(ctx, 'spo2', 93), vital(ctx, 'spo2', 'SpO2', '%')], [acima(ctx, 'tax', 37.9) || abaixo(ctx, 'tax', 36), vital(ctx, 'tax', 'Tax', ' °C')]])); }),
+    rf_dengue_alarme: fixa('Suspeita de dengue com sinal de alarme.'),
+    rf_purpura: frase('Infecção com lesão de pele e instabilidade', instabilidade),
+    rf_adrenal: frase('Suspeita de crise adrenal', function (ctx) { return lista(ctx, [[tem(ctx, 'insuficiencia_adrenal'), 'insuficiência adrenal conhecida'], [tem(ctx, 'corticoide_cronico'), 'uso crônico de corticoide'], [sim(ctx, 'parou_corticoide'), 'interrupção recente do corticoide'], [sim(ctx, 'vomito_diarreia'), 'perdas gastrointestinais'], [infeccao(ctx), 'quadro infeccioso'], [hipotenso(ctx), pa(ctx)]]); }),
+    rf_intox: frase('Intoxicação por medicação cardiovascular, com repercussão', function (ctx) { return instabilidade(ctx).concat(abaixo(ctx, 'fc', 60) ? [vital(ctx, 'fc', 'FC', ' bpm')] : []); }),
+    rf_ecg_taqui: frase('Taquicardia com ECG pendente', function (ctx) { return [vital(ctx, 'fc', 'FC', ' bpm')]; }),
+    rf_bb_mascara: frase('Instabilidade sem taquicardia, em uso de medicação que reduz a FC', function (ctx) { return [vital(ctx, 'fc', 'FC', ' bpm')].concat(instabilidade(ctx)); }),
+    rf_tce: frase('Trauma craniano com hipotensão', instabilidade),
+    rf_medula: frase('Déficit motor após trauma, com hipotensão', function (ctx) { return [pa(ctx)]; }),
+    rf_txa_tce: frase('Trauma craniano isolado há menos de 3 horas', function (ctx) { return [vital(ctx, 'glasgow', 'Glasgow', '')]; }),
+    rf_txa: frase('Trauma com sangramento há menos de 3 horas', instabilidade),
+    rf_gestante: frase('Gestante com instabilidade', instabilidade),
+    rf_vasoativo: fixa('Em uso de droga vasoativa.'),
+    rf_glicemia: frase('Hipoglicemia', function (ctx) { return [vital(ctx, 'hgt', 'glicemia', ' mg/dL')]; })
+  };
+  REDFLAGS.forEach(function (f) { if (SOAP_RF[f.id]) { f.soap = SOAP_RF[f.id]; } });
 
   // ---------- Condutas ----------
   var ALTA_PADRAO = ['Sem alta enquanto houver sinal de má perfusão', 'Mecanismo esclarecido e tratado', 'Pressão estável, sem droga vasoativa, por pelo menos 2 h (prazo do app, não confirmado)', 'Tem acompanhante e consegue voltar rápido'];
@@ -1138,8 +1277,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         passo(4, 'txa_tempo', 'Trauma sem hora informada: perguntar se faz menos de 3 horas antes de pensar em tranexâmico.', 'O trauma foi há menos de 3 horas?', null, 'Antes de 3 horas protege; depois, no CRASH-2, aumentou a morte por sangramento.', 'crash2', function (ctx) { return sim(ctx, 'trauma_recente') && !respondida(ctx, 'trauma_3h'); }),
         passo(5, 'reverter', 'Em uso de anticoagulante: reverter com o que houver e avisar o hospital.', null, fixa('Varfarina: complexo protrombínico 25 a 50 UI/kg conforme o INR, com vitamina K 5 a 10 mg EV. Dabigatrana: idarucizumabe 5 g EV. Rivaroxabana ou apixabana: andexanet ou complexo protrombínico 25 a 50 UI/kg. Disponibilidade em unidade pequena: em geral não há.'),
           'Enquanto o remédio age, o coágulo não se forma em lugar nenhum.', 'etrauma2023', function (ctx) { return tem(ctx, 'anticoagulante'); }),
-        passo(6, 'ectopica','Mulher em idade fértil com atraso menstrual: acionar a cirurgia e transferir. Teste de gravidez e ultrassom não podem atrasar.', null, null, 'A trompa rota sangra sem parar sozinha. O tratamento é cirúrgico, e metotrexato está contraindicado.', 'ufmg_ectopica', function (ctx) { return algum(ctx, ectopica); }),
-        passo(7, 'digestiva', 'Hemorragia digestiva: dois acessos, jejum, omeprazol e, se houver cirrose, ceftriaxona e droga vasoativa esplâncnica.', null, fixa('Ceftriaxona 1 g EV ao dia na cirrose (Baveno VII). Alvo de hemoglobina: 7 g/dL, ou 7 a 8 na cirrose; o instável pode precisar de mais. Omeprazol e terlipressina: dose não confirmada nas fontes abertas.'),
+        passo(6, 'ectopica','Mulher em idade fértil com atraso menstrual: acionar a cirurgia e transferir. Teste de gravidez e ultrassom não podem atrasar.', 'Acionar a cirurgia e transferir já', null, 'A trompa rota sangra sem parar sozinha. O tratamento é cirúrgico, e metotrexato está contraindicado.', 'ufmg_ectopica', function (ctx) { return algum(ctx, ectopica); }),
+        passo(7, 'digestiva', 'Hemorragia digestiva: dois acessos, jejum, omeprazol e, se houver cirrose, ceftriaxona e droga vasoativa esplâncnica.', 'Jejum, omeprazol; cirrose: ceftriaxona', fixa('Ceftriaxona 1 g EV ao dia na cirrose (Baveno VII). Alvo de hemoglobina: 7 g/dL, ou 7 a 8 na cirrose; o instável pode precisar de mais. Omeprazol e terlipressina: dose não confirmada nas fontes abertas.'),
           'No cirrótico, o antibiótico reduz mortalidade, e a droga esplâncnica reduz a pressão da varize. Tranexâmico não entra aqui.', 'baveno7', function (ctx) { return sim(ctx, 'melena_hematemese') || alterado(ctx, 'toque_retal'); }),
         transferir(8, 'Acionar a transferência agora, com aviso de hemorragia ativa, e seguir comprimindo durante o transporte.')
       ],
@@ -1174,7 +1313,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           'Aqui o volume é o tratamento, não só o suporte: o vaso está vazio e o coração funciona. Quem para a etapa é o pulmão e a jugular.', 'esicm2014',
           function (ctx) { return instavel(ctx) && !dengueChoque(ctx) && !dengueAlarme(ctx) && !tem(ctx, 'queimadura_extensa'); }), mlVolume),
         passo(1, 'via_oral', 'Sem hipotensão nem má perfusão: hidratar por via oral, em pequenos goles, e reavaliar.', 'Hidratação por via oral e reavaliar', null,
-          'O intestino absorve água e sal mesmo durante a diarreia. Volume EV só acrescenta punção e tempo de espera em quem consegue beber.', 'esicm2014', function (ctx) { return !algum(ctx, instavel) && !sim(ctx, 'dengue_suspeita') && !tem(ctx, 'queimadura_extensa'); }),
+          'O intestino absorve água e sal mesmo durante a diarreia. Volume EV só acrescenta punção e tempo de espera em quem consegue beber.', 'esicm2014', function (ctx) { return !algum(ctx, instavel) && !dengueChoque(ctx) && !dengueAlarme(ctx) && !tem(ctx, 'queimadura_extensa'); }),
         passo(2, 'causa', 'Parar a perda: antiemético, tratar a diarreia e suspender diurético e anti-hipertensivo por ora.', 'Parar a perda e suspender diurético', null, 'Enquanto a perda continua, cada etapa de volume apenas empata o jogo.', 'esicm2014'),
         passo(3, 'exames', 'Glicemia capilar e, se houver, sódio, potássio e creatinina. No vômito do idoso ou do diabético, fazer ECG.', 'Glicemia; ECG se vômito no idoso', null, 'Cetoacidose, hiponatremia e infarto inferior se escondem atrás de vômito e desidratação.', 'esicm2014'),
         passo(4, 'dengue', 'Na dengue: sem AAS e sem anti-inflamatório; hematócrito seriado e internação mínima de 48 h se houve choque ou sinal de alarme.', 'Dengue: sem AINE e sem AAS', null, 'Eles pioram o sangramento e o estômago. O plasma volta ao vaso depois, e é aí que o excesso de soro encharca o pulmão.', 'ms_dengue', function (ctx) { return sim(ctx, 'dengue_suspeita'); })
@@ -1201,10 +1340,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       passos: [
         melhorou('Mantenha o oxigênio e a monitorização. A artéria continua precisando ser aberta.'),
         passo(1, 'ecg', 'ECG em até 10 min, com V4R se o supra for inferior. Monitor, oxigênio se SpO2 abaixo de 90% e acesso.', 'ECG em 10 min; V4R se supra inferior', null, 'O supra define o tratamento que salva: abrir a artéria. V4R muda tudo o que vem depois, porque o ventrículo direito depende de volume.', 'sbc2015'),
-        passo(2, 'nitrato_nao', 'Com hipotensão: nada de nitrato, morfina ou diurético agora.', 'Sem nitrato, morfina ou diurético', null, 'Os três reduzem o sangue que chega ao coração. Num coração que já ejeta pouco, isso derruba a pressão de vez. No infarto do ventrículo direito, a queda é abrupta.', 'rvmi2022'),
-        comVolume(passo(3, 'volume_vd', 'Infarto de ventrículo direito com pulmão limpo: volume em etapas de 250 mL.', '250 mL por vez; parar se crepitar', fixa('250 mL de SF 0,9% em 15 min, reavaliando. Parar se surgirem crepitações ou linhas B, ou se a pressão não subir. A jugular cheia, sozinha, não impede.'),
-          'O ventrículo direito infartado é um tubo mole: só empurra sangue para o pulmão se estiver bem cheio. Mas o excesso o dilata e espreme o esquerdo.', 'rvmi2022', function (ctx) { return agora(ctx) && vdInfarto(ctx) && !pulmaoCongesto(ctx); }), 250),
-        passo(3, 'sem_volume', 'Sinal de congestão: não dar volume. Oxigênio e, se houver, ventilação não invasiva.', 'Congesto: sem volume; considerar VNI', null, 'O líquido já está no pulmão. A pressão positiva empurra a água de volta e reduz o trabalho; use pressão baixa.', 'sbcic2021', function (ctx) { return agora(ctx) && freioVolume(ctx); })
+        passo(5, 'nitrato_nao', 'Com hipotensão: nada de nitrato, morfina ou diurético agora.', 'Sem nitrato, morfina ou diurético', null, 'Os três reduzem o sangue que chega ao coração. Num coração que já ejeta pouco, isso derruba a pressão de vez. No infarto do ventrículo direito, a queda é abrupta.', 'rvmi2022'),
+        atropina(2),
+        volumeVD(2),
+        passo(2, 'sem_volume', 'Sinal de congestão: não dar volume. Oxigênio e, se houver, ventilação não invasiva.', 'Congesto: sem volume; considerar VNI', null, 'O líquido já está no pulmão. A pressão positiva empurra a água de volta e reduz o trabalho; use pressão baixa.', 'sbcic2021', function (ctx) { return agora(ctx) && freioVolume(ctx); })
       ].concat(noradrenalina(4, 'É o vasopressor de primeira escolha no choque cardiogênico. Alvo inicial de PAM de 65 mmHg: abaixo disso a própria coronária deixa de ser perfundida.',
         function (ctx) { return hipotensaoReal(ctx); }))
         .concat([
@@ -1212,7 +1351,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           passo(5, 'dobutamina_sem_bomba', 'Sem bomba, não faça dobutamina: priorize a transferência.', null, null, 'A margem entre ajudar e causar arritmia é estreita demais para gotejamento.', 'sbcic2021', function (ctx) { return agora(ctx) && bomba(ctx) === 'nao'; }),
           extravasou(7),
           transferir(8, 'Acionar a transferência para hemodinâmica, avisando que há choque: a prioridade é máxima.')
-        ], infarto(2)),
+        ], infarto(3)),
       seNaoResponder: [
         passo(1, 'rever', 'Sem resposta: reveja mecânica e ritmo. Sopro novo, tamponamento, embolia ou arritmia?', null, null, 'Ruptura de septo ou de músculo papilar, tamponamento e embolia se parecem com choque cardiogênico e têm tratamento próprio.', 'sbcic2021'),
         passo(2, 'vni', 'Suporte ventilatório se o esforço é grande, com cuidado na indução.', null, null, 'A intubação com sedação derruba a pressão de quem depende do tônus próprio. Corrija a pressão antes, se der.', 'sbcic2021')
@@ -1233,15 +1372,16 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       destinoTexto: 'Reverter aqui o que der e transferir. O ritmo controlado não dispensa a investigação da causa.',
       passos: [
         melhorou('Ritmo e pressão recuperados: mantenha o monitor e procure a causa.'),
-        passo(1, 'causa', 'Antes de tratar o ritmo: é causa ou resposta? Febre, dor, sangramento e desidratação aceleram o coração.', 'O ritmo é causa ou resposta?', null, 'Cardioverter uma taquicardia sinusal não resolve nada e tira do paciente a compensação que o mantém vivo. Onda P antes de cada QRS indica ritmo sinusal.', 'acls2025'),
+        passo(1, 'causa', 'Antes de tratar o ritmo: é causa ou resposta? Febre, dor, sangramento e desidratação aceleram o coração.', 'O ritmo é causa ou resposta?', null, 'Cardioverter uma taquicardia sinusal não resolve nada e tira do paciente a compensação que o mantém vivo. Onda P antes de cada QRS indica ritmo sinusal.', 'acls2025', function (ctx) { return !abaixo(ctx, 'fc', 60); }),
+        passo(1, 'ecg', 'ECG de 12 derivações com V4R: infarto inferior, bloqueio ou onda T apiculada? Sem nitrato até ver.', 'ECG com V4R; sem nitrato até ver', null, 'A coronária direita irriga o nó sinusal, o nó atrioventricular e o ventrículo direito: um só entupimento dá pulso lento e pressão baixa. Potássio alto e remédio são as outras causas.', 'aclsBradi', function (ctx) { return abaixo(ctx, 'fc', 60); }),
+        volumeVD(3),
         passo(3, 'antibiotico', 'Há sepse junto: antibiótico pelo foco agora. A arritmia pode ser consequência dela.', curtaAntibiotico, doseAntibiotico, 'A infecção irrita o átrio e baixa a pressão. Sem tratá-la, o ritmo volta.', 'hcuftm2026', sepse),
         passo(2, 'cardioversao', 'Taquiarritmia instável: cardioversão sincronizada, com sedação se der tempo.', 'Cardioversão sincronizada, sincronismo ligado', fixa('Energia inicial, bifásico: fibrilação ou flutter atrial 200 J; taquicardia de QRS estreito 100 J; taquicardia ventricular monomórfica 100 J. Polimórfica: choque não sincronizado, na carga máxima. Subir a energia no choque seguinte se falhar.'),
           'O choque no tempo certo do ciclo reorganiza o ritmo. Dado no momento errado, pode provocar fibrilação ventricular: confirme o sincronismo ligado.', 'aclsCardio', function (ctx) { return agora(ctx) && taquiInstavel(ctx); }),
-        passo(3, 'atropina', 'Bradicardia instável: atropina.', 'Atropina 1 mg EV, a cada 3 a 5 min', fixa('Atropina 1 mg EV em bolus, repetindo a cada 3 a 5 min, até 3 mg no total. 1 mg = 2 ampolas de 0,5 mg/mL ou 4 ampolas de 0,25 mg/mL: confira o rótulo. A bula brasileira traz 0,5 mg por dose, com o mesmo teto de 3 mg.'),
-          'Ela bloqueia o freio vagal do nó sinusal. Se o bloqueio está abaixo do nó, ela não funciona: passe logo para o marca-passo.', 'aclsBradi', function (ctx) { return agora(ctx) && bradiInstavel(ctx); }),
-        passo(4, 'marcapasso', 'Atropina não resolveu: marca-passo transcutâneo, se houver, com analgesia. Confirmar a captura pelo pulso, não pela tela.', 'Marca-passo transcutâneo, se houver', null,
+        atropina(2),
+        passo(5, 'marcapasso', 'Atropina não resolveu: marca-passo transcutâneo, se houver, com analgesia. Confirmar a captura pelo pulso, não pela tela.', 'Marca-passo transcutâneo, se houver', null,
           'O marca-passo substitui o comando elétrico.', 'aclsBradi', function (ctx) { return agora(ctx) && bradiInstavel(ctx); })
-      ].concat(adrenalinaBradi(5, function (ctx) { return agora(ctx) && bradiInstavel(ctx); }), infarto(2), [
+      ].concat(adrenalinaBradi(5, function (ctx) { return agora(ctx) && bradiInstavel(ctx); }), infarto(4), [
         transferir(8, 'Acionar a transferência com monitor e desfibrilador, levando o ECG do momento da arritmia.')
       ]),
       seNaoResponder: [
@@ -1279,7 +1419,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           passo(3, 'anticoagular', 'Anticoagular já: sangramento, dissecção e tamponamento foram afastados.', 'Enoxaparina SC, dose de tratamento', doseEnoxa,
             'A heparina não desfaz o coágulo: impede que ele cresça enquanto o corpo o dissolve. A diretriz prefere heparina não fracionada no instável, porque pode ser desligada antes da trombólise; na unidade só há a subcutânea, e é melhor anticoagular do que não anticoagular. Registre a escolha e avise o hospital.', 'esc2019tep',
             anticoagularTep),
-          passo(5, 'trombolise', 'Hipotensão que persiste: discutir trombólise com o hospital de referência antes de transferir.', null, fixa('Alteplase 100 mg EV em 2 h; na instabilidade extrema, 0,6 mg/kg em 15 min, máximo 50 mg (não aprovado formalmente). Estreptoquinase 1,5 milhão de UI em 2 h. Contraindicações absolutas: AVC hemorrágico ou de causa desconhecida em qualquer época; AVC isquêmico há menos de 6 meses; tumor do sistema nervoso central; trauma grave, cirurgia ou trauma de crânio nas últimas 3 semanas; diátese hemorrágica; sangramento ativo.'),
+          passo(5, 'trombolise', 'Hipotensão que persiste: discutir trombólise com o hospital de referência antes de transferir.', 'Discutir trombólise com a referência', fixa('Alteplase 100 mg EV em 2 h; na instabilidade extrema, 0,6 mg/kg em 15 min, máximo 50 mg (não aprovado formalmente). Estreptoquinase 1,5 milhão de UI em 2 h. Contraindicações absolutas: AVC hemorrágico ou de causa desconhecida em qualquer época; AVC isquêmico há menos de 6 meses; tumor do sistema nervoso central; trauma grave, cirurgia ou trauma de crânio nas últimas 3 semanas; diátese hemorrágica; sangramento ativo.'),
             'Na embolia de alto risco, dissolver o coágulo é o tratamento. O risco de sangramento é alto: decisão compartilhada, nunca solitária.', 'esc2019tep', function (ctx) { return agora(ctx) && hipotensaoReal(ctx) && anticoagularTep(ctx) && !tem(ctx, 'cirurgia_recente'); }),
           transferir(6, 'Acionar a transferência urgente e avisar a suspeita, para que haja tomografia e trombólise prontas na chegada.')
         ]),
@@ -1327,7 +1467,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       destinoTexto: 'Descomprimir agora, drenar em seguida e transferir com o dreno funcionando.',
       passos: [
         melhorou('Se já descomprimiu, o dreno ainda precisa ser colocado e o paciente, transferido.'),
-        passo(1, 'confirmar_ar', 'Confirmar que é ar antes de puncionar: percussão timpânica ou deslizamento pleural ausente.', 'Percutir: é timpânico? Agulha à mão', null, 'Murmúrio abolido também é hemotórax, derrame e intubação seletiva. A percussão leva segundos e evita uma punção errada.', 'atls_msd', function (ctx) { return !algum(ctx, arNaPleura); }),
+        passo(1, 'confirmar_ar', 'Percutir agora, com a agulha na mão. Puncionar só se for timpânico, ou se o ultrassom mostrar deslizamento pleural ausente.', 'Percutir agora, com a agulha na mão', null, 'Murmúrio abolido também é hemotórax, derrame e intubação seletiva. A percussão leva segundos e evita uma punção errada.', 'atls_msd', function (ctx) { return !algum(ctx, arNaPleura); }),
         passo(1, 'descomprimir', 'Descompressão imediata com agulha, no lado sem murmúrio.', 'Agulha no 4º ou 5º espaço, axilar média', fixa('Cateter sobre agulha calibroso, 14 ou 16 G, no 4º ou 5º espaço intercostal, na linha axilar média, por cima da borda superior da costela de baixo. Alternativa: toracostomia digital.'),
           'A borda inferior de cada costela carrega vaso e nervo: passar rente à costela de baixo evita os dois. No adulto, a parede é mais fina na axila que na frente, e a agulha alcança a pleura com mais frequência.', 'atls_msd', pneumo),
         passo(2, 'dreno', 'Dreno de tórax em seguida, no 5º espaço, linha axilar média ou anterior.', 'Dreno em selo de água logo depois', null, 'A agulha apenas converte o pneumotórax hipertensivo em simples, e pode entupir ou sair. Quem mantém o pulmão aberto é o dreno.', 'atls_msd', function (ctx) { return algum(ctx, pneumo); }),
@@ -1428,7 +1568,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         melhorou('Mantenha o remédio suspenso e observe até o efeito passar.'),
         passo(1, 'suspender', 'Suspender o remédio suspeito e anotar nome, dose e horário.', 'Suspender o remédio e anotar a dose', null, 'Enquanto ele circula, nada do que você fizer se sustenta. A meia-vida dá o tempo de observação.', 'aha2023tox'),
         comVolume(passo(2, 'volume', 'Hipotensão: volume em etapas, se não houver congestão.', curtaVolume, doseVolume, 'Com o vaso aberto pelo remédio, encher um pouco mais compensa até o efeito passar.', 'esicm2025', function (ctx) { return agora(ctx) && instavel(ctx); }), mlVolume),
-        passo(2, 'monitorar', 'Sem repercussão: monitor, PA e FC repetidas, glicemia e ECG. Sem antídoto.', 'Monitor, PA e FC repetidas, ECG', null, 'O pico do efeito pode vir horas depois, sobretudo com anlodipino e liberação lenta. Antídoto só com pulso lento, má perfusão ou consciência alterada.', 'aha2023tox', function (ctx) { return !algum(ctx, toxico) && !instavel(ctx); }),
+        passo(2, 'monitorar', 'Sem repercussão: monitor, PA e FC repetidas e glicemia. Sem antídoto.', 'Monitor, PA e FC repetidas, glicemia', null, 'O pico do efeito pode vir horas depois, sobretudo com anlodipino e liberação lenta. Antídoto só com pulso lento, má perfusão ou consciência alterada.', 'aha2023tox', function (ctx) { return !algum(ctx, toxico) && !instavel(ctx); }),
+        passo(3, 'ecg', 'ECG agora e repetir se surgir sintoma ou pulso lento.', 'ECG agora', null, 'Bloqueio, QRS largo e QT longo aparecem no traçado antes de o paciente sentir.', 'aha2023tox'),
         passo(3, 'calcio', 'Se foi bloqueador de cálcio: cálcio EV. Não é para betabloqueador.', 'Cálcio EV, só se bloqueador de cálcio', fixa('Gluconato de cálcio 6.000 mg EV (60 mL a 100 mg/mL) ou cloreto de cálcio 2.000 mg EV (20 mL a 100 mg/mL, de preferência em veia central), com ECG contínuo. Outro acesso, longe da ceftriaxona.'),
           'Com mais cálcio fora da célula, mais passa pelos canais que sobraram abertos.', 'aha2023tox', function (ctx) { return agora(ctx) && intoxCardiaca(ctx) && toxico(ctx); }),
         passo(4, 'glucagon', 'Se foi betabloqueador, com pulso lento ou hipotensão: glucagon, se houver.', 'Glucagon 2 a 10 mg EV, se houver', fixa('Glucagon 2 a 10 mg EV, seguido de 1 a 15 mg/h. Causa vômito: proteja a via aérea. Disponibilidade em unidade pequena: em geral não há.'),
@@ -1458,6 +1599,53 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         return 'Pelo menos 4 a 6 h depois da última dose do remédio, com pressão estável e paciente em pé sem sintoma (prazo do app, não confirmado). Liberação lenta: mais tempo. ' + REAVALIAR;
       }, 'O efeito do remédio pode durar mais que a melhora inicial.', 'aha2023tox'),
       transferirSe: ['Intoxicação por betabloqueador ou bloqueador de cálcio com repercussão', 'Precisou de vasopressor', 'Consciência alterada', 'Ingestão intencional de dose grande', 'Remédio de liberação lenta com sintoma']
+    },
+
+    choque_a_esclarecer: {
+      destino: 'transferencia',
+      destinoTexto: 'Transferir: há choque sem mecanismo definido. O suporte e a investigação seguem enquanto a vaga é pedida.',
+      passos: [
+        melhorou('A causa ainda não apareceu: siga procurando antes de relaxar a vigilância.'),
+        passo(1, 'suporte', DEITAR + '. Glicemia capilar já.', 'Monitor, 2 acessos, oxigênio, glicemia', null, 'O suporte é igual para todos os mecanismos e não atrapalha a investigação. A glicemia baixa imita tudo.', 'esicm2025'),
+        passo(2, 'ecg', 'ECG já, sobretudo com FC de 150 ou mais ou abaixo de 50.', 'ECG já: ritmo, supra, V4R', null, 'Em um minuto ele mostra arritmia, infarto e sobrecarga direita, três causas em que volume às cegas pode piorar.', 'acls2025'),
+        comVolume(passo(3, 'volume', 'Uma etapa de volume, com ausculta e jugular antes e depois.', curtaVolume, doseVolume, 'A resposta também é diagnóstico: melhorou, faltava volume; piorou a ausculta ou encheu a jugular, o problema é bomba ou obstrução.', 'esicm2014', agora), mlVolume),
+        passo(4, 'completar', 'Completar as perguntas essenciais, a mão, a jugular e o ultrassom.', 'Mão, jugular, perguntas, ultrassom', null, 'Mão fria com jugular vazia: volume ou sangue. Mão fria com jugular cheia: bomba ou obstrução. Mão quente: vaso aberto.', 'esicm2025')
+      ].concat(noradrenalina(5, 'Se a pressão continua baixa depois da primeira etapa, ou se há congestão, o vasopressor ganha tempo. Alvo inicial: PAM de 65 mmHg.',
+        function (ctx) { return hipotensaoReal(ctx) && (feito(ctx, 'volume') || freioVolume(ctx)); }))
+        .concat([
+          extravasou(6),
+          transferir(7, 'Acionar a transferência agora, dizendo "choque de causa a esclarecer" e o que já foi afastado.')
+        ]),
+      seNaoResponder: [
+        passo(1, 'rever', 'Sem resposta: repasse o que mata em minutos. Pneumotórax, tamponamento, hemorragia oculta, embolia, infarto, anafilaxia, crise adrenal.', null, null, 'Choque que não responde ao suporte quase sempre tem uma causa que pede procedimento, cirurgia ou antídoto.', 'esicm2025')
+      ],
+      evitar: [
+        { texto: 'Rotular de sepse sem febre, foco ou temperatura alterada.', porque: 'O rótulo encerra a busca e esconde sangramento, embolia e infarto.', fonte: 'ssc2026' },
+        { texto: 'Repetir volume sem reavaliar.', porque: 'Se o problema for bomba ou obstrução, cada etapa piora.', fonte: 'esicm2025' }
+      ],
+      criteriosAlta: ['Sem alta da unidade enquanto a causa não for definida'],
+      observacao: observar('Até a transferência ou até a causa ficar clara. ' + REAVALIAR, 'O mecanismo costuma aparecer na reavaliação.', 'esicm2025'),
+      transferirSe: ['Choque confirmado', 'Pressão que não sobe com a primeira etapa', 'Precisou de vasopressor']
+    },
+
+    infeccao_sem_sepse: {
+      destino: 'observacao',
+      destinoTexto: 'Observar, definir o foco e reavaliar. Alta se o foco estiver claro, sem disfunção de órgão e com retorno garantido.',
+      passos: [
+        passo(1, 'foco', 'Definir o foco pela história e pelo exame.', 'Definir o foco da infecção', null, 'O foco escolhe o remédio, a via e o lugar do tratamento. Virose não precisa de antibiótico.', 'ssc2026'),
+        passo(2, 'reavaliar', 'Repetir PA, FC, FR, SpO2, consciência e enchimento capilar antes de decidir.', 'Repetir vitais e perfusão', null, 'Sepse é um filme, não uma foto: o que separa as duas é a evolução.', 'ssc2026'),
+        passo(3, 'tratar_foco', 'Tratar conforme o foco. O capítulo de cada foco ainda será feito: por ora, siga o protocolo da unidade.', 'Tratar o foco; capítulo ainda será feito', null, 'Este capítulo é de hipotensão: não traz esquema para infecção leve.', 'ssc2026'),
+        passo(4, 'hidratar', 'Antitérmico, se incomodar, e líquido por via oral. Sem volume de 30 mL/kg.', 'Líquido por via oral; sem 30 mL/kg', null, 'Aquele volume é para quem tem má perfusão. Aqui o vaso está cheio e o excesso só atrapalha.', 'ssc2026')
+      ],
+      seNaoResponder: [
+        passo(1, 'virou_sepse', 'Surgiu hipotensão, confusão, pouca urina, enchimento lento ou piora respiratória: é sepse. Antibiótico na primeira hora.', null, null, 'A disfunção de um órgão mostra que a infecção saiu do foco.', 'ssc2026')
+      ],
+      evitar: [
+        { texto: 'Tratar como sepse só por febre e taquicardia.', porque: 'A febre sozinha acelera o coração. Sem disfunção, volume e internação automáticos trazem mais risco que benefício.', fonte: 'ssc2026' }
+      ],
+      criteriosAlta: ['Foco definido e tratável em casa', 'Pressão, consciência, urina, SpO2 e enchimento capilar normais', 'Aceita líquido e remédio por via oral', 'Menos de 65 anos, sem imunossupressão, cirrose ou gestação; fora disso, decisão individual', 'Sabe voltar se houver confusão, falta de ar, desmaio, pouca urina, manchas na pele ou febre que persiste', 'Retorno marcado (prazo: não confirmado)'],
+      observacao: observar('Até definir o foco e repetir os sinais vitais. Tempo mínimo: não confirmado.', 'A piora costuma aparecer na segunda medida.', 'ssc2026'),
+      transferirSe: ['Surgiu disfunção de órgão', 'Foco que precisa de cirurgia ou drenagem', 'Suspeita de meningite']
     },
 
     disseccao: {
@@ -1508,6 +1696,17 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       transferirSe: ['Surgiu qualquer sinal de má perfusão', 'Síncope sem explicação, com ECG alterado ou em esforço']
     }
   };
+
+  // Alerta e raciocínio não são ação: sem botão "Feito" e fora do "Realizado" do SOAP.
+  var SEM_ACAO = ['melhorou', 'informar_bomba', 'informar_bomba_adrenalina', 'causa', 'nitrato_nao', 'vni_nao', 'sem_antitrombotico', 'sem_volume', 'txa_tempo', 'antitrombotico_falta',
+    'anticoagular_falta', 'anticoagulante_em_uso', 'anticoagulante_em_uso_iam', 'dobutamina_sem_bomba', 'insulina_sem_bomba', 'rever', 'fonte', 'dengue', 'capitulo', 'refrataria', 'ver_jugular',
+    'confirmar_ar', 'confirmar_derrame', 'confirmar', 'parada', 'completar', 'virou_sepse', 'foco', 'tratar_foco'];
+  Object.keys(CONDUTAS).forEach(function (h) {
+    CONDUTAS[h].passos.concat(CONDUTAS[h].seNaoResponder).forEach(function (p) {
+      if (SEM_ACAO.indexOf(p.id) >= 0) { p.acao = false; }
+      if (p.id === 'adrenalina_im') { p.adrenalina = true; }
+    });
+  });
 
   // ---------- Montagem ----------
   RR.queixas['choque'] = {
