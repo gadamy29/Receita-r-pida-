@@ -634,7 +634,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- A ----------
     function avaliacao(ctx, c, hip) {
       var T = new Texto(), h = hipotese(hip, ctx), agora = [], antes = [];
-      var rank = lista(c.ranking).filter(function (x) { return x && x.id && x.id !== hip && x.pontos > 0; }).slice(0, 3).map(function (x) { return hipotese(x.id).nome; });
+      var rank = lista(c.ranking).filter(function (x) { return x && x.id && x.id !== hip && x.pontos >= 2; }).slice(0, 3).map(function (x) { return hipotese(x.id).nome; });
       if (h) {
         T.por('Hipótese principal: ' + h.nome + ' (CID ' + h.cid + ')', h.cidOpcoes ? 'Conferir o CID: ' + h.cidOpcoes : null);
         if (lista(h.associados).length) T.por('Causa associada: ' + h.associados.join('; '), 'Conferir a causa e o CID');

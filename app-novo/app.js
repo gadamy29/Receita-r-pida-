@@ -263,7 +263,9 @@ function avaliar() {
 
   const ordem = {grave: 0, moderada: 1, leve: 2};
   const porId = {}; hips.forEach(h => { porId[h.id] = h; });
-  const ranking = hips.map(h => ({id: h.id, pontos: pontos[h.id]}))
+  const doSexo = h => !h.sexo || !S.ctx.pac.sexo || h.sexo === S.ctx.pac.sexo;   // hipótese de um sexo não aparece no outro
+  const cabeNoCaso = h => !h.cabe || (S.escolha === h.id) || tentar('Hipótese ' + h.id, () => h.cabe(c), true);
+  const ranking = hips.filter(h => doSexo(h) && cabeNoCaso(h)).map(h => ({id: h.id, pontos: pontos[h.id]}))
     .sort((a, b) => b.pontos - a.pontos || ordem[porId[a.id].gravidade] - ordem[porId[b.id].gravidade]);
 
   const criterios = lista(q.criterios).map(x => atingido(x, 'Critério')).filter(Boolean)
@@ -353,7 +355,7 @@ function queixasDe(sistema) {
 }
 const quem = () => { const p = S.ctx.pac, t = [p.nome.trim(), p.idade !== null ? num(p.idade) + ' anos' : ''].filter(Boolean).join(', '); return t ? ': ' + esc(t) : ''; };
 function pintarEntrada() {
-  const us = unidades(), u = S.ctx.unidade, emCurso = !!S.q && temDados(), falhas = lista(RR.falhasCarga);
+  const us = unidades(), u = S.ctx.unidade, emCurso = !!S.q && temDados();
   const escolher = us.length > 0 && (trocaUnidade || !u && !semUnidade);
   app.className = 'entrada';
   app.innerHTML = `
@@ -361,7 +363,6 @@ function pintarEntrada() {
     ${!escolher && us.length ? `<button class="bt claro un" data-a="outraunidade">${esc(u ? u.nome : 'Escolher unidade')}${u ? '<small>trocar</small>' : ''}</button>` : ''}
     ${emCurso ? '<button class="bt claro" data-a="novo">Novo paciente</button>' : ''}</header>
   <main class="porta">
-    ${falhas.length ? `<p class="trava"><b>Não carregou: ${esc(falhas.join(', '))}.</b> O capítulo desse arquivo pode estar incompleto ou ausente. Os outros funcionam.</p>` : ''}
     ${escolher ? `<h1>Onde você está atendendo?</h1><p class="sub">Fica lembrado neste aparelho. O nome sai nos documentos.</p>
       <div class="escolhas">${us.map(x => `<button class="queixa" data-a="unidade" data-id="${esc(x.id)}" aria-pressed="${!!u && u.id === x.id}"><b>${esc(x.nome)}</b><span>${esc([x.cidade, x.uf].filter(Boolean).join(' – '))}</span></button>`).join('')}</div>
       <button class="bt fantasma" data-a="semunidade">${u ? 'Voltar' : 'Escolher depois'}</button>`
@@ -806,7 +807,8 @@ function pintarDireita() {
   const nomes = {}; A.perguntas.forEach(p => { nomes[p.id] = ['foco', p.texto]; }); A.exame.forEach(p => { nomes[p.id] = ['irexame', 'Examinar: ' + p.manobra]; });
   const falta = (semLocal() ? ['<button class="prox" data-a="pular" data-id="mapa" data-f="flocal">Onde é a dor</button>'] : []).concat(lista(S.q.tempos).length && !S.ctx.tempo ? ['<button class="prox" data-a="pular" data-id="s-tempo" data-f="ftempo">Tempo de início</button>'] : []).concat(sv.map(v => `<button class="prox" data-a="campo" data-id="v-${v[0]}" data-f="fv-${v[0]}">${v[1]} não medida</button>`)).concat(A.faltam.map(id => `<button class="prox" data-a="${nomes[id][0]}" data-id="${esc(id)}" data-f="ft-${esc(id)}">${esc(nomes[id][1])}</button>`));
 
-  dir.innerHTML = `<section class="bloco cab">${topo}</section>
+  const semCarga = lista(RR.falhasCarga);
+  dir.innerHTML = `<section class="bloco cab">${topo}</section>${semCarga.length ? `<p class="nota">Arquivos que não carregaram: ${esc(semCarga.join(', '))}. O capítulo deles pode faltar ou estar incompleto.</p>` : ''}
     ${A.redflags.length ? `<section class="bloco flags"><h2>Red flags</h2>${A.redflags.map(f => `<div class="flag${f.agora ? '' : ' passada'}"><b>${esc(f.texto)}</b>${f.agora ? '' : `<p class="nota">Presente${esc(quandoFoi(f))}</p>`}<p>${esc(f.acao)}</p>${f.fonte ? dobra('rf-' + f.id, 'Fonte', fonte(f.fonte)) : ''}</div>`).join('')}</section>` : ''}
     <section class="bloco"><h2>Hipóteses</h2>${hipH}</section>
     ${falta.length ? `<section class="bloco"><h2>Faltou perguntar <b class="conta">${falta.length}</b></h2>${dobraAberta('faltou', falta)}</section>` : '<section class="bloco"><h2>Faltou perguntar</h2><p class="nota">Nada essencial em aberto.</p></section>'}
@@ -859,7 +861,7 @@ const evitar = x => x.evitarSe ? tentar('Receita ' + x.id, () => x.evitarSe(S.ct
 const naReceita = x => S.op.rec[x.id] !== undefined ? S.op.rec[x.id] : !!x.marcado && !evitar(x);
 
 /* Dias de afastamento: o que o médico clicou; sem clique, a sugestão do capítulo; sem sugestão, 1. */
-const sugestaoAt = () => { const x = A && A.principal && (S.q.atestado || {})[A.principal]; return x && typeof x.dias === 'number' && x.dias >= 0 ? x : null; };
+const sugestaoAt = () => { const d = docQ(), x = A && A.principal && (typeof d.diasSugeridos === 'function' ? tentar('Dias do atestado', () => d.diasSugeridos(S.ctx, A.conclusao), null) : (S.q.atestado || {})[A.principal]); return x && typeof x.dias === 'number' && x.dias >= 0 ? x : null; };
 const diasAt = () => S.op.dias !== null ? S.op.dias : (sugestaoAt() || {}).dias || 1;
 function gerarTexto(t) {
   const d = docQ(), c = S.ctx, k = A.conclusao, o = S.op;
@@ -928,7 +930,8 @@ function gerarDocs() {
     d.desatualizado = d.editado && semHora(g.texto) !== semHora(d.base);
   });
 }
-function duasVias() { return S.op.vias !== null ? S.op.vias : ANTIMICROBIANO.test(semAcento(textoDoc('receita'))); }
+const comAntimicrobiano = () => ANTIMICROBIANO.test(semAcento(textoDoc('receita')));
+function duasVias() { return S.op.vias !== null ? S.op.vias : comAntimicrobiano(); }
 
 function pintarBarra() {
   if (professor()) { pintarDocs(); return; }
@@ -1030,6 +1033,7 @@ function folhaImpressa(t, via) {
   return `<section class="folha${t === 'soap' || t === 'clm' || t === 'encaminhamento' ? ' longa' : ''}"><header>${u && lista(u.linhas).some(l => l.indexOf(u.nome) >= 0) ? '' : `<b>${esc(u ? u.nome : '')}</b>`}${u ? (lista(u.linhas).length ? lista(u.linhas) : [[u.cidade, u.uf].filter(Boolean).join(' – ')]).map(l => l.indexOf(u.nome) >= 0 ? `<b>${esc(l)}</b>` : `<span>${esc(l)}</span>`).join('') : ''}</header>
     <h1>${esc(nome[2])}</h1>${via ? `<p class="via">${esc(via)}</p>` : ''}
     <p class="pac">Paciente: ${esc(S.ctx.pac.nome.trim()) || '______________________________________'} &nbsp; CPF: ____________________</p>
+    ${t === 'receita' && comAntimicrobiano() ? `<p class="pac">Idade: ${S.ctx.pac.idade !== null ? num(S.ctx.pac.idade) + ' anos' : '________'} &nbsp; Sexo: ${S.ctx.pac.sexo ? S.ctx.pac.sexo === 'F' ? 'feminino' : 'masculino' : '________'}</p>` : ''}
     <div class="txt">${S.docs[t].seg.map(x => !x.p ? esc(x.t) : ehVitais(x.t) ? x.t.split(', ').map(y => /___/.test(y) ? `<i>${esc(y)}</i>` : esc(y)).join(', ') : `<i>${esc(x.t)}</i>`).join('')}</div>
     ${pendDoc(t) ? '<p class="italico">Itálico: texto padrão não confirmado.</p>' : ''}
     <footer><span class="data">${esc([u && u.cidade, data].filter(Boolean).join(', '))}</span><span class="ass">${esc(m.nome || '')}<br>${esc(crm)}</span></footer></section>`;

@@ -39,9 +39,18 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function idade(ctx) { return num(parte(ctx, 'pac').idade); }
   function idoso(ctx) { var i = idade(ctx); return i !== null && i >= 65; }
   function homem(ctx) { return parte(ctx, 'pac').sexo === 'M'; }
-  function gestante(ctx) { return parte(ctx, 'pac').gestante === true && !homem(ctx); }
-  // Atraso menstrual sem teste vale como possível gestação
-  function prenhe(ctx) { return gestante(ctx) || (!homem(ctx) && sim(ctx, 'atraso_menstrual')); }
+  // Resultado do teste: pergunta teste_gravidez ou lab.beta_hcg. '' = não feito ou sem resultado.
+  function teste(ctx) {
+    var r = parte(ctx, 'r').teste_gravidez, l = parte(ctx, 'lab').beta_hcg;
+    return r === 'positivo' || l === 'positivo' ? 'positivo' : r === 'negativo' || l === 'negativo' ? 'negativo' : '';
+  }
+  function gestante(ctx) { return !homem(ctx) && (parte(ctx, 'pac').gestante === true || teste(ctx) === 'positivo'); }
+  // Atraso menstrual sem teste vale como possível gestação; teste negativo libera
+  function prenhe(ctx) { return gestante(ctx) || (!homem(ctx) && sim(ctx, 'atraso_menstrual') && teste(ctx) !== 'negativo'); }
+  function algum(ctx, ids) { return ids.some(function (id) { return tem(ctx, id); }); }
+  function raia(ctx) { return sim(ctx, 'raia_sangue') || parte(ctx, 'r').sangramento_digestivo === 'raia_sangue'; }
+  // DIP e pielonefrite leves: tratamento por boca só quando a queixa libera a alta
+  function altaOral(ctx, hip, u) { return (hip === 'dip' || hip === 'pielonefrite') && u.destino(ctx, hip) === 'alta'; }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
   function paBaixa(ctx) { var p = num(parte(ctx, 'sv').pas); return p !== null && p < 100; }
   function febre(ctx) { var t = num(parte(ctx, 'sv').tax); return sim(ctx, 'febre') || (t !== null && t >= 37.8); }
@@ -61,8 +70,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var l = [];
     if (prenhe(ctx)) l.push(gestante(ctx) ? 'gestante' : 'atraso menstrual sem teste de gravidez');
     if (tem(ctx, 'drc')) l.push('doença renal');
+    if (tem(ctx, 'rim_unico')) l.push('rim único');
     if (tem(ctx, 'ulcera_previa')) l.push('úlcera prévia');
-    if (sim(ctx, 'sangramento_digestivo')) l.push('sangramento digestivo');
+    if (sim(ctx, 'sangramento_digestivo') || raia(ctx)) l.push('sangramento digestivo');
+    if (amamenta(ctx)) l.push('amamentação, que pede decisão médica');
+    if (algum(ctx, ['ieca_bra', 'ieca', 'bra', 'diuretico'])) l.push('IECA, BRA ou diurético, pelo risco para o rim');
+    if (algum(ctx, ['litio_metotrexato', 'litio', 'metotrexato'])) l.push('lítio ou metotrexato, que podem se acumular');
+    if (algum(ctx, ['isrs', 'antidepressivo'])) l.push('antidepressivo que aumenta o risco de sangramento');
+    if (algum(ctx, ['asma', 'alergia_aas', 'alergia_aine'])) l.push('asma ou alergia a AAS ou anti-inflamatório');
     if (tem(ctx, 'anticoagulante')) l.push('anticoagulante');
     if (tem(ctx, 'corticoide_cronico')) l.push('corticoide');
     if (tem(ctx, 'aine_cronico')) l.push('já usa anti-inflamatório');
@@ -80,6 +95,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       prenhe(ctx) ? textoPrenhe(ctx) + ': a bula contraindica na gravidez.' : '',
       amamenta(ctx) ? 'Amamentando: a bula pede para não amamentar durante o uso e por 48 horas depois.' : '',
       paBaixa(ctx) ? 'Pressão baixa: a dipirona pode baixar mais.' : '',
+      algum(ctx, ['g6pd', 'porfiria', 'doenca_medula']) ? 'Deficiência de G6PD, porfiria ou doença da medula óssea: contraindicada.' : '',
+      tem(ctx, 'asma') ? 'Asma ou alergia a AAS: confirmar que nunca teve reação a analgésico antes de marcar.' : '',
       alergia(ctx)
     ]);
   }
@@ -88,6 +105,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function evitaEscopolamina(ctx) {
     return juntar([
+      num(parte(ctx, 'sv').fc) > 100 ? 'FC acima de 100 bpm: não usar, pode acelerar mais.' : '',
       sim(ctx, 'parou_fezes_gases') ? 'Parou de eliminar fezes e gases: contraindicada na obstrução.' : '',
       tem(ctx, 'fibrilacao_atrial') || tem(ctx, 'cardiopatia') ? 'Arritmia ou cardiopatia: pode acelerar o coração.' : '',
       idoso(ctx) ? '65 anos ou mais: risco de confusão e retenção de urina.' : '',
@@ -97,20 +115,40 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
 
   // ---------- antimicrobiano da cistite: um só sai marcado ----------
-  function evitaComumCistite(ctx) {
+  function evitaComumCistite(ctx, doHomem) {
     return [
-      homem(ctx) ? 'Homem: não é cistite simples. Colher urocultura, pensar em próstata e definir outro esquema.' : '',
+      homem(ctx) && !doHomem ? 'Homem: não é cistite simples. Colher urocultura, pensar em próstata e ver o esquema próprio.' : '',
       febre(ctx) || parte(ctx, 'e').giordano === 'alterado' ? 'Febre ou Giordano positivo: pensar em pielonefrite, que este remédio não trata.' : '',
       alergia(ctx)
     ];
   }
-  function evitaNitro(ctx) {
+  function rimNitro(ctx) {
     var cl = clearance(ctx), rim = '';
     if (cl !== null && cl < 60) rim = 'Clearance estimado de ' + Math.round(cl) + ' mL/min: a bula contraindica abaixo de 60.';
     else if (cl === null && (tem(ctx, 'drc') || idoso(ctx))) rim = (tem(ctx, 'drc') ? 'Doença renal' : '65 anos ou mais') + ': calcular o clearance antes (peso e creatinina). A bula contraindica abaixo de 60 mL/min.';
+    return rim;
+  }
+  // Gestante: 7 dias (FEBRASGO, 2023) e nunca a partir de 37 semanas (SBI/FEBRASGO/SBU, 2020; a bula diz 38)
+  function evitaNitroGestante(ctx) {
+    var ig = num(parte(ctx, 'pac').igSemanas);
     return juntar(evitaComumCistite(ctx).concat([
-      rim,
-      prenhe(ctx) ? textoPrenhe(ctx) + ': preferir fosfomicina. Não usar no fim da gestação.' : '',
+      !gestante(ctx) ? 'Esquema de 7 dias previsto só para gestante.' : ig === null ? 'Informar a idade gestacional: não usar a partir de 37 semanas.' : ig >= 37 ? 'Gestante de 37 semanas ou mais: não usar, pelo risco de anemia no recém-nascido.' : 'Usar só um antimicrobiano. Alternativa à fosfomicina.',
+      rimNitro(ctx)
+    ]));
+  }
+  function evitaSulfa(ctx) {
+    var cl = clearance(ctx);
+    return juntar(evitaComumCistite(ctx, true).concat([
+      homem(ctx) ? 'Só depois de colher a urocultura. O médico decide.' : 'Esquema previsto só para homem.',
+      tem(ctx, 'drc') || (cl !== null && cl < 30) ? 'Doença renal: ajustar a dose e vigiar o potássio.' : '',
+      algum(ctx, ['ieca_bra', 'ieca', 'bra']) ? 'IECA ou BRA: risco de potássio alto.' : '',
+      tem(ctx, 'anticoagulante') ? 'Anticoagulante: com varfarina, o INR pode subir.' : ''
+    ]));
+  }
+  function evitaNitro(ctx) {
+    return juntar(evitaComumCistite(ctx).concat([
+      rimNitro(ctx),
+      prenhe(ctx) ? textoPrenhe(ctx) + ': preferir fosfomicina.' + (gestante(ctx) ? ' Se usar nitrofurantoína, ver o esquema de 7 dias.' : '') : '',
       amamenta(ctx) ? 'Amamentando: segurança não estabelecida na bula. Preferir fosfomicina.' : ''
     ]));
   }
@@ -118,6 +156,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var cl = clearance(ctx);
     return juntar(evitaComumCistite(ctx).concat([
       cl !== null && cl < 10 ? 'Clearance abaixo de 10 mL/min: contraindicada.' : '',
+      cl === null && tem(ctx, 'drc') ? 'Doença renal: informar creatinina e peso antes. Contraindicada na hemodiálise e com clearance abaixo de 10 mL/min.' : '',
       evitaNitro(ctx) ? '' : 'Usar só um antimicrobiano. Neste paciente a nitrofurantoína já está marcada; trocar se preferir dose única.'
     ]));
   }
@@ -128,8 +167,34 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ]));
   }
 
+  // ---------- DIP e pielonefrite leves ----------
+  function semTeste(ctx) { return pedeHcg(ctx) ? 'Fazer o teste de gravidez antes.' : ''; }
+  function evitaDoxi(ctx) {
+    return juntar([prenhe(ctx) ? textoPrenhe(ctx) + ': doxiciclina é contraindicada e a gestante com DIP interna.' : semTeste(ctx), amamenta(ctx) ? 'Amamentando: decisão médica.' : '', alergia(ctx)]);
+  }
+  function evitaMetro(ctx) {
+    return juntar([prenhe(ctx) ? textoPrenhe(ctx) + ': a gestante com DIP interna.' : semTeste(ctx), tem(ctx, 'alcool') ? 'Uso de álcool: não pode beber durante o uso nem nas 24 horas seguintes.' : '',
+      tem(ctx, 'anticoagulante') ? 'Anticoagulante: com varfarina, o INR pode subir.' : '', amamenta(ctx) ? 'Amamentando: decisão médica.' : '', alergia(ctx)]);
+  }
+  function evitaCipro(ctx) {
+    var cl = clearance(ctx);
+    return juntar([
+      prenhe(ctx) ? textoPrenhe(ctx) + ': não usar.' : semTeste(ctx), amamenta(ctx) ? 'Amamentando: não usar sem decisão médica.' : '',
+      homem(ctx) ? 'Homem: o esquema é da pielonefrite não complicada. Colher urocultura e definir.' : '',
+      cl !== null && cl < 30 ? 'Clearance abaixo de 30 mL/min: máximo de 500 mg por dia.' : cl === null && tem(ctx, 'drc') ? 'Doença renal: calcular o clearance antes.' : '',
+      algum(ctx, ['cardiopatia', 'fibrilacao_atrial', 'qt_longo']) ? 'Cardiopatia ou arritmia: fazer ECG antes, pelo QT.' : '',
+      idoso(ctx) ? '65 anos ou mais: maior risco no tendão e no QT.' : '',
+      tem(ctx, 'anticoagulante') ? 'Anticoagulante: com varfarina, o INR pode subir.' : '',
+      tem(ctx, 'tizanidina') ? 'Tizanidina: associação contraindicada.' : '', alergia(ctx)
+    ]);
+  }
+
   // ---------- fontes ----------
   var F = {
+    ist: 'Protocolo Brasileiro para IST 2020, doença inflamatória pélvica (Epidemiol Serv Saude, 2021): https://scielosp.org/pdf/ress/2021.v30nspe1/e2020602/pt',
+    eauItu: 'EAU, infecções urológicas, versão de bolso, 2024: https://srm.ro/media/2024/12/7-eau-pocket-on-urological-infections-2024.pdf',
+    cipro: 'Bula Cipro (consulta em 2026): https://www.drogaraia.com.br/bulas/cipro',
+    maalox: 'Bula Maalox suspensão (consulta em 2026): https://drconsulta.com/conteudo/maalox-suspensao-oral-bula/',
     dipirona: 'Bula dipirona monoidratada (consulta em 2026): https://www.drogaraia.com.br/bulas/dipirona-monoidratada',
     paracetamol: 'Bula paracetamol 750 mg (consulta em 2026): https://bula.com.br/original/paracetamol-comprimido-750-mg',
     ibuprofeno: 'Bula ibuprofeno 600 mg (consulta em 2026): https://bula.com.br/original/ibuprofeno-comprimido-600-mg',
@@ -159,7 +224,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return {
       id: 'dipirona', nome: 'Dipirona monoidratada', apresentacao: '1 g, comprimido', quantidade: 4 * dias + ' comprimidos',
       posologia: 'Tomar 1 comprimido a cada 6 horas, só se tiver dor, ' + ate(dias) + '. Não tomar mais de 4 comprimidos por dia.' + VOLTE,
-      conferir: true, marcado: true, evitarSe: evitaDipirona, fonte: fontes('dipirona', 'antigo') + (fonte ? ' | ' + F[fonte] : '')
+      conferir: true, marcado: true, evitarSe: evitaDipirona, atencao: 'Perguntar sobre alergia a dipirona, deficiência de G6PD, porfiria e doença da medula óssea: contraindicam.', fonte: fontes('dipirona', 'antigo') + (fonte ? ' | ' + F[fonte] : '')
     };
   }
   // alterna: só sai marcado quando a dipirona não pode ser usada
@@ -178,7 +243,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       id: 'ibuprofeno', nome: 'Ibuprofeno', apresentacao: '600 mg, comprimido', quantidade: '9 comprimidos',
       posologia: 'Tomar 1 comprimido a cada 8 horas, depois de comer, só enquanto tiver dor, por até 3 dias. Não tomar junto com outro anti-inflamatório.' + VOLTE,
       conferir: true, marcado: true, evitarSe: evitaAine,
-      atencao: 'Perguntar sobre asma com AAS ou anti-inflamatório. Não usar se estiver desidratado ou com suspeita de dengue. Amamentação: a bula pede uso criterioso.',
+      atencao: 'Perguntar sobre asma ou alergia com AAS, IECA, BRA, diurético, lítio, metotrexato e antidepressivo (ISRS). Não usar se estiver desidratado ou com suspeita de dengue. Se recebeu cetoprofeno ou outro anti-inflamatório aqui, escrever o horário do primeiro comprimido.',
       fonte: fontes('ibuprofeno', fonte, 'antigo')
     };
   }
@@ -204,11 +269,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       },
       {
         id: 'antiacido', nome: 'Hidróxido de alumínio + hidróxido de magnésio', apresentacao: 'suspensão oral', quantidade: '1 frasco',
-        posologia: 'Tomar 10 mL 1 hora depois das refeições e ao deitar, só se tiver queimação. Tomar pelo menos 2 horas longe de outros remédios.',
+        posologia: 'Tomar 10 mL 1 hora depois das refeições (entre uma refeição e outra) e ao deitar, só se tiver queimação, por até 14 dias. Tomar pelo menos 2 horas longe de outros remédios.',
         conferir: true, marcado: false,
         evitarSe: function (ctx) { return juntar([tem(ctx, 'drc') ? 'Doença renal: evitar alumínio e magnésio.' : '', prenhe(ctx) ? textoPrenhe(ctx) + ': decisão médica.' : '', alergia(ctx)]); },
-        nota: 'Opcional, para alívio nos primeiros dias.', atencao: 'Dose não confirmada em bula: a concentração muda com a marca.',
-        fonte: F.antigo + ' (fonte externa não confirmada)'
+        nota: 'Opcional, para alívio nos primeiros dias.', atencao: 'A dose é da bula do Maalox: a concentração muda com a marca, conferir.',
+        fonte: fontes('maalox', 'antigo')
       }
     ],
     gastroenterite: [
@@ -228,8 +293,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         evitarSe: function (ctx) {
           var ig = num(parte(ctx, 'pac').igSemanas);
           return juntar([
-            prenhe(ctx) && (ig === null || ig < 14) ? textoPrenhe(ctx) + ': a bula recomenda não usar no primeiro trimestre.' : '',
-            tem(ctx, 'cardiopatia') || tem(ctx, 'fibrilacao_atrial') ? 'Cardiopatia ou arritmia: fazer ECG antes, pelo risco de prolongar o QT.' : '',
+            prenhe(ctx) && (ig === null || ig < 14) ? textoPrenhe(ctx) + (ig === null ? ', idade gestacional não informada' : '') + ': a bula recomenda não usar no primeiro trimestre.' : '',
+            algum(ctx, ['cardiopatia', 'fibrilacao_atrial', 'qt_longo']) ? 'Cardiopatia ou arritmia: fazer ECG antes, pelo risco de prolongar o QT.' : '',
             sim(ctx, 'parou_fezes_gases') ? 'Parou de eliminar fezes e gases: pode mascarar obstrução.' : '',
             amamenta(ctx) ? 'Amamentando: a bula pede cautela.' : '', alergia(ctx)
           ]);
@@ -285,14 +350,51 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         nota: 'Alternativa na gestante. Receita em 2 vias, com idade e sexo.',
         atencao: 'A diretriz de 2020 aceita como alternativa, com mais chance de falha. Não usar em alergia a cefalosporina ou reação grave a penicilina.',
         fonte: fontes('febrasgo', 'itu')
+      },
+      {
+        id: 'nitrofurantoina_gestante', nome: 'Nitrofurantoína', apresentacao: '100 mg, cápsula', quantidade: '28 cápsulas',
+        posologia: 'Tomar 1 cápsula a cada 6 horas, junto com alimento, por 7 dias. Tome até o fim, mesmo que melhore antes. Se não melhorar em 2 a 3 dias, volte.',
+        conferir: true, marcado: false, antimicrobiano: true, vias: 2, evitarSe: evitaNitroGestante,
+        nota: 'Só gestante, antes de 37 semanas. Receita em 2 vias, com idade e sexo.', fonte: fontes('febrasgo', 'itu', 'nitro')
+      },
+      {
+        id: 'sulfa_homem', nome: 'Sulfametoxazol + trimetoprima', apresentacao: '800 mg + 160 mg, comprimido', quantidade: '14 comprimidos',
+        posologia: 'Tomar 1 comprimido a cada 12 horas, por 7 dias. Tome até o fim, mesmo que melhore antes. Se não melhorar em 2 a 3 dias, volte.',
+        conferir: true, marcado: false, antimicrobiano: true, vias: 2, evitarSe: evitaSulfa,
+        nota: 'Só homem, depois de colher a urocultura. Receita em 2 vias, com idade e sexo.', atencao: 'Não usar em alergia a sulfa.', fonte: F.eauItu
       }
+    ],
+    dip: [
+      {
+        id: 'doxiciclina', nome: 'Doxiciclina', apresentacao: '100 mg, comprimido', quantidade: '28 comprimidos',
+        posologia: 'Tomar 1 comprimido a cada 12 horas, com um copo cheio de água, por 14 dias. Tome até o fim, mesmo que melhore antes.',
+        conferir: true, marcado: true, antimicrobiano: true, vias: 2, evitarSe: evitaDoxi,
+        nota: 'Só no quadro leve, junto com a ceftriaxona intramuscular dada na unidade. Receita em 2 vias, com idade e sexo.', fonte: F.ist
+      },
+      {
+        id: 'metronidazol', nome: 'Metronidazol', apresentacao: '250 mg, comprimido', quantidade: '56 comprimidos',
+        posologia: 'Tomar 2 comprimidos a cada 12 horas, por 14 dias. Não beber álcool durante o uso nem nas 24 horas seguintes.',
+        conferir: true, marcado: true, antimicrobiano: true, vias: 2, evitarSe: evitaMetro,
+        nota: 'Receita em 2 vias, com idade e sexo.', atencao: 'O protocolo permite não usar em caso leve a moderado, a critério do médico.', fonte: F.ist
+      },
+      dipirona(3), paracetamol(3, true)
+    ],
+    pielonefrite: [
+      {
+        id: 'ciprofloxacino', nome: 'Ciprofloxacino', apresentacao: '500 mg, comprimido', quantidade: '14 comprimidos',
+        posologia: 'Tomar 1 comprimido a cada 12 horas, por 7 dias. Tome até o fim, mesmo que melhore antes. Não tomar junto com leite, iogurte ou antiácido. Pare e volte se tiver dor no tendão.',
+        conferir: true, marcado: true, antimicrobiano: true, vias: 2, evitarSe: evitaCipro,
+        nota: 'Só no quadro leve, depois da primeira dose na veia e da urocultura. Receita em 2 vias, com idade e sexo.',
+        atencao: 'A EAU só indica se a resistência local for menor que 10%, dado que o app não tem. Perguntar sobre tizanidina e remédio que prolonga o QT.', fonte: fontes('eauItu', 'cipro')
+      },
+      dipirona(3), paracetamol(3, true, 'dor ou febre')
     ],
     colica_biliar: [ibuprofeno('cochrane'), dipirona(3), paracetamol(3, true), escopolamina(3)],
     colica_renal: [
       ibuprofeno('eau'), dipirona(3), paracetamol(3, true),
       {
         id: 'tansulosina', nome: 'Tansulosina', apresentacao: '0,4 mg, cápsula de liberação prolongada', quantidade: '28 cápsulas',
-        posologia: 'Tomar 1 cápsula 1 vez ao dia, depois do jantar, até eliminar a pedra, por no máximo 28 dias. Levante devagar: pode dar tontura.',
+        posologia: 'Tomar 1 cápsula 1 vez ao dia, depois do jantar, até eliminar a pedra, por no máximo 28 dias. Engolir inteira, sem abrir nem mastigar. Pode baixar a pressão ao ficar em pé: levante devagar e sente se tiver tontura.',
         conferir: true, marcado: false,
         evitarSe: function (ctx) {
           return juntar([paBaixa(ctx) ? 'Pressão baixa.' : '', sim(ctx, 'sincope') ? 'Desmaio neste quadro.' : '', idoso(ctx) ? '65 anos ou mais: risco de queda por tontura.' : '',
@@ -308,6 +410,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
   // ---------- hipóteses (reserva) ----------
   var hipoteses = {
+    pre_eclampsia: { nome: 'Pré-eclâmpsia ou síndrome HELLP', cid: 'O14.9 (HELLP: O14.2)', dd: 'descolamento de placenta, colecistite aguda, dispepsia' },
     apendicite: { nome: 'Apendicite aguda', cid: 'K35.9', dd: 'gastroenterite, cólica renal, causa ginecológica' },
     colica_biliar: { nome: 'Cólica biliar', cid: 'K80.2', dd: 'colecistite aguda, dispepsia, pancreatite' },
     colecistite: { nome: 'Colecistite aguda', cid: 'K81.0', dd: 'cólica biliar, colangite, pancreatite' },
@@ -353,6 +456,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     corrimento: fr('corrimento vaginal', 'Refere corrimento vaginal', 'Nega corrimento vaginal'),
     sangramento_vaginal: fr('sangramento vaginal', 'Refere sangramento vaginal', 'Nega sangramento vaginal'),
     sangramento_digestivo: fr('sangramento digestivo', 'Refere sangramento digestivo', 'Nega hematêmese, melena e sangue nas fezes'),
+    raia_sangue: fr('raia de sangue nas fezes', 'Refere raia de sangue nas fezes, em pequena quantidade', 'Nega raia de sangue nas fezes'),
+    contracao: fr('contrações', 'Refere contrações', 'Nega contrações'),
+    teste_gravidez: { rotulo: 'teste de gravidez', negativo: 'Teste de gravidez negativo', positivo: 'Teste de gravidez positivo', nao_feito: 'Teste de gravidez pendente' },
+    ecg_resultado: { rotulo: 'resultado do ECG', normal: 'ECG sem sinais de isquemia aguda', isquemia: 'ECG com sinais de isquemia aguda', nao_feito: 'ECG pendente' },
     sincope: fr('síncope', 'Refere síncope', 'Nega síncope'),
     dor_toracica: fr('dor torácica', 'Refere dor torácica', 'Nega dor torácica'),
     dor_testicular: fr('dor testicular', 'Refere dor testicular', 'Nega dor testicular'),
@@ -405,18 +512,25 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // ---------- plano ----------
   function pedeHcg(ctx) {
     var i = idade(ctx), lab = parte(ctx, 'lab');
-    return parte(ctx, 'pac').sexo === 'F' && !gestante(ctx) && (i === null || (i >= 10 && i <= 55)) && !['beta_hcg', 'bhcg'].some(function (k) { return lab[k] !== undefined && lab[k] !== null && lab[k] !== ''; });
+    return parte(ctx, 'pac').sexo === 'F' && !gestante(ctx) && !teste(ctx) && (i === null || (i >= 10 && i <= 55)) && !['beta_hcg', 'bhcg'].some(function (k) { return lab[k] !== undefined && lab[k] !== null && lab[k] !== ''; });
   }
   function semAine(ctx) { var l = contraAine(ctx); return l.length ? 'Sem anti-inflamatório: ' + l.join(', ') : ''; }
 
   function plano(ctx, hip, u) {
     var fez = function (c) { return u.fez(ctx, c); }, l;
-    var ecg = fez('ecg') ? '' : 'ECG de 12 derivações', hcg = pedeHcg(ctx) && !fez('hcg') ? 'Teste de gravidez (beta-hCG) antes de definir a saída' : '';
+    var ecg = fez('ecg') || ['normal', 'isquemia'].indexOf(u.opcao(ctx, 'ecg_resultado')) >= 0 ? '' : 'ECG de 12 derivações', hcg = pedeHcg(ctx) && !fez('hcg') ? 'Teste de gravidez (beta-hCG) antes de definir a saída' : '';
     var jejum = fez('jejum') ? 'Manter jejum' : 'Jejum', acesso = fez('acesso') ? '' : 'Acesso venoso e hidratação conforme a perfusão';
     var analgesia = fez('analgesia') ? 'Reavaliar a dor e repetir o exame do abdome após a analgesia' : 'Analgesia sem esperar a avaliação do cirurgião, com novo exame do abdome depois';
     var atb = fez('antibiotico') ? 'Antimicrobiano já iniciado; manter os horários' : tem(ctx, 'alergia_conhecida') ? 'Antimicrobiano a combinar com o hospital de destino; há alergia conhecida, conferir a substância' : 'Antimicrobiano a combinar com o hospital de destino, sem atrasar se a saída demorar';
     var anticoag = tem(ctx, 'anticoagulante') ? 'Em uso de anticoagulante: registrar nome e hora da última dose e informar ao hospital de destino' : '';
 
+    if (altaOral(ctx, hip, u)) {
+      l = hip === 'dip' ? [hcg, fez('antibiotico') ? 'Primeira dose do antimicrobiano já aplicada na unidade' : 'Ceftriaxona intramuscular na unidade antes da saída', 'Completar o tratamento por boca por 14 dias, conforme receita',
+        'Reavaliação em até 72 h; sem melhora, internar', 'Tratar as parcerias sexuais dos últimos 2 meses', 'Oferecer teste de HIV, sífilis e hepatites'] :
+        [hcg, 'Urocultura antes do antimicrobiano', fez('antibiotico') ? 'Primeira dose do antimicrobiano já aplicada na unidade' : 'Primeira dose do antimicrobiano EV na unidade antes da saída', 'Completar o tratamento por boca, conforme receita, e ajustar pela urocultura',
+          'Reavaliação em até 48 h; sem melhora, imagem para afastar obstrução ou abscesso'];
+      return l.concat(faltaExame(ctx, u) ? ['Completar o exame físico essencial antes de liberar'] : []);
+    }
     if (emCasa(hip) && u.destino(ctx, hip) !== 'transferencia') {
       analgesia = 'Analgesia, com novo exame do abdome antes da saída';
       switch (hip) {
@@ -426,7 +540,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
             idade(ctx) > 60 ? 'Encaminhar para endoscopia, por sintoma novo após os 60 anos' : 'Endoscopia se não melhorar ou se surgir sinal de alarme'];
           break;
         case 'gastroenterite':
-          l = ['Reidratação oral após cada evacuação líquida; via venosa só se não tolerar', sim(ctx, 'sangramento_digestivo') ? 'Sangue nas fezes: antimicrobiano só se houver comprometimento do estado geral, a definir' : 'Sem indicação de antimicrobiano', 'Sem antidiarreico; manter a alimentação habitual'];
+          l = ['Reidratação oral após cada evacuação líquida; via venosa só se não tolerar', sim(ctx, 'sangramento_digestivo') ? 'Sangue nas fezes: antimicrobiano só se houver comprometimento do estado geral, a definir' : raia(ctx) ? 'Raia de sangue, sem repercussão: sem antimicrobiano de rotina, com retorno se o sangue aumentar' : 'Sem indicação de antimicrobiano', 'Sem antidiarreico; manter a alimentação habitual'];
           break;
         case 'constipacao':
           l = ['Laxante osmótico', 'Mais água e fibras, se não houver restrição de líquidos', 'Rever remédios que prendem o intestino'];
@@ -450,6 +564,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
 
     switch (hip) {
+      case 'pre_eclampsia':
+        return ['Obstetrícia de emergência, sem esperar exame nesta unidade', 'Repetir a PA e vigiar cefaleia, alteração visual, reflexos e convulsão', 'Decúbito lateral esquerdo', fez('acesso') ? '' : 'Acesso venoso, sem volume em excesso',
+          'Sulfato de magnésio e anti-hipertensivo a combinar com a obstetrícia', 'Hemograma com plaquetas, TGO, TGP, creatinina e proteinúria, sem atrasar a saída', 'Batimento cardíaco fetal, contrações e sangramento', 'Sem anti-inflamatório'];
       case 'iam_inferior':
         return [ecg || 'Repetir o ECG se a dor persistir', 'Derivações direitas (V3R e V4R) para ventrículo direito', 'Monitorização com desfibrilador à mão', fez('acesso') ? '' : 'Acesso venoso',
           fez('aas') ? 'AAS já administrado; informar o horário' : 'AAS após afastar sangramento e dissecção', 'Sem anti-inflamatório; sem nitrato se houver hipotensão ou ventrículo direito acometido', 'Combinar a reperfusão com o hospital de destino sem atraso', anticoag];
@@ -489,6 +606,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function d(para, leito, rec) { return { para: para, leito: leito, rec: rec }; }
   var CIR = 'Cirurgia geral de emergência', ENF = 'enfermaria cirúrgica adulto', GIN = 'Ginecologia e obstetrícia de emergência', LGIN = 'enfermaria de ginecologia e obstetrícia', UTI = 'UTI adulto', CLI = 'enfermaria clínica adulto';
   var DESTINO = {
+    pre_eclampsia: d('Obstetrícia de emergência, em hospital com maternidade e UTI', 'leito obstétrico monitorizado, avaliar UTI adulto', 'obstetrícia, avaliação fetal, laboratório seriado e terapia intensiva'),
     apendicite: d(CIR, ENF, 'cirurgia geral, laboratório e imagem'),
     colecistite: d(CIR, ENF, 'cirurgia geral, laboratório e ultrassom'),
     colangite: d(CIR, UTI, 'drenagem da via biliar, cirurgia geral e terapia intensiva'),
@@ -530,6 +648,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var ubs = 'Unidade Básica de Saúde', x = DESTINO[hip] || PADRAO;
     if (destino !== 'alta') return { para: x.para, motivo: motivoGrave(ctx, hip, u, destino) };
     switch (hip) {
+      case 'dip': return { para: ubs + ' ou ginecologia', urgencia: 'prioritária, em até 72 h', motivo: 'doença inflamatória pélvica leve, em tratamento por boca; reavaliar a resposta, tratar as parcerias e testar para outras infecções sexualmente transmissíveis' };
+      case 'pielonefrite': return { para: ubs, urgencia: 'prioritária, em até 48 h', motivo: 'pielonefrite sem sinal de alarme registrado, em tratamento por boca; reavaliar a resposta e conferir a urocultura' };
       case 'colica_biliar': return { para: ubs + ', com pedido de avaliação da cirurgia geral', urgencia: 'eletiva', motivo: 'cólica biliar com dor controlada' + (u.achadoPior(ctx, 'murphy') === 'normal' && !febre(ctx) ? ', sem febre registrada e com Murphy negativo' : '') + '; ultrassom de abdome e avaliação de colecistectomia eletiva' };
       case 'colica_renal': return { para: ubs + ' ou urologia ambulatorial', urgencia: gestante(ctx) || tem(ctx, 'drc') ? 'prioritária' : 'eletiva', motivo: 'cólica renal com dor controlada; imagem das vias urinárias, função renal, seguimento do cálculo e prevenção de novas crises' };
       case 'dispepsia': return { para: ubs, urgencia: idade(ctx) > 60 ? 'prioritária, para endoscopia' : 'eletiva', motivo: 'dispepsia; ' + (idade(ctx) > 60 ? 'endoscopia digestiva alta, por sintoma após os 60 anos' : 'reavaliar após 4 semanas de tratamento e pesquisar Helicobacter pylori') + (tem(ctx, 'aine_cronico') ? '; rever o uso de anti-inflamatório' : '') };
@@ -553,6 +673,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     [['migrou', 'migração da dor'], ['vomito', 'vômitos'], ['diarreia', 'diarreia'], ['parou_fezes_gases', 'parada de fezes e gases'], ['ictericia', 'icterícia ou colúria'], ['irradia_dorso', 'irradiação para o dorso'], ['disuria', 'disúria'],
       ['hematuria', 'hematúria'], ['atraso_menstrual', 'atraso menstrual'], ['sangramento_vaginal', 'sangramento vaginal'], ['sangramento_digestivo', 'sangramento digestivo'], ['sincope', 'síncope'], ['dor_toracica', 'dor torácica']].forEach(function (x) { por(x[0], x[1]); });
     [['defesa', 'defesa abdominal'], ['blumberg', 'Blumberg positivo'], ['murphy', 'Murphy positivo'], ['giordano', 'Giordano positivo']].forEach(function (x) { if (u.achadoPior(ctx, x[0]) === 'alterado') l.push(x[1]); });
+    if (raia(ctx)) l.push('raia de sangue nas fezes');
+    if (!homem(ctx) && teste(ctx)) l.push('teste de gravidez ' + teste(ctx));
     if (hip && hip !== 'inespecifica') l.push('hipótese: ' + nomeHip(hip));
     return l.join('; ');
   }
@@ -598,6 +720,19 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       'Volte na hora se tiver febre ou calafrio, se parar de urinar ou se a dor não passar com o remédio.',
       'Leve o encaminhamento à unidade de saúde para fazer o exame de imagem, mesmo que a dor passe.', ALARME
     ],
+    dip: [
+      'Tome os antibióticos por 14 dias, até o fim, mesmo que melhore antes.',
+      'Volte para reavaliação em até 3 dias.',
+      'Não tenha relação sexual até terminar o tratamento. Quem teve relação com você nos últimos 2 meses também precisa se tratar.',
+      'Não beba álcool enquanto tomar metronidazol nem nas 24 horas seguintes.',
+      'Volte na hora se tiver febre, vômito, dor mais forte ou se não conseguir tomar o remédio.', ALARME
+    ],
+    pielonefrite: [
+      'Tome o antibiótico até o fim, mesmo que melhore antes.',
+      'Volte para reavaliação em até 48 horas, mesmo se estiver melhor.',
+      'Beba água ao longo do dia.',
+      'Volte na hora se vomitar o remédio, se tiver calafrio, confusão ou falta de ar, se urinar muito pouco ou se a febre continuar depois de 2 dias.', ALARME
+    ],
     inespecifica: [
       'Hoje não encontramos sinal de gravidade, mas a causa da dor ainda não está definida. Algumas doenças só aparecem nas horas seguintes.',
       'Volte para reavaliação em 12 a 24 horas, mesmo se estiver melhor.',
@@ -610,6 +745,16 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // Só se afirma que não há gravidade com alta definida e exame essencial completo
     if (hip === 'inespecifica' && (u.destino(ctx, hip) !== 'alta' || faltaExame(ctx, u))) l[0] = 'A causa da sua dor ainda não está definida. Algumas doenças só aparecem nas horas seguintes.';
     if (tem(ctx, 'cardiopatia') || tem(ctx, 'drc')) l = l.map(function (t) { return /^Beba |beba líquidos/.test(t) ? 'Beba líquidos na quantidade que o médico definir, por causa da sua doença do coração ou dos rins.' : t; });
+    if (hip === 'gastroenterite' && raia(ctx)) {
+      l = l.map(function (t) { return t.replace('urinar pouco ou tiver sangue nas fezes', 'ou urinar pouco'); });
+      l.push('Volte na hora se o sangue nas fezes aumentar, vier em coágulos ou se as fezes ficarem pretas.');
+    }
+    // Horário do primeiro ibuprofeno depois do anti-inflamatório dado na unidade
+    var aine = ((ctx && ctx.feitos) || []).filter(function (f) { var t = String((f && f.texto) || ''); return /cetoprofeno|tenoxicam|cetorolaco|diclofenaco/i.test(t) && !/^(n[ãa]o|evitar|sem)\s/i.test(t); }).pop();
+    var naReceita = Array.isArray(ctx.receitaMarcada) ? ctx.receitaMarcada.indexOf('ibuprofeno') >= 0 : !evitaAine(ctx);
+    if (aine && naReceita && (hip === 'colica_biliar' || hip === 'colica_renal')) {
+      l.unshift('Você recebeu anti-inflamatório na unidade às ' + (aine.hora || VAZIO) + '. Tome o primeiro comprimido de ibuprofeno só às ' + VAZIO + '.');
+    }
     if (prenhe(ctx)) l.push(gestante(ctx) ? 'Gestante: volte na hora se tiver sangramento, perda de líquido, contração ou se o bebê mexer menos.' : 'Faça o teste de gravidez. Volte na hora se tiver sangramento ou dor forte embaixo da barriga.');
     return l;
   }
@@ -632,7 +777,28 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ['hcg', /beta-?\s?hcg|teste de gravidez/i, function () { return 'teste de gravidez, resultado ' + VAZIO; }]
   ];
 
-  RR.documentos[ID] = RR.documentosMotor.criar(ID, {
+  // ---------- diferenciais do outro sexo nunca aparecem ----------
+  var SO_MULHER = ['ectopica', 'anexial', 'dip', 'pre_eclampsia'], SO_HOMEM = ['torcao_testicular'];
+  function cabe(ctx, id) {
+    var s = parte(ctx, 'pac').sexo, l = (RR.queixas[ID] || {}).hipoteses, h = (Array.isArray(l) ? l : []).filter(function (x) { return x && x.id === id; })[0];
+    if (id === 'pre_eclampsia' && !gestante(ctx)) return false;
+    if (!s) return true;
+    if (h && (h.sexo === 'F' || h.sexo === 'M')) return h.sexo === s;
+    return (s === 'M' ? SO_MULHER : SO_HOMEM).indexOf(id) < 0;
+  }
+  function ddPorSexo(ctx, hip) {
+    var s = parte(ctx, 'pac').sexo, fora = s === 'M' ? /ginecol|ect[óo]pica|anexo|abortamento|p[ée]lvica|vaginite|placenta/i : s === 'F' ? /testicular|orqui/i : null;
+    return String((hipoteses[hip] || {}).dd || '').split(', ').filter(function (t) { return t && !(fora && fora.test(t)); }).join(', ');
+  }
+  function comSexo(f) {
+    return function (ctx, conclusao) {
+      var c = Object.assign({}, conclusao);
+      c.ranking = (Array.isArray(c.ranking) ? c.ranking : []).filter(function (x) { return x && cabe(ctx, x.id); });
+      return f(ctx, c);
+    };
+  }
+
+  var doc = RR.documentos[ID] = RR.documentosMotor.criar(ID, {
     hipoteses: hipoteses,
     semHipotese: 'Dor abdominal a esclarecer',
     consulta: function (ctx, hip, u) { return dor(ctx, u); },
@@ -644,9 +810,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       apendicite: { perda_apetite: 'sim' }
     },
     ajustarHipotese: function (ctx, hip) {
-      if (!gestante(ctx)) return null;
-      return hip === 'cistite' ? { nome: 'Cistite aguda na gestação', cid: 'O23.1', cidOpcoes: 'O23.1 (infecção da bexiga na gravidez)' } :
-        hip === 'pielonefrite' ? { nome: 'Pielonefrite aguda na gestação', cid: 'O23.0', cidOpcoes: 'O23.0 (infecção do rim na gravidez)' } : null;
+      var dd = ddPorSexo(ctx, hip);
+      if (gestante(ctx) && hip === 'cistite') return { nome: 'Cistite aguda na gestação', cid: 'O23.1', cidOpcoes: 'O23.1 (infecção da bexiga na gravidez)', dd: dd };
+      if (gestante(ctx) && hip === 'pielonefrite') return { nome: 'Pielonefrite aguda na gestação', cid: 'O23.0', cidOpcoes: 'O23.0 (infecção do rim na gravidez)', dd: dd };
+      return { dd: dd };
     },
     conflitos: [
       { r: ['febre'], quando: function (ctx, u) { return u.resposta(ctx, 'febre') === 'nao' && u.houveFebre(ctx); }, motivo: 'negou febre, mas a temperatura medida está elevada' },
@@ -672,7 +839,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     plano: plano,
     vigiar: 'dor, abdome, PA, frequência cardíaca e temperatura',
     retorno: function (ctx, hip) {
-      return hip === 'inespecifica' ? 'Retorno em 12 a 24 h para novo exame, ou imediato se houver dor intensa, localizada ou migratória, febre, vômitos, síncope, distensão ou parada de fezes e gases' :
+      return hip === 'dip' ? 'Retorno em até 72 h, ou imediato se houver febre, vômitos, piora da dor ou síncope' :
+        hip === 'pielonefrite' ? 'Retorno em até 48 h, ou imediato se houver vômitos, calafrios, confusão, dispneia, redução da urina ou piora da dor' : hip === 'inespecifica' ? 'Retorno em 12 a 24 h para novo exame, ou imediato se houver dor intensa, localizada ou migratória, febre, vômitos, síncope, distensão ou parada de fezes e gases' :
         hip === 'cistite' ? 'Retornar se houver febre, calafrio, dor lombar, vômitos ou falta de melhora em 2 a 3 dias' :
         'Retornar imediatamente se houver dor intensa ou persistente, febre, vômitos repetidos, icterícia, síncope, sangramento, distensão ou parada de fezes e gases';
     },
@@ -683,6 +851,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     semReceita: function (ctx, hip, u) {
       if (!hip) return 'Sem receita para casa: a hipótese ainda não foi definida.';
       if (u.destino(ctx, hip) === 'transferencia') return 'Sem receita para casa: o destino é transferência.';
+      if (hip === 'dip' || hip === 'pielonefrite') return altaOral(ctx, hip, u) ? '' : 'Sem receita para casa por enquanto: só se a alta for liberada, no quadro leve, depois da primeira dose na unidade.';
       return emCasa(hip) ? '' : 'Sem receita para casa: esta hipótese precisa de avaliação no hospital.';
     },
     orientacoes: orientacoes,
@@ -691,4 +860,6 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     indicacao: indicacao,
     central: central
   });
+  doc.soap = comSexo(doc.soap);
+  doc.clm = comSexo(doc.clm);
 })();
