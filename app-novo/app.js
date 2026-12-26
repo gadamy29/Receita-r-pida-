@@ -15,6 +15,7 @@ const num = n => { const p = String(n).split('.'); return p[0].replace(/\B(?=(\d
 
 /* ---------- Pastas da tela de entrada (só nomes, sem conteúdo clínico) ---------- */
 const PASTAS = [
+  ['Paciente grave', []],
   ['Imunoalérgico', []],
   ['Cardiovascular', ['Dor torácica', 'Palpitação', 'Síncope', 'Crise hipertensiva', 'Edema de membros inferiores']],
   ['Respiratório', ['Dispneia', 'Tosse', 'Hemoptise', 'Odinofagia']],
@@ -56,7 +57,7 @@ const ANTIMICROBIANO = /amoxicilin|ampicilin|penicilin|benzetacil|cefalexin|cefa
 let S;
 function ctxVazio(unidade) {
   return {
-    unidade: unidade || null, modo: 'adulto',
+    unidade: unidade || null, modo: 'adulto', queixa: null,   // queixa = id do capítulo aberto
     pac: {nome: '', idade: null, sexo: null, peso: null, gestante: false, amamentando: false, igSemanas: null},
     sv: {pas: null, pad: null, fc: null, fr: null, spo2: null, tax: null, glasgow: null, hgt: null, pasHabitual: null},
     tempo: null, c: {}, r: {}, e: {}, lab: {},
@@ -64,13 +65,13 @@ function ctxVazio(unidade) {
     hora: null,          // hora da medida atual
     medidas: [],         // avaliações anteriores: [{hora, sv, e, r}] (e c, tempo, pac, que só a tela usa)
     receitaMarcada: [],  // ids dos remédios marcados na receita
-    feitos: []   // passos marcados como feitos: [{hipotese, id, texto, hora, adrenalina, quando}]
+    feitos: []   // passos marcados como feitos: [{hipotese, id, texto, hora, adrenalina, quando, queixa, volume (mL, só em passo de volume)}]
   };
 }
 function estadoVazio(unidade) {
   return {
-    tela: 'entrada', q: null, ctx: ctxVazio(unidade), foco: null, mudou: null, guardaR: {}, guardaE: {},
-    bruto: {}, invalido: {}, duvida: null, pesoOk: null, escolha: null, recolhido: null, abertos: {}, todasHip: false, todasProx: false,
+    tela: 'entrada', q: null, guardadas: {}, fundo: {c: {}, lab: {}}, ctx: ctxVazio(unidade), foco: null, mudou: null, guardaR: {}, guardaE: {},
+    bruto: {}, invalido: {}, lido: {}, duvida: null, pesoOk: null, escolha: null, recolhido: null, abertos: {}, todasHip: false, todasProx: false,
     aba: null, docs: {}, imprimir: {},
     op: {dias: 1, comCid: false, destino: '', motivo: '', rec: {}, ped: {}, orient: true, vias: null}
   };
@@ -104,27 +105,55 @@ function validar(txt, min, max, milhar) {
   return {v: v};
 }
 
+/* Resultado de exame. "1.500" tanto pode ser mil e quinhentos como um e meio: só vale quando uma leitura é a única possível. */
+function lerExame(txt, x, fx, lim) {
+  const min = lim ? lim[1] : 0, max = lim ? lim[2] : 1e7, t = String(txt || '').replace(/\s/g, '');
+  if (!/^[1-9]\d{0,2}\.\d{3}$/.test(t)) return validar(txt, min, max, true);
+  const dec = Number(t), mil = Number(t.replace('.', '')), cabe = v => v >= min && v <= max, un = x.unidade || '';
+  const v = /U\/L|mm³|mm3|µL|mcL/i.test(un) || (fx.max || 0) >= 1000 ? mil : cabe(dec) && !cabe(mil) ? dec : cabe(mil) && !cabe(dec) ? mil : null;
+  if (v === null && cabe(dec)) return {v: null, erro: 'Pode ser ' + num(mil) + ' ou ' + num(dec) + '. Não foi usado: digite ' + mil + ' ou ' + num(dec) + '.'};
+  const r = validar(String(v === null ? dec : v), min, max);
+  if (r.v !== null) r.lido = 'lido como ' + num(r.v);
+  return r;
+}
+
 /* ---------- Raciocínio ---------- */
 const visivel = (x, tipo) => !x.se || !!tentar(tipo + ' ' + x.id + ' (quando aparece)', () => x.se(S.ctx), true);
 /* Avaliações anteriores: o critério ou red flag que valeu em alguma delas continua valendo. */
-const REFAZER = ['perfusao', 'ausculta_pulmonar', 'via_aerea', 'pele'];
+const REFAZER = ['perfusao', 'ausculta_pulmonar', 'via_aerea', 'pele', 'extremidades', 'livedo', 'jugulares', 'elevacao_pernas', 'us_veia_cava', 'us_pulmao'];
 const agoraHora = () => { const d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
 /* Reabrem na reavaliação só se estavam alterados. Os sintomas abaixo são história: a resposta fica. */
 const REFAZER_SE_ALTERADO = ['estado_geral', 'mucosas', 'ausculta_cardiaca', 'neurologico', 'abdome'];
-const SINTOMAS = ['dispneia', 'voz_garganta', 'sincope', 'aperto_garganta', 'vomito_colica', 'edema_lingua'];
+/* A queixa diz quais são os seus sintomas em `sintomasAtuais`. A lista abaixo só vale para quem não disser. */
+const SINTOMAS_PADRAO = ['dispneia', 'voz_garganta', 'sincope', 'aperto_garganta', 'vomito_colica', 'edema_lingua'];
+const sintomas = () => Array.isArray(S.q.sintomasAtuais) ? S.q.sintomasAtuais : SINTOMAS_PADRAO;
+/* Critério publicado (WAO e os de id "formal_") é diferente de regra escrita para o app. */
+const formal = id => /^(wao|formal)_/.test(id);
+const ULTRASSOM = 'Ultrassom à beira do leito', ehUS = x => x.sistema === ULTRASSOM;
 const cp = o => Object.assign({}, o);
-const foto = () => ({hora: S.ctx.hora || agoraHora(), sv: cp(S.ctx.sv), e: cp(S.ctx.e), r: cp(S.ctx.r), c: cp(S.ctx.c), tempo: S.ctx.tempo, pac: cp(S.ctx.pac)});
-const ctxEm = m => Object.assign({}, S.ctx, {sv: Object.assign({}, m.sv, {pasHabitual: m.sv.pasHabitual || S.ctx.sv.pasHabitual}), e: cp(m.e), r: cp(m.r), c: cp(m.c), tempo: m.tempo, pac: cp(m.pac)});
+/* Respostas e exame dos outros capítulos abertos neste paciente, do jeito que estão agora. */
+const dadosGuardados = () => { const o = {}; Object.keys(S.guardadas).forEach(k => { const g = S.guardadas[k]; o[k] = {r: cp(g.r), e: cp(g.e), tempo: g.tempo}; }); return o; };
+const foto = () => ({hora: S.ctx.hora || agoraHora(), sv: cp(S.ctx.sv), e: cp(S.ctx.e), r: cp(S.ctx.r), c: cp(S.ctx.c), tempo: S.ctx.tempo, pac: cp(S.ctx.pac), queixa: S.ctx.queixa, dados: dadosGuardados()});
+const ctxEm = m => Object.assign({}, S.ctx, {sv: Object.assign({}, m.sv, {pasHabitual: m.sv.pasHabitual || S.ctx.sv.pasHabitual}), e: cp(m.e), r: cp(m.r), c: cp(m.c), tempo: m.tempo, pac: cp(m.pac), dados: m.dados || {}});
 /* O que há de grave num estado: hipóteses graves com critério atingido ("h:") e red flags ("f:"). */
+function gravesDe(q, c, fim) {
+  const grave = id => lista(q.hipoteses).some(h => h.id === id && h.gravidade === 'grave');
+  return lista(q.criterios).filter(x => grave(x.hipotese) && tentar('Critério ' + x.id, () => x.quando(c), false)).map(x => 'h:' + x.hipotese + fim)
+    .concat(lista(q.redflags).filter(x => tentar('Red flag ' + x.id, () => x.quando(c), false)).map(x => 'f:' + x.id + fim));
+}
+/* Vale o capítulo aberto e os outros já abertos neste paciente: mudar a PA aqui não pode apagar em silêncio um alerta de lá. */
 function gravesEm(c) {
-  const grave = id => lista(S.q.hipoteses).some(h => h.id === id && h.gravidade === 'grave');
-  return lista(S.q.criterios).filter(x => grave(x.hipotese) && tentar('Critério ' + x.id, () => x.quando(c), false)).map(x => 'h:' + x.hipotese)
-    .concat(lista(S.q.redflags).filter(x => tentar('Red flag ' + x.id, () => x.quando(c), false)).map(x => 'f:' + x.id));
+  const dados = c.dados || dadosGuardados();
+  return Object.keys(dados).filter(k => RR.queixas[k] && k !== S.q.id).reduce((t, k) => t.concat(gravesDe(RR.queixas[k],
+    Object.assign({}, c, {queixa: k, r: cp(dados[k].r), e: cp(dados[k].e), tempo: dados[k].tempo, c: Object.assign({}, S.fundo.c, c.c)}), '@' + k)), gravesDe(S.q, c, ''));
 }
 const gravesTodos = c => S.ctx.medidas.reduce((t, m) => t.concat(gravesEm(ctxEm(m))), gravesEm(c));
 const falta1 = (antes, depois) => antes.filter((x, i) => depois.indexOf(x) < 0 && antes.indexOf(x) === i);
-const nomeGrave = x => x[0] === 'h' ? 'critério de ' + (lista(S.q.hipoteses).filter(h => h.id === x.slice(2))[0] || {nome: x.slice(2)}).nome
-  : 'red flag "' + String((lista(S.q.redflags).filter(f => f.id === x.slice(2))[0] || {}).texto || x.slice(2)).replace(/[.\s]+$/, '') + '"';
+const nomeGrave = y => {
+  const x = y.slice(2).split('@')[0], q = RR.queixas[y.split('@')[1]] || S.q;
+  return (y[0] === 'h' ? 'critério de ' + (lista(q.hipoteses).filter(h => h.id === x)[0] || {nome: x}).nome
+    : 'red flag "' + String((lista(q.redflags).filter(f => f.id === x)[0] || {}).texto || x).replace(/[.\s]+$/, '') + '"') + (q === S.q ? '' : ' (em ' + q.nome + ')');
+};
 
 function atingido(x, tipo) {
   const vale = c => !!tentar(tipo + ' ' + x.id, () => x.quando(c), false);
@@ -190,7 +219,7 @@ function avaliar() {
   const criterio = criterios[0] || null;
   const redflags = lista(q.redflags).map(x => atingido(x, 'Red flag')).filter(Boolean);
 
-  const pendP = pv.filter(p => !c.r[p.id]), pendE = ev.filter(p => !c.e[p.id]);
+  const pendP = pv.filter(p => !c.r[p.id]), pendE = ev.filter(p => !c.e[p.id] && !ehUS(p));   // ultrassom não feito nunca é cobrado
   const faltam = pendP.concat(pendE).filter(p => p.essencial).map(p => p.id);
 
   const dados = Object.keys(c.r).length + Object.keys(c.e).length + sinais.filter(x => x.nivel !== 'info').length;
@@ -242,7 +271,7 @@ function mudar(titulo, texto, fn, desfazer, op) {
       S.duvida = {ctrl: op.ctrl || '', tinha: !!op.tinha, limpa: limpa, medida: f0, s0: s0, sumiu: sumiu, bruto: b0, nova: true};
       desfazer = () => {
         S.ctx.sv = cp(f0.sv); S.ctx.e = cp(f0.e); S.ctx.r = cp(f0.r); S.ctx.c = cp(f0.c); S.ctx.tempo = f0.tempo; S.ctx.pac = Object.assign(cp(f0.pac), {nome: S.ctx.pac.nome}); S.ctx.hora = hora;
-        S.ctx.medidas = S.ctx.medidas.filter(m => m !== f0); S.guardaR = cp(gR); S.guardaE = cp(gE); S.bruto = cp(b0); S.invalido = cp(i0); S.duvida = null; porBruto();
+        S.ctx.medidas = S.ctx.medidas.filter(m => m !== f0); S.guardaR = cp(gR); S.guardaE = cp(gE); S.bruto = cp(b0); S.invalido = cp(i0); S.duvida = null; devolverExames(f0); porBruto();
       };
     } else if (S.duvida && op.ctrl) S.duvida.ultimo = op.ctrl;
   } else fn();
@@ -262,20 +291,24 @@ function mudar(titulo, texto, fn, desfazer, op) {
 }
 
 /* ---------- Tela de entrada ---------- */
-let pasta = 'Imunoalérgico', busca = '';
+let pasta = null, busca = '';
 const app = $('#app');
 
 function queixasDe(sistema) {
   return Object.keys(RR.queixas).map(k => RR.queixas[k]).filter(q => q && q.sistema === sistema);
 }
+const quem = () => { const p = S.ctx.pac, t = [p.nome.trim(), p.idade !== null ? num(p.idade) + ' anos' : ''].filter(Boolean).join(', '); return t ? ': ' + esc(t) : ''; };
 function pintarEntrada() {
   const extras = Object.keys(RR.queixas).map(k => RR.queixas[k].sistema).filter(s => !PASTAS.some(p => p[0] === s));
   const pastas = PASTAS.concat(extras.map(s => [s, []]));
-  const us = unidades(), u = S.ctx.unidade;
+  const us = unidades(), u = S.ctx.unidade, emCurso = !!S.q && temDados(), falhas = lista(RR.falhasCarga);
+  if (!pasta) pasta = (pastas.filter(p => queixasDe(p[0]).length)[0] || pastas[0])[0];
   app.className = 'entrada';
   app.innerHTML = `
   <header class="topo"><strong class="marca">Receita Rápida</strong><span class="topo-meio"></span>
-    ${S.q ? '<button class="bt claro" data-a="voltar">Voltar ao atendimento</button>' : ''}</header>
+    ${S.q ? '<button class="bt claro" data-a="voltar">Voltar ao atendimento</button>' : ''}${emCurso ? '<button class="bt claro" data-a="novo">Novo paciente</button>' : ''}</header>
+  ${emCurso ? `<p class="em-curso"><b>Paciente em atendimento${quem()}.</b> Outra queixa mantém o paciente e os sinais vitais. Se for outra pessoa, clique em Novo paciente.</p>` : ''}
+  ${falhas.length ? `<p class="em-curso falha"><b>Não carregou: ${esc(falhas.join(', '))}.</b> O capítulo desse arquivo pode estar incompleto ou ausente. Os outros funcionam.</p>` : ''}
   <main class="gaveteiro">
     <section class="g-col"><h2>Unidade</h2>
       ${us.length ? us.map(x => `<button class="linha-op" data-a="unidade" data-id="${esc(x.id)}" aria-pressed="${!!u && u.id === x.id}">
@@ -304,7 +337,7 @@ function pintarAchados(pastas) {
     prontas = queixasDe(pasta);
     futuras = ((pastas || PASTAS).filter(p => p[0] === pasta)[0] || ['', []])[1];
   }
-  alvo.innerHTML = prontas.map(q => `<button class="queixa" data-a="abrir" data-id="${esc(q.id)}"><b>${esc(q.nome)}</b><span>${esc(q.visao)}</span><i>Atender</i></button>`).join('')
+  alvo.innerHTML = prontas.map(q => `<button class="queixa" data-a="abrir" data-id="${esc(q.id)}"><b>${esc(q.nome)}</b><span>${esc(q.visao)}</span><i>${S.q === q && temDados() || S.guardadas[q.id] ? 'Continuar' : 'Atender'}</i></button>`).join('')
     + (futuras.length ? `<p class="nota">Em construção</p><ul class="futuras">${futuras.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
     + (!prontas.length && !futuras.length ? `<p class="nota">${b ? 'Nada encontrado com esse termo.' : 'O conteúdo desta pasta não carregou.'}</p>` : '');
 }
@@ -316,6 +349,7 @@ function campo(id, rotulo, un, extra) {
 function montarAtendimento() {
   const q = S.q, grupos = [['comorbidade', 'Comorbidades'], ['evento', 'Eventos prévios'], ['remedio', 'Remédios em uso']];
   const ex = RR.exames[q.id] || {};
+  if (lista(q.contexto).some(x => !grupos.some(g => g[0] === x.grupo))) grupos.push([null, 'Outros dados']);
   app.className = 'atender';
   app.innerHTML = `
   <header class="topo">
@@ -341,10 +375,12 @@ function montarAtendimento() {
       <div class="h-linha"><h2>Sinais vitais</h2><button class="bt" id="reav" data-a="reavaliar" title="Guarda esta medida com a hora e abre uma nova">Reavaliar</button></div>
       <div id="duvida"></div>
       <div class="dupla">${VITAIS.map(v => campo('v-' + v[0], v[1], v[2])).join('')}</div>
+      <div id="calculados"></div>
       <div id="medidas"></div>
+      <div id="dado"></div>
       <div id="sinais"></div>
-      ${lista(q.tempos).length ? `<h2 id="s-tempo">Tempo de início</h2><div class="chips">${q.tempos.map(t => `<button class="chip" data-a="tempo" data-id="${esc(t.id)}" title="${esc(t.porque)}">${esc(t.rotulo)}</button>`).join('')}</div>` : ''}
-      ${grupos.map(g => { const xs = lista(q.contexto).filter(x => x.grupo === g[0]); return xs.length ? `<h2>${g[1]}</h2><div class="chips">${xs.map(x => `<button class="chip" data-a="contexto" data-id="${esc(x.id)}" title="${esc(x.porque)}">${esc(x.rotulo)}</button>`).join('')}</div>` : ''; }).join('')}
+      ${lista(q.tempos).length ? `<h2 id="s-tempo">Tempo de início</h2><div class="chips">${lista(q.tempos).map(t => `<button class="chip" data-a="tempo" data-id="${esc(t.id)}" title="${esc(t.porque)}">${esc(t.rotulo)}</button>`).join('')}</div>` : ''}
+      ${grupos.map(g => { const xs = lista(q.contexto).filter(x => g[0] === null ? !grupos.some(y => y[0] === x.grupo) : x.grupo === g[0]); return xs.length ? `<h2>${g[1]}</h2><div class="chips">${xs.map(x => `<button class="chip" data-a="contexto" data-id="${esc(x.id)}" title="${esc(x.porque)}">${esc(x.rotulo)}</button>`).join('')}</div>` : ''; }).join('')}
     </section>
     <section class="col meio" id="c-meio" aria-label="Perguntas e exame" tabindex="-1">
       <nav class="etapas" id="etapas"></nav>
@@ -398,7 +434,32 @@ function novaMedida() {
   c.medidas = c.medidas.concat([m]);
   VITAIS.forEach(v => { if (v[0] === 'pasHabitual') return; c.sv[v[0]] = null; delete S.bruto['v-' + v[0]]; delete S.invalido['v-' + v[0]]; $('#v-' + v[0]).value = ''; });
   REFAZER.concat(REFAZER_SE_ALTERADO.filter(id => c.e[id] === 'alterado')).forEach(id => { delete c.e[id]; delete S.guardaE[id]; });
+  /* O exame feito em outro capítulo também envelheceu: fica guardado na medida. */
+  Object.keys(S.guardadas).forEach(k => { const e = S.guardadas[k].e; REFAZER.concat(REFAZER_SE_ALTERADO.filter(id => e[id] === 'alterado')).forEach(id => { delete e[id]; }); });
   c.hora = null;
+}
+const devolverExames = m => Object.keys(m.dados || {}).forEach(k => { if (S.guardadas[k]) S.guardadas[k].e = cp(m.dados[k].e); });
+
+/* Contas com os sinais vitais: só com os dois dados presentes. */
+function contas(sv) {
+  return {pam: sv.pas !== null && sv.pad !== null && sv.pad < sv.pas ? Math.round((sv.pas + 2 * sv.pad) / 3) : null,
+    ic: sv.fc !== null && sv.pas !== null ? num((sv.fc / sv.pas).toFixed(2)) : null};
+}
+function pintarContas() {
+  const c = S.ctx, k = contas(c.sv), usa = c.c.betabloqueador;
+  const linha = x => [x.pam !== null ? 'PAM ' + x.pam + ' mmHg' : '', x.ic !== null ? 'Índice de choque ' + x.ic : ''].filter(Boolean).join(' · ');
+  const antes = c.medidas.map(m => ({h: m.hora, t: linha(contas(m.sv))})).filter(x => x.t);
+  const corpo = (k.pam !== null ? '<p><b>PAM</b> (pressão arterial média) = (PAS + 2 × PAD) ÷ 3. É a pressão que empurra o sangue para os órgãos ao longo do ciclo. A diastólica pesa mais porque o coração passa mais tempo relaxado.</p>' : '')
+    + (k.ic !== null ? `<p><b>Índice de choque</b> = FC ÷ PAS. Quando falta débito, o coração acelera antes de a pressão cair, e o índice sobe. Acima de 1, a FC já passou a PAS. Compare com a medida anterior.</p>
+      <p><b>${usa ? 'Este paciente usa betabloqueador:' : 'Com betabloqueador,'}</b> a FC não sobe como deveria e o índice pode parecer bom mesmo em choque. Olhe a perfusão.</p><p>Sozinhos, não confirmam nem afastam choque.</p>` : '')
+    + (antes.length ? '<p><b>Antes:</b> ' + antes.map(x => esc(x.h + ', ' + x.t)).join('; ') + '</p>' : '');
+  $('#calculados').innerHTML = linha(k) ? dobra('contas', esc(linha(k)) + (usa && k.ic !== null ? ' <em>(usa betabloqueador)</em>' : ''), corpo, 'contas') : '';
+}
+/* Fica à vista mesmo se a hipótese ou o capítulo mudar. */
+function pintarDado() {
+  const v = volumes(), fora = S.ctx.feitos.filter(f => f.queixa !== S.q.id && !f.volume);
+  $('#dado').innerHTML = (v.length ? `<div class="dado"><b>Volume dado: ${num(totalVolume())} mL</b><span>${v.map(f => esc(f.hora + ', ' + num(f.volume) + ' mL')).join('; ')}</span><button class="bt fantasma" data-a="tiravolume" data-f="tiravolume">tirar último</button></div>` : '')
+    + (fora.length ? `<div class="dado"><b>Já feito neste paciente</b><span>${fora.map(f => esc(f.hora + ', ' + f.texto)).join('<br>')}</span></div>` : '');
 }
 function pintarEsquerda() {
   const c = S.ctx;
@@ -427,6 +488,7 @@ function pintarEsquerda() {
   }
   const lin = (hora, sv) => `<b>${esc(hora)}</b><span>${VITAIS.every(v => v[0] === 'pasHabitual' || sv[v[0]] === null) ? 'sem sinais vitais' : `PA ${sv.pas === null ? '–' : sv.pas}x${sv.pad === null ? '–' : sv.pad} · FC ${sv.fc === null ? '–' : sv.fc} · SpO₂ ${sv.spo2 === null ? '–' : num(sv.spo2) + '%'}`}</span>`;
   $('#medidas').innerHTML = c.medidas.length ? `<h3>Medidas anteriores</h3>${c.medidas.map((m, i) => `<div class="medida">${lin(m.hora, m.sv)}<button class="bt fantasma" data-a="tiramedida" data-id="${i}" aria-label="Excluir a medida das ${esc(m.hora)}">excluir</button></div>`).join('')}` : '';
+  pintarContas(); pintarDado();
   $('#sinais').innerHTML = A.sinais.map(s => `<div class="sinal ${esc(s.nivel)}"><b>${esc(s.texto)}</b>${s.nivel === 'grave' ? '<em>grave</em>' : s.nivel === 'atencao' ? '<em>atenção</em>' : ''}${dobra('sv-' + s.id, 'Por quê', esc(s.porque))}</div>`).join('');
 }
 
@@ -439,6 +501,18 @@ function doseDe(p) {
 const idPasso = (p, hip, lado) => p.id || hip + '_' + lado + p.ordem;
 const marcados = (id, hip) => S.ctx.feitos.filter(x => x.id === id && x.hipotese === hip);
 const doses = () => S.ctx.feitos.filter(x => x.adrenalina);
+const volumes = () => S.ctx.feitos.filter(x => x.volume > 0);
+const totalVolume = () => volumes().reduce((t, x) => t + x.volume, 0);
+/* mL de uma vez neste passo. null = não dá para calcular (falta dado ou a dose está oculta): nunca vira zero. */
+function mlDe(p) {
+  const v = semDosePor() ? null : typeof p.mlDose === 'function' ? tentar('Volume: ' + p.texto, () => p.mlDose(S.ctx), null) : p.mlDose;
+  return typeof v === 'number' && isFinite(v) && v > 0 ? Math.round(v) : null;
+}
+function linhaVolume(x, curto) {
+  const m = marcados(x.id, x.hip); if (!m.length) return '';
+  if (curto) return `<span class="doses"><b>Total ${num(totalVolume())} mL</b>, às ${esc(m[m.length - 1].hora)} <button class="bt fantasma" data-a="tiravolume">tirar último</button></span>`;
+  return `<span class="doses"><b>${num(m.reduce((t, f) => t + (f.volume || 0), 0))} mL neste passo</b> última vez às ${esc(m[m.length - 1].hora)}. Total dado: ${num(totalVolume())} mL <button class="bt fantasma" data-a="tiravolume">tirar último</button></span>`;
+}
 function passosDe(c, hip, lado) {
   return lista(c && (lado === 'n' ? c.seNaoResponder : c.passos))
     .map(p => ({p: p, id: idPasso(p, hip, lado), hip: hip, lado: lado}))
@@ -450,6 +524,11 @@ const textoRelogio = f => { const m = minutos(f); return 'última às ' + f.hora
 const spanRelogio = f => `<span class="relogio${minutos(f) >= 5 ? ' passou' : ''}" data-relogio="1">${esc(textoRelogio(f))}</span>`;
 function botaoFeito(x, curto) {
   const dados = `data-id="${esc(x.id)}" data-h="${esc(x.hip)}" data-l="${x.lado}" data-f="${curto ? 'fx' : 'pf'}-${esc(x.hip + x.id)}"`, m = marcados(x.id, x.hip);
+  if (x.p.volume) {
+    const ml = mlDe(x.p);
+    return ml === null ? `<button class="feito" disabled>${semDosePor() ? 'Dose oculta' : S.ctx.pac.peso === null ? 'Informe o peso' : 'Sem volume calculado'}</button>`
+      : `<button class="feito" data-a="feito" ${dados}>${m.length ? 'Mais ' + num(ml) + ' mL' : curto ? num(ml) + ' mL feito?' : 'Marcar feito: ' + num(ml) + ' mL'}</button>`;
+  }
   if (!x.p.adrenalina) return `<button class="feito" data-a="feito" ${dados} aria-pressed="${!!m.length}">${m.length ? 'Feito ' + m[0].hora : curto ? 'Feito?' : 'Marcar feito'}</button>`;
   const n = doses().length;
   return `<button class="feito" data-a="feito" ${dados}>${n ? 'Marcar ' + (n + 1) + 'ª dose' : curto ? 'Feita?' : 'Marcar feito'}</button>`;
@@ -459,26 +538,36 @@ function linhaDoses() {
   return `<span class="doses"><b>${d.length} ${d.length > 1 ? 'doses' : 'dose'}</b> ${spanRelogio(d[d.length - 1])} <button class="bt fantasma" data-a="tiradose">tirar última</button></span>`;
 }
 setInterval(() => { const d = S && doses(); if (d && d.length) $$('[data-relogio]').forEach(e => { const f = d[d.length - 1]; e.textContent = textoRelogio(f); e.className = 'relogio' + (minutos(f) >= 5 ? ' passou' : ''); }); }, 10000);
-/* A tela só pergunta da bomba se algum passo mudar com a resposta. */
-function dependeDaBomba(c) {
-  const ids = v => lista(c.seNaoResponder).filter(p => !p.se || tentar('Passo ' + p.id, () => p.se(Object.assign({}, S.ctx, {recurso: {bomba: v}})), true)).map(p => p.texto).join('|');
-  return ids('sim') !== ids('nao');
+/* A tela só pergunta da bomba se algum passo (ou a dose dele) mudar com a resposta. */
+function dependeDaBomba(xs) {
+  const ver = v => { const c = Object.assign({}, S.ctx, {recurso: {bomba: v}});
+    return lista(xs).filter(p => !p.se || tentar('Passo ' + p.id, () => p.se(c), true)).map(p => p.texto + (typeof p.dose === 'function' ? tentar('Dose: ' + p.texto, () => p.dose(c), '') : '')).join('|'); };
+  return ver('sim') !== ver('nao');
 }
+const pedeBomba = x => /^informar_bomba/.test(x.id);
+const parBomba = () => par('bomba', 'bomba', S.ctx.recurso.bomba, [['sim', 'Sim'], ['nao', 'Não']], 'Tem bomba de infusão?');
 
+/* Hipótese que tem capítulo próprio: abre levando o paciente. */
+const CAPITULO = {anafilatico: 'reacao-alergica'}, ROTULO_CAP = {'reacao-alergica': 'reação alérgica'};
+function atalho(hip, onde) {
+  const id = CAPITULO[hip], q = RR.queixas[id]; if (!id || id === S.q.id) return '';
+  return q ? `<button class="bt cheio atalho" data-a="abrir" data-id="${esc(id)}" data-f="cap-${onde}">Abrir capítulo de ${esc(ROTULO_CAP[id] || q.nome)}</button>` : `<p class="nota">O capítulo de ${esc(ROTULO_CAP[id])} não carregou.</p>`;
+}
 function pintarFaixa() {
   const f = $('#faixa'), g = A.grave;
   if (!g) { f.innerHTML = ''; return; }
   const h = g.hipotese, rec = S.recolhido === g.id, passos = passosDe((S.q.condutas || {})[h], h, 'p').filter(x => visivel(x.p, 'Passo')).slice(0, 4);
   const item = (x, i) => {
+    if (pedeBomba(x)) return `<li><i>${i + 1}</i><div><b>Tem bomba de infusão?</b></div>${parBomba()}</li>`;
     const p = x.p, m = marcados(x.id, h), pronto = p.adrenalina ? doses().length > 0 : m.length > 0;
     const curta = p.doseCurta ? tentar('Dose curta: ' + p.texto, () => p.doseCurta(S.ctx), null) : null;
     const texto = curta && !p.adrenalina ? curta : p.texto;
-    return `<li class="${pronto ? 'pronto' : ''}${p.adrenalina ? ' adr' : ''}"><i>${i + 1}</i><div title="${esc(p.texto)}"><b>${esc(texto)}</b>${p.adrenalina ? `${curta && !semDosePor() ? `<span class="dose">${esc(curta)}</span>` : doseDe(p)}${linhaDoses()}` : ''}</div>${botaoFeito(x, true)}</li>`;
+    return `<li class="${pronto ? 'pronto' : ''}${p.adrenalina ? ' adr' : ''}"><i>${i + 1}</i><div title="${esc(p.texto)}"><b>${esc(texto)}</b>${p.adrenalina ? `${curta && !semDosePor() ? `<span class="dose">${esc(curta)}</span>` : doseDe(p)}${linhaDoses()}` : p.volume ? linhaVolume(x, true) : ''}</div>${botaoFeito(x, true)}</li>`;
   };
   const larg = passos.map(x => x.p.adrenalina ? '1.6fr' : marcados(x.id, h).length ? '.85fr' : '1fr').join(' ');
-  f.innerHTML = `<div class="faixa${rec ? ' rec' : ''}"><div class="faixa-t"><strong>${esc(nomeHip(h))}: ${/^wao_/.test(g.id) ? 'critério atingido' : esc(String(g.titulo).replace(/^./, m => m.toLowerCase()))}${g.hora ? ' às ' + g.hora : ''}</strong>${passos.some(x => x.p.conferir) ? '<span class="selo">doses a conferir</span>' : ''}
+  f.innerHTML = `<div class="faixa${rec ? ' rec' : ''}"><div class="faixa-t"><strong>${esc(nomeHip(h))}: ${formal(g.id) ? 'critério atingido' : esc(String(g.titulo).replace(/^./, m => m.toLowerCase()))}${g.hora ? ' às ' + g.hora : ''}</strong>${passos.some(x => x.p.conferir) ? '<span class="selo">doses a conferir</span>' : ''}
     <span class="ex">${esc(menor() ? PEDIATRICO : explicar(g))}</span>
-    <button class="bt fantasma" data-a="recolher" data-f="recolher">${rec ? 'Mostrar conduta' : 'Recolher'}</button></div>
+    ${atalho(h, 'fx')}<button class="bt fantasma" data-a="recolher" data-f="recolher">${rec ? 'Mostrar conduta' : 'Recolher'}</button></div>
     ${rec ? '' : `<ol class="minuto" style="grid-template-columns:${larg}">${passos.map(item).join('')}</ol>`}</div>`;
 }
 
@@ -499,8 +588,8 @@ function lugarDuvida() {
 }
 function pintarPerguntas() {
   const p = atual(A), resp = A.perguntas.filter(x => S.ctx.r[x.id]), n = A.perguntas.length;
-  const exF = A.exame.filter(x => S.ctx.e[x.id]).length;
-  $('#etapas').innerHTML = `<button data-a="pular" data-id="perguntas">Perguntas <b>${resp.length}/${n}</b></button>${resp.length ? '<button data-a="pular" data-id="respondidas">Respondidas</button>' : ''}<button data-a="pular" data-id="exame">Exame físico <b>${exF}/${A.exame.length}</b></button><button data-a="pular" data-id="pedir">Exames complementares</button>`;
+  const fis = A.exame.filter(x => !ehUS(x)), exF = fis.filter(x => S.ctx.e[x.id]).length;
+  $('#etapas').innerHTML = `<button data-a="pular" data-id="perguntas">Perguntas <b>${resp.length}/${n}</b></button>${resp.length ? '<button data-a="pular" data-id="respondidas">Respondidas</button>' : ''}<button data-a="pular" data-id="exame">Exame físico <b>${exF}/${fis.length}</b></button>${fis.length < A.exame.length ? '<button data-a="irus">Ultrassom</button>' : ''}<button data-a="pular" data-id="pedir">Exames complementares</button>`;
   const m = S.mudou;
   const mud = m ? `<div class="mudou"><div class="mudou-t"><b>${esc(m.titulo)}</b>${m.desfazer ? '<button class="bt fantasma" data-a="desfazer" data-f="desfazer">Desfazer</button>' : ''}</div>
     ${m.dif.length ? `<p class="setas">${m.dif.slice(0, 4).map(d => `<span class="${d.d > 0 ? 'sobe' : 'desce'}">${d.d > 0 ? '▲ subiu' : '▼ desceu'} ${esc(nomeHip(d.id))}</span>`).join('')}</p>` : ''}
@@ -520,20 +609,27 @@ function pintarPerguntas() {
       ${outras.length > 4 ? `<button class="bt fantasma" data-a="todasprox" data-f="todasprox">${S.todasProx ? 'Mostrar menos' : 'Ver as ' + outras.length + ' que faltam'}</button>` : ''}</section>` : '');
   $('#respondidas').style.order = p ? 0 : 1; $('#exame').style.order = 0;   // acabou de perguntar: o exame físico sobe
   const onde = lugarDuvida();
-  $('#respondidas').innerHTML = (resp.length || onde === 'respondidas' ? `<section class="bloco"><h2>Respondidas</h2>${onde === 'respondidas' ? caixaDuvida() : ''}<p class="nota">Clique na resposta marcada para desmarcar.</p>${resp.map(x => `<div class="feita"><span>${esc(x.texto)}${SINTOMAS.indexOf(x.id) >= 0 && S.ctx.r[x.id] === 'sim' && S.ctx.medidas.some(m => m.r[x.id] === 'sim') ? ' <em>sintoma da chegada</em>' : ''}</span>${par('resp', x.id, S.ctx.r[x.id], [['sim', 'Sim'], ['nao', 'Não']], x.texto)}</div>${onde === 'r:' + x.id ? caixaDuvida() : ''}`).join('')}</section>` : '');
+  $('#respondidas').innerHTML = (resp.length || onde === 'respondidas' ? `<section class="bloco"><h2>Respondidas</h2>${onde === 'respondidas' ? caixaDuvida() : ''}<p class="nota">Clique na resposta marcada para desmarcar.</p>${resp.map(x => `<div class="feita"><span>${esc(x.texto)}${sintomas().indexOf(x.id) >= 0 && S.ctx.r[x.id] === 'sim' && S.ctx.medidas.some(m => m.r[x.id] === 'sim') ? ' <em>sintoma da chegada</em>' : ''}</span>${par('resp', x.id, S.ctx.r[x.id], [['sim', 'Sim'], ['nao', 'Não']], x.texto)}</div>${onde === 'r:' + x.id ? caixaDuvida() : ''}`).join('')}</section>` : '');
 }
 function par(acao, id, v, ops, rotulo) {
   return `<div class="seg" role="group" aria-label="${esc(rotulo)}">${ops.map(o => `<button data-a="${acao}" data-id="${esc(id)}" data-v="${o[0]}" data-f="${acao}-${esc(id)}-${o[0]}" class="${o[0] === 'alterado' ? 'alt' : ''}" aria-pressed="${v === o[0]}">${o[1]}</button>`).join('')}</div>`;
 }
 
 function pintarExame() {
-  $('#exame').innerHTML = A.exame.length ? `<section class="bloco"><h2>Exame físico</h2>${A.exame.map(x => {
-    const v = S.ctx.e[x.id], an = v ? null : anterior('e', x.id);
-    return `<div class="manobra" id="ex-${esc(x.id)}"><div class="m-l"><div><b>${esc(x.manobra)}</b><span>${esc(x.sistema)}${x.essencial && !v ? ' · <em>essencial, não examinado</em>' : v ? '' : ' · não examinado'}${an ? ` · antes: ${an.v} (${an.hora})` : ''}</span></div>
-      ${par('exame', x.id, v, [['normal', 'Normal'], ['alterado', 'Alterado']], x.manobra)}</div>${lugarDuvida() === 'e:' + x.id ? caixaDuvida() : ''}
+  const fis = A.exame.filter(x => !ehUS(x)), us = A.exame.filter(ehUS);
+  const linha = x => {
+    const v = S.ctx.e[x.id], an = v ? null : anterior('e', x.id), u = ehUS(x);
+    const estado = u ? (v ? '' : 'Não feito') : esc(x.sistema) + (x.essencial && !v ? ' · <em>essencial, não examinado</em>' : v ? '' : ' · não examinado');
+    return `<div class="manobra" id="ex-${esc(x.id)}"><div class="m-l"><div><b>${esc(x.manobra)}</b><span>${estado}${an ? ` · antes: ${an.v} (${an.hora})` : ''}</span></div>
+      ${par('exame', x.id, u ? v || 'nao_feito' : v, (u ? [['nao_feito', 'Não feito']] : []).concat([['normal', 'Normal'], ['alterado', 'Alterado']]), x.manobra)}</div>${lugarDuvida() === 'e:' + x.id ? caixaDuvida() : ''}
       ${v === 'alterado' && x.alterado ? `<p class="alterou"><b>Alterado.</b> ${esc(x.alterado.texto)}</p>` : ''}
       ${dobra('ex-' + x.id, 'Como fazer e por quê', `<p>${esc(x.como)}</p><p>${esc(x.porque)}</p>`)}</div>`;
-  }).join('')}</section>` : '';
+  };
+  const feitosUS = us.filter(x => S.ctx.e[x.id]), alt = feitosUS.filter(x => S.ctx.e[x.id] === 'alterado');
+  const resumo = !feitosUS.length ? 'opcional, nenhum feito' : feitosUS.length + ' de ' + us.length + (feitosUS.length > 1 ? ' feitos' : ' feito') + (alt.length ? ', ' + alt.length + (alt.length > 1 ? ' alterados' : ' alterado') : '');
+  if (us.some(x => lugarDuvida() === 'e:' + x.id)) S.abertos.us = true;
+  $('#exame').innerHTML = (fis.length ? `<section class="bloco"><h2>Exame físico</h2>${fis.map(linha).join('')}</section>` : '')
+    + (us.length ? `<section class="bloco us" id="s-us">${dobra('us', `<b>${ULTRASSOM}</b> <span class="${alt.length ? 'alt' : ''}">${resumo}</span>`, us.map(linha).join(''))}</section>` : '');
 }
 
 function pedidos() {
@@ -547,7 +643,7 @@ function pintarPedir() {
   $('#pedir').innerHTML = xs.length ? `<section class="bloco"><h2>Exames complementares</h2>
     ${sim.length ? '<p class="nota">Os marcados entram no pedido de exames.</p>' : A.redflags.length || A.grave ? '<p class="nota">Sem exame sugerido pelos dados até agora. Há red flag: decida pelo quadro.</p>' : '<p class="nota">Pelos dados até agora, nenhum exame é necessário.</p>'}
     ${sim.map(x => `<div class="pedir"><label class="ck"><input type="checkbox" data-ped="${esc(x.id)}" data-f="ped-${esc(x.id)}" ${pedido(x) ? 'checked' : ''}><span><b>${esc(x.nome)}</b> <em>${PRIORIDADE[x.prioridade] || esc(x.prioridade)}</em></span></label><p>${esc(x.motivo)}</p>${dobra('pd-' + x.id, 'O que muda na conduta', mais(x))}</div>`).join('')}
-    ${nao.length ? dobra('naopedir', 'Não precisa pedir (' + nao.length + ')', nao.map(x => `<p><b>${esc(x.nome)}.</b> ${esc(x.motivo)}</p>`).join('')) : ''}</section>` : '';
+    ${nao.length ? `<div class="nao-pedir"><h3>Não precisa pedir</h3>${nao.map(x => `<p><b>${esc(x.nome)}.</b> ${esc(x.motivo)}</p>`).join('')}</div>` : ''}</section>` : '';
 }
 
 function pintarLab() {
@@ -566,6 +662,11 @@ function pintarLab() {
       cls = crit ? 'critico' : (alto || baixo) ? 'fora' : 'dentro';
       h = `<p><b>${alto ? 'Alto' : baixo ? 'Baixo' : crit ? 'Conferir agora' : 'Dentro da referência'}${crit ? ', valor crítico' : ''}.</b> ${esc(alto ? x.alto : baixo ? x.baixo : ref)}</p>`;
     }
+    if (v !== undefined && S.lido['l-' + x.id]) h = `<p class="lido">${esc(S.lido['l-' + x.id])} ${esc(x.unidade)}</p>` + h;
+    if (cls === 'dentro' && x.falseia) {   // só as frases sobre valor normal: é o que engana quem olha rápido
+      const fr = lista(x.falseia).join('. ').split(/\.\s+/).filter(f => /normal|escond/i.test(f)).map(f => f.replace(/\.$/, '')).join('. ');
+      if (fr) h += `<p class="cuidado">${/^normal/i.test(fr) ? '' : '<b>Valor normal também engana.</b> '}${esc(fr)}.</p>`;
+    }
     const mais = (x.falseia ? `<p><b>O que falseia:</b> ${esc(lista(x.falseia).join('; '))}</p>` : '') + (x.fonte ? `<p><b>Fonte:</b> ${fonte(x.fonte)}</p>` : '');
     alvo.className = 'lab-r ' + cls; alvo.parentNode.className = 'lab' + (cls || inv ? ' com' : ''); alvo.innerHTML = h + (cls ? dobra('lab-' + x.id, 'O que falseia e fonte', mais) : '');
     el.setAttribute('aria-invalid', String(!!inv));
@@ -582,7 +683,9 @@ function destinoDe(P) {
   const c = (S.q.condutas || {})[P] || {};
   const r = typeof S.q.destino === 'function' ? tentar('Destino', () => S.q.destino(S.ctx, P), {destino: 'a_definir', texto: 'Não foi possível calcular o destino.'}) : null;
   if (!r || !DESTINO[r.destino]) return {destino: c.destino, texto: c.destinoTexto, motivos: [], faltam: [], fixo: true};
-  const d = {destino: r.destino, texto: String(r.texto || '').replace(/^Destino a definir\s*[:.]?\s*/i, '').replace(/^./, m => m.toUpperCase()), motivos: lista(r.motivos), faltam: lista(r.faltam)};
+  const d = {destino: r.destino, texto: String(r.texto || '').replace(/^Destino a definir\s*[:.]?\s*/i, '').replace(/^./, m => m.toUpperCase()), motivos: lista(r.motivos), faltam: lista(r.faltam).filter(x => !lista(S.q.exame).some(e => e.id === x && ehUS(e)))};
+  /* Transferência já decidida: não cobrar item que nem está na tela para responder. */
+  if (d.destino === 'transferencia') d.faltam = d.faltam.filter(x => VITAIS.some(v => v[0] === x) || A.perguntas.concat(A.exame).some(p => p.id === x) || !lista(S.q.perguntas).concat(lista(S.q.exame)).some(p => p.id === x));
   if (d.destino === 'alta' && (A.grave || A.redflags.some(f => f.agora))) { d.destino = 'a_definir'; d.texto = A.grave ? 'Houve critério grave neste atendimento: sem alta por enquanto.' : 'Há red flag em aberto: sem alta por enquanto.'; }
   return d;
 }
@@ -593,9 +696,10 @@ function pintarDireita() {
   let topo;
   if (P) {
     const h = A.porId[P];
-    const origem = S.escolha ? 'Escolhida por você' : cr ? (/^wao_/.test(cr.id) ? 'Critério atingido' : 'Regra do app') + quandoFoi(cr) : 'Hipótese mais forte até agora';
+    const origem = S.escolha ? 'Escolhida por você' : cr ? (formal(cr.id) ? 'Critério atingido' : 'Regra do app') + quandoFoi(cr) : 'Hipótese mais forte até agora';
     topo = `<p class="origem">${origem}</p><p class="lider ${h.gravidade === 'grave' ? 'grave' : ''}">${esc(h.nome)}</p>
       ${cr ? `<p>${S.escolha && cr.hipotese !== P ? `<b>Atenção: o critério de ${esc(nomeHip(cr.hipotese))} continua atingido.</b> ` : `<b>${esc(cr.titulo)}.</b> `}${esc(explicar(cr))}</p>${dobra('fcrit', 'Fonte do critério', fonte(cr.fonte))}` : `<p>${esc(h.resumo)}</p>`}
+      ${atalho(P, 'cab') || (cr ? atalho(cr.hipotese, 'cab') : '')}
       ${S.escolha ? '<button class="bt fantasma" data-a="escolha" data-id="" data-f="desescolher">Voltar à sugestão do app</button>' : ''}
       ${(S.q.condutas || {})[P] && !menor() ? (d => `<button class="bt ver ${d.destino}" data-a="pular" data-id="s-conduta" data-f="verconduta"><b>${esc(DESTINO[d.destino] || '')}</b>${d.destino === 'a_definir' ? (d.faltam.length ? '<span>: faltam ' + d.faltam.length + '</span>' : '') : abertos() ? '<span>&nbsp;· ' + abertos() + ' em aberto</span>' : ''}<em>ver conduta</em></button>`)(destinoDe(P)) : ''}`;
   } else if (A.empate.length) {
@@ -625,9 +729,11 @@ function pintarDireita() {
     <section class="bloco"><h2>Hipóteses</h2>${hipH}</section>
     ${falta.length ? `<section class="bloco"><h2>Faltou perguntar <b class="conta">${falta.length}</b></h2>${dobraAberta('faltou', falta)}</section>` : '<section class="bloco"><h2>Faltou perguntar</h2><p class="nota">Nada essencial em aberto.</p></section>'}
     ${conduta(P)}
+    ${semArquivo().length ? `<section class="bloco"><p class="trava"><b>Capítulo incompleto.</b> Não carregou: ${semArquivo().join(' e ')}.</p></section>` : ''}
     ${Object.keys(A.erros).length ? `<section class="bloco">${dobra('erros', (n => n > 1 ? n + ' itens do conteúdo com erro, ignorados' : '1 item do conteúdo com erro, ignorado')(Object.keys(A.erros).length), itens(Object.keys(A.erros), k => esc(k + ': ' + A.erros[k])))}</section>` : ''}`;
   dir.scrollTop = pos;
 }
+const semArquivo = () => [[RR.exames[S.q.id], 'exames complementares'], [RR.documentos[S.q.id], 'documentos']].filter(x => !x[0]).map(x => x[1]);
 function dobraAberta(id, xs) { return xs.length <= 5 ? xs.join('') : xs.slice(0, 4).join('') + dobra(id, 'Mais ' + (xs.length - 4), xs.slice(4).join('')); }
 
 function conduta(P) {
@@ -638,17 +744,17 @@ function conduta(P) {
     const p = x.p, m = marcados(x.id, P);
     if (m.length && !visivel(p, 'Passo')) return `<li class="passou"><b>${esc(String(p.texto).split(/[:.]/)[0])}</b><span class="nota">feito às ${m.map(f => f.hora).join(', ')}</span></li>`;   // já não se aplica: sem a receita
     const pq = menor() && TEM_DOSE.test(p.porque) ? '' : `<p>${esc(p.porque)}</p>${p.fonte ? `<p><b>Fonte:</b> ${fonte(p.fonte)}</p>` : ''}`;
-    return `<li><b>${esc(p.texto)}</b>${conferir(p)}${doseDe(p)}${p.adrenalina ? linhaDoses() : ''}${botaoFeito(x)}${dobra('ps-' + P + x.id, 'Por quê', pq)}</li>`;
+    return `<li><b>${esc(p.texto)}</b>${conferir(p)}${doseDe(p)}${p.adrenalina ? linhaDoses() : p.volume ? linhaVolume(x) : ''}${botaoFeito(x)}${dobra('ps-' + P + x.id, 'Por quê', pq)}</li>`;
   };
-  const d = destinoDe(P), depende = dependeDaBomba(c), aviso = lista(c.seNaoResponder).filter(p => p.id === 'informar_bomba')[0];
-  const bomba = depende ? `<div class="bomba"><div><b>Tem bomba de infusão?</b>${par('bomba', 'bomba', S.ctx.recurso.bomba, [['sim', 'Sim'], ['nao', 'Não']], 'Tem bomba de infusão?')}</div>${aviso && !S.ctx.recurso.bomba ? `<p class="nota">${esc(aviso.porque)}</p>` : ''}</div>` : '';
-  const nr = passosDe(c, P, 'n').filter(x => x.id !== 'informar_bomba');   // a pergunta acima já faz esse papel
+  const d = destinoDe(P), noPasso = dependeDaBomba(c.passos), depende = noPasso || dependeDaBomba(c.seNaoResponder), aviso = lista(c.passos).concat(lista(c.seNaoResponder)).filter(p => pedeBomba({id: p.id || ''}))[0];
+  const bomba = depende ? `<div class="bomba"><div><b>Tem bomba de infusão?</b>${parBomba()}</div>${aviso && !S.ctx.recurso.bomba ? `<p class="nota">${esc(aviso.porque)}</p>` : ''}</div>` : '';
+  const ps = passosDe(c, P, 'p').filter(x => !(noPasso && pedeBomba(x))), nr = passosDe(c, P, 'n').filter(x => !pedeBomba(x));   // a pergunta acima já faz esse papel
   const o = c.observacao;
   return `<section class="bloco" id="s-conduta"><h2>Conduta</h2>
     ${menor() ? `<p class="trava"><b>${PEDIATRICO}</b></p>` : `<div class="destino ${esc(d.destino)}"><b>${esc(DESTINO[d.destino] || d.destino)}${d.destino === 'a_definir' && d.faltam.length ? ': faltam ' + d.faltam.length : ''}</b>${d.texto ? `<p>${esc(d.texto)}</p>` : ''}${d.destino !== 'alta' && d.faltam.length ? `<p class="nota">${d.faltam.map(x => esc(nomeItem(x))).join('; ')}.</p>` : ''}${d.motivos.length ? dobra('mot' + P, 'Por que este destino', itens(d.motivos, esc)) : ''}</div>
     ${d.destino === 'alta' && (abertos() || A.redflags.some(f => f.agora)) ? `<p class="trava"><b>Antes da alta:</b> ${A.redflags.some(f => f.agora) ? 'há red flag em aberto. ' : ''}${abertos() ? (abertos() > 1 ? 'faltam ' + abertos() + ' itens essenciais.' : 'falta 1 item essencial.') : ''}</p>` : ''}`}
-    <ol class="passos">${passosDe(c, P, 'p').map(passo).join('')}</ol>
-    ${dobra('snr' + P, 'Se não responder', lista(c.seNaoResponder).length ? `${bomba}<ol class="passos">${nr.map(passo).join('')}</ol>` : '', 'forte')}
+    ${noPasso ? bomba : ''}<ol class="passos">${ps.map(passo).join('')}</ol>
+    ${dobra('snr' + P, 'Se não responder', lista(c.seNaoResponder).length ? `${noPasso ? '' : bomba}<ol class="passos">${nr.map(passo).join('')}</ol>` : '', 'forte')}
     ${dobra('evi' + P, 'Evitar', itens(lista(c.evitar).filter(x => !menor() || !TEM_DOSE.test(x.texto + ' ' + x.porque)), x => typeof x === 'string' ? esc(x) : `<b>${esc(x.texto)}</b> ${esc(x.porque)}`), 'forte')}
     ${o && !menor() ? dobra('obs' + P, 'Tempo de observação', `<p><b>${esc(typeof o.tempo === 'function' ? tentar('Tempo de observação', () => o.tempo(S.ctx), 'não calculado') : o.tempo)}</b></p><p>${esc(o.porque)}</p><p><b>Fonte:</b> ${fonte(o.fonte)}</p>`, 'forte') : ''}
     ${menor() ? '' : dobra('cal' + P, 'Critérios de alta', itens(c.criteriosAlta), 'forte')}
@@ -668,7 +774,7 @@ function gerarTexto(t) {
     clm: () => d.clm ? d.clm(c, k) : null,
     atestado: () => d.atestado ? d.atestado(c, k, {dias: o.dias, comCid: o.comCid}) : null,
     encaminhamento: () => d.encaminhamento ? d.encaminhamento(c, k, {destino: o.destino, motivo: o.motivo}) : null,
-    pedido: () => d.pedidoExames ? d.pedidoExames(c, pedidos().filter(x => x.prioridade !== 'nao_pedir' && pedido(x)).map(x => x.id)) : null,
+    pedido: () => d.pedidoExames ? d.pedidoExames(c, pedidos().filter(x => x.prioridade !== 'nao_pedir' && pedido(x)).map(x => x.id), k) : null,
     receita: () => {
       if (semDosePor()) return '';
       const xs = itensReceita().filter(naReceita), or = o.orient && A.principal ? (typeof d.orientacoesDe === 'function' ? lista(tentar('Orientações', () => d.orientacoesDe(S.ctx, A), [])) : lista((d.orientacoes || {})[A.principal] || (d.orientacoes || {}).geral)) : [];
@@ -724,8 +830,8 @@ function opcoesDoc(t) {
   if (t === 'receita') {
     if (!menor() && semDosePor()) return '<p class="erro">Peso abaixo de 30 kg: confirme o peso para preencher a receita.</p>';
     if (menor()) return '<p class="erro">Menor de 18 anos: receita de adulto não é preenchida. Digite se precisar.</p>';
-    const xs = itensReceita();
-    return semHip + (A.principal && !xs.length ? `<p class="nota">Sem remédio sugerido para ${esc(nomeHip(A.principal))}.</p>` : '')
+    const xs = itensReceita(), d = docQ(), sem = typeof d.semReceita === 'function' ? tentar('Aviso da receita', () => d.semReceita(S.ctx, A.conclusao), '') : '';
+    return semHip + (sem ? `<p class="trava">${esc(sem)}</p>` : A.principal && !xs.length ? `<p class="nota">Sem remédio sugerido para ${esc(nomeHip(A.principal))}.</p>` : '')
       + xs.map(x => { const ev = evitar(x); return `<div class="rx"><label class="ck"><input type="checkbox" data-rec="${esc(x.id)}" data-f="rec-${esc(x.id)}" ${naReceita(x) ? 'checked' : ''}><span><b>${esc(x.nome)}</b> ${esc(x.apresentacao)}${conferir(x)}</span></label>${ev ? `<p class="trava"><b>Atenção:</b> ${esc(ev)}</p>` : ''}${x.nota ? `<p class="nota">${esc(x.nota)}</p>` : ''}${x.atencao ? `<p class="nota">${esc(x.atencao)}</p>` : ''}${x.fonte ? dobra('rx-' + x.id, 'Fonte', fonte(x.fonte)) : ''}</div>`; }).join('')
       + (A.principal ? `<label class="ck"><input type="checkbox" data-op="orient" data-f="op-orient" ${o.orient ? 'checked' : ''}><span>Incluir orientações de retorno</span></label>` : '')
       + `<label class="ck"><input type="checkbox" data-op="vias" data-f="op-vias" ${duasVias() ? 'checked' : ''}><span>Imprimir em 2 vias (antimicrobiano)</span></label>`;
@@ -843,13 +949,39 @@ function fecharDialogo() { const d = $('#dialogo'); d.hidden = true; d.innerHTML
 function temDados() {
   const c = S.ctx;
   return !!(c.pac.nome || c.pac.sexo || c.tempo || S.escolha || S.op.destino || S.op.motivo || Object.keys(S.bruto).some(k => S.bruto[k])
-    || c.feitos.length || c.medidas.length || c.recurso.bomba || [c.c, c.r, c.e, c.lab].some(o => Object.keys(o).length) || Object.keys(S.docs).some(k => S.docs[k].editado));
+    || c.feitos.length || c.medidas.length || Object.keys(S.guardadas).some(k => [S.guardadas[k].r, S.guardadas[k].e, S.guardadas[k].docs].some(o => Object.keys(o).length)) || Object.keys(S.fundo.c).length || Object.keys(S.fundo.lab).length || c.recurso.bomba || [c.c, c.r, c.e, c.lab].some(o => Object.keys(o).length) || Object.keys(S.docs).some(k => S.docs[k].editado));
 }
 function limpar() {
-  const q = S.q, u = S.ctx.unidade;
-  S = estadoVazio(u); S.q = q; S.tela = 'atender'; A = null; $('#impressao').innerHTML = '';
+  const q = S.q, u = S.ctx.unidade, entrada = S.tela === 'entrada';
+  S = estadoVazio(u); A = null; $('#impressao').innerHTML = '';
+  if (entrada) { pintar(); return; }
+  S.q = q; S.ctx.queixa = q.id; S.tela = 'atender';
   montarAtendimento(); A = avaliar(); pintar();
   $$('.col').forEach(c => { c.scrollTop = 0; }); $('#p-idade').focus();
+}
+/* Trocar de capítulo no mesmo paciente. Paciente, sinais vitais, medidas, bomba e o que já foi feito seguem.
+   Respostas, exame e textos do capítulo que sai ficam guardados e voltam se ele for reaberto.
+   Eles não passam para o outro capítulo porque o mesmo achado pode ter outro sentido lá (pele alterada é placa num, petéquia no outro). */
+function guardarCapitulo() {
+  const c = S.ctx, q = S.q;
+  S.guardadas[q.id] = {r: c.r, e: c.e, tempo: c.tempo, guardaR: S.guardaR, guardaE: S.guardaE, escolha: S.escolha, docs: S.docs, rec: S.op.rec, ped: S.op.ped};
+  /* Antecedente e resultado de exame são do paciente: seguem para o capítulo que tiver o mesmo item (e a mesma unidade). */
+  Object.assign(S.fundo.c, c.c);
+  lista((RR.exames[q.id] || {}).interpretar).forEach(x => { const id = 'l-' + x.id, k = x.id + '|' + x.unidade; if (S.bruto[id]) S.fundo.lab[k] = {v: c.lab[x.id], bruto: S.bruto[id], inv: S.invalido[id], lido: S.lido[id]}; delete S.bruto[id]; delete S.invalido[id]; delete S.lido[id]; });
+}
+function carregarCapitulo(q) {
+  const c = S.ctx, g = S.guardadas[q.id] || {}, sai = c.queixa; delete S.guardadas[q.id];
+  c.medidas = c.medidas.map(m => {
+    const dados = cp(m.dados); if (sai) dados[sai] = {r: m.r, e: m.e, tempo: m.tempo};
+    const d = dados[q.id] || {}; delete dados[q.id];
+    return Object.assign({}, m, {r: d.r || {}, e: d.e || {}, tempo: d.tempo || null, dados: dados});
+  });
+  c.queixa = q.id; c.r = g.r || {}; c.e = g.e || {}; c.tempo = g.tempo || null; c.c = {}; c.lab = {};
+  S.guardaR = g.guardaR || {}; S.guardaE = g.guardaE || {}; S.escolha = g.escolha || null; S.docs = g.docs || {}; S.op.rec = g.rec || {}; S.op.ped = g.ped || {};
+  S.duvida = null; S.mudou = null; S.foco = null; S.recolhido = null; S.aba = null; S.imprimir = {};
+  lista(q.contexto).forEach(x => { if (S.fundo.c[x.id]) { c.c[x.id] = true; delete S.fundo.c[x.id]; } });
+  lista((RR.exames[q.id] || {}).interpretar).forEach(x => { const k = x.id + '|' + x.unidade, l = S.fundo.lab[k]; if (!l) return; delete S.fundo.lab[k]; S.bruto['l-' + x.id] = l.bruto; S.invalido['l-' + x.id] = l.inv; S.lido['l-' + x.id] = l.lido; if (l.v !== undefined) c.lab[x.id] = l.v; });
+  S.q = q;
 }
 function responder(id, v) {
   const p = S.q.perguntas.filter(x => x.id === id)[0], antes = S.ctx.r[id], tira = antes === v;
@@ -875,7 +1007,7 @@ const ACOES = {
       VITAIS.forEach(v => { const k = v[0], id = 'v-' + k; if (k === 'pasHabitual' || d.ctrl === 'v:' + k || S.bruto[id]) return; c.sv[k] = m.sv[k]; S.bruto[id] = d.bruto[id]; $('#' + id).value = d.bruto[id] || ''; });
       const id = d.ctrl.slice(2), refeito = c.e[id];
       c.e = Object.assign({}, m.e, c.e); if (d.ctrl[0] === 'e' && !refeito) delete c.e[id];
-      c.hora = m.hora;
+      c.hora = m.hora; devolverExames(m);
     } else if (!c.medidas.length || c.medidas[c.medidas.length - 1].hora !== m.hora) c.hora = m.hora;
     podar();
     /* Outra mudança feita com a pergunta aberta também pode apagar algo grave: ela tem a sua própria pergunta. */
@@ -892,9 +1024,16 @@ const ACOES = {
   unidade: id => { S.ctx.unidade = unidades().filter(u => u.id === id)[0] || null; if (S.ctx.unidade) lembrar(S.ctx.unidade); const p = $('.g-col').scrollTop; pintarEntrada(); $('.g-col').scrollTop = p; },
   pasta: id => { pasta = id; busca = ''; pintarEntrada(); },
   abrir: id => {
-    const q = RR.queixas[id];
-    if (S.q && S.q !== q) { S.ctx.r = {}; S.ctx.e = {}; S.ctx.lab = {}; S.ctx.c = {}; S.ctx.feitos = []; S.ctx.recurso = {bomba: null}; S.ctx.medidas = []; S.duvida = null; S.ctx.tempo = null; S.guardaR = {}; S.guardaE = {}; S.escolha = null; S.mudou = null; S.docs = {}; S.op.rec = {}; S.op.ped = {}; S.aba = null; }
-    S.q = q; S.tela = 'atender'; A = null; montarAtendimento(); A = avaliar(); pintar(); window.scrollTo(0, 0);
+    const q = RR.queixas[id], sai = S.q; if (!q) return;
+    const mesmo = !!sai && sai !== q && temDados(), voltou = !!S.guardadas[id];
+    if (sai !== q) { if (sai) guardarCapitulo(); carregarCapitulo(q); }
+    try { S.tela = 'atender'; A = null; montarAtendimento(); A = avaliar(); pintar(); window.scrollTo(0, 0); }
+    catch (e) {   // capítulo com defeito não prende o médico: volta à lista com o paciente intacto
+      if (sai && sai !== q) { guardarCapitulo(); carregarCapitulo(sai); }
+      else if (!sai) { S.q = null; S.ctx.queixa = null; }
+      S.tela = 'entrada'; A = null; pintar(); avisar('Não foi possível abrir ' + q.nome + '. Os outros capítulos funcionam.', 9000); return;
+    }
+    if (mesmo) avisar('Mesmo paciente' + (S.ctx.pac.nome.trim() ? ' (' + S.ctx.pac.nome.trim() + ')' : '') + ': dados, sinais vitais e o que já foi feito continuam. ' + (voltou ? 'As respostas deste capítulo voltaram.' : 'Responda as perguntas deste capítulo; as do anterior ficaram guardadas.'), 9000);
   },
   voltar: () => { S.tela = 'atender'; montarAtendimento(); pintar(); },
   queixas: () => { S.tela = 'entrada'; S.aba = null; pintar(); },
@@ -907,21 +1046,26 @@ const ACOES = {
   contexto: id => { const x = S.q.contexto.filter(y => y.id === id)[0], era = !!S.ctx.c[id]; const por = v => { if (v) S.ctx.c[id] = true; else delete S.ctx.c[id]; }; mudar(x.rotulo + (era ? ', desmarcado' : ''), era ? '' : x.porque, () => por(!era), () => por(era), {ctrl: 'c:' + id, tinha: era}); },
   resp: (id, b) => responder(id, b.getAttribute('data-v')),
   exame: (id, b) => {
-    const v = b.getAttribute('data-v'), x = S.q.exame.filter(y => y.id === id)[0], era = S.ctx.e[id], tira = era === v;
-    mudar(x.manobra + ': ' + (tira ? 'desmarcado' : v), tira || v === 'normal' ? '' : (x.alterado || {}).texto, () => { if (tira) delete S.ctx.e[id]; else S.ctx.e[id] = v; }, () => { if (era) S.ctx.e[id] = era; else delete S.ctx.e[id]; }, {ctrl: 'e:' + id, tinha: !!era, limpa: true});
+    const v = b.getAttribute('data-v') === 'nao_feito' ? S.ctx.e[id] : b.getAttribute('data-v'), x = S.q.exame.filter(y => y.id === id)[0], era = S.ctx.e[id], tira = era === v; if (!v) return;
+    mudar(x.manobra + ': ' + (tira ? (ehUS(x) ? 'não feito' : 'desmarcado') : v), tira || v === 'normal' ? '' : (x.alterado || {}).texto, () => { if (tira) delete S.ctx.e[id]; else S.ctx.e[id] = v; }, () => { if (era) S.ctx.e[id] = era; else delete S.ctx.e[id]; }, {ctrl: 'e:' + id, tinha: !!era, limpa: true});
   },
   feito: (id, b) => {
     const hip = b.getAttribute('data-h'), lado = b.getAttribute('data-l'), x = passosDe(S.q.condutas[hip], hip, lado).filter(y => y.id === id)[0]; if (!x) return;
     const p = x.p, era = S.ctx.feitos.map(f => f.id === id && f.hipotese === hip).indexOf(true), d = new Date(), ult = doses().slice(-1)[0];
     if (p.adrenalina ? ult && Date.now() - ult.quando < 2000 : false) return;   // duplo clique não vira segunda dose
+    const ml = p.volume ? mlDe(p) : null, uv = volumes().filter(f => f.id === id).slice(-1)[0];
+    if (p.volume && (ml === null || uv && Date.now() - uv.quando < 2000)) return;
     mudar(null, '', () => {
-      if (!p.adrenalina && era >= 0) { S.ctx.feitos.splice(era, 1); return; }
+      if (!p.adrenalina && !p.volume && era >= 0) { S.ctx.feitos.splice(era, 1); return; }
       const dose = !p.dose || semDosePor() ? null : typeof p.dose === 'function' ? tentar('Dose: ' + p.texto, () => p.dose(S.ctx), null) : p.dose;
-      S.ctx.feitos.push({hipotese: hip, id: id, texto: String(p.texto).replace(/[.\s]+$/, '') + (dose ? ' (' + String(dose).replace(/[.\s]+$/, '') + ')' : ''),
+      S.ctx.feitos.push({hipotese: hip, id: id, texto: String(p.texto).replace(/[.\s]+$/, '') + (dose ? ' (' + String(dose).replace(/[.\s]+$/, '') + ')' : ''), queixa: S.q.id,
         hora: ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), adrenalina: p.adrenalina === true, quando: d.getTime()});
+      if (ml !== null) S.ctx.feitos[S.ctx.feitos.length - 1].volume = ml;
     }, null, {livre: true});
   },
   tiradose: () => mudar(null, '', () => { const u = doses().slice(-1)[0]; S.ctx.feitos = S.ctx.feitos.filter(f => f !== u); }, null, {livre: true}),
+  tiravolume: () => mudar(null, '', () => { const u = volumes().slice(-1)[0]; S.ctx.feitos = S.ctx.feitos.filter(f => f !== u); }, null, {livre: true}),
+  irus: () => { S.abertos.us = true; pintarExame(); rolar('s-us'); },
   desfazer: () => { const f = S.mudou && S.mudou.desfazer; if (!f) return; mudar(null, '', () => { f(); S.mudou = null; }, null, {livre: true}); },
   ant: () => andar(-1), seg: () => andar(1),
   foco: id => { S.foco = id; pintar(); rolar('perguntas'); },
@@ -964,8 +1108,8 @@ function gravar(el) {
   const lab = el.getAttribute('data-lab');
   if (lab) {
     const x = RR.exames[S.q.id].interpretar.filter(y => y.id === lab)[0], fx = faixa(x) || {}, lim = LIM_LAB.filter(l => l[0].test(semAcento(lab)))[0];
-    const r = validar(txt, lim ? lim[1] : 0, lim ? lim[2] : 1e7, (fx.max || 0) >= 1000 || /mm³|mm3|µL|mcL/.test(x.unidade || ''));
-    mudar(null, '', () => { S.bruto[id] = txt; S.invalido[id] = r.erro; if (r.v === null) delete S.ctx.lab[lab]; else S.ctx.lab[lab] = r.v; });
+    const r = lerExame(txt, x, fx, lim);
+    mudar(null, '', () => { S.bruto[id] = txt; S.invalido[id] = r.erro; S.lido[id] = r.lido; if (r.v === null) delete S.ctx.lab[lab]; else S.ctx.lab[lab] = r.v; });
     return;
   }
   const pa = id === 'v-pas' && txt.trim().match(/^(\d{1,3})\s*[xX\/]\s*(\d{1,3})$/);
@@ -1020,6 +1164,13 @@ document.addEventListener('keydown', e => {
 window.addEventListener('beforeunload', e => { if (temDados()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Início ---------- */
+/* Capítulo malformado sai da lista ou ganha o mínimo para aparecer; os outros seguem. */
+Object.keys(RR.queixas).forEach(k => {
+  const q = RR.queixas[k]; if (!q || typeof q !== 'object') { delete RR.queixas[k]; return; }
+  q.id = q.id || k; q.nome = q.nome || k; q.sistema = q.sistema || 'Outros';
+  /* Passo "adrenalina_im..." é sempre adrenalina: conta dose, mostra o nome na faixa e vale ao mudar de capítulo, mesmo se o conteúdo esquecer a marca. */
+  Object.keys(q.condutas || {}).forEach(h => ['passos', 'seNaoResponder'].forEach(l => lista((q.condutas[h] || {})[l]).forEach(p => { if (p && /^adrenalina_im/.test(p.id || '')) p.adrenalina = true; })));
+});
 S = estadoVazio(lembrada());
 window.RRapp = {get ctx() { return S.ctx; }, avaliar: () => avaliar(), lerNumero: lerNumero};
 pintar();

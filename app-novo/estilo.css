@@ -127,6 +127,18 @@ input[aria-invalid="true"] { background: var(--ocre-c); }
 .flag.passada { border-color: var(--campo); }
 .passou .nota { display: block; }
 
+/* Contas e o que já foi dado */
+.contas summary { color: var(--tinta2); padding: 4px 0; min-height: 30px; } .contas em { font-size: 13px; }
+.dado { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 14px; padding: 6px 0 6px 10px; border-left: 4px solid var(--verde); margin: 8px 0; }
+.dado span { order: 3; flex: 1 1 100%; font-size: 13px; color: var(--tinta2); } .dado .bt { font-size: 13px; padding: 4px; }
+.em-curso { background: var(--verde-c); padding: 8px 28px; font-size: 14px; } .em-curso.falha { background: var(--ocre-c); color: #4d3500; }
+.atalho { margin: 6px 0; } .faixa-t .bt.atalho { color: #fff; margin: 2px 6px; }
+.us .dobra > summary { font-size: 15px; } .us > .dobra > summary b { font-size: 18px; color: var(--tinta); margin-right: 8px; } .us summary .alt { color: var(--ocre); font-weight: 600; }
+.us .dobra > div { color: var(--tinta); }
+.nao-pedir { padding-top: 10px; font-size: 14px; color: var(--tinta2); } .nao-pedir h3 { font-size: 15px; color: var(--tinta); } .nao-pedir p { margin-top: 5px; }
+.lido { font-weight: 600; } .cuidado { background: var(--ocre-c); color: #4d3500; padding: 4px 8px; margin-top: 4px; }
+.feito:disabled { color: var(--tinta2); border-color: var(--linha); }
+
 /* Faixa do critério grave */
 .faixa { background: var(--grave-c); border-bottom: 3px solid var(--grave); padding: 3px 16px 9px; }
 .faixa-t { display: flex; align-items: center; }
@@ -157,7 +169,7 @@ input[aria-invalid="true"] { background: var(--ocre-c); }
 .meio > * { flex: none; }
 #pedir, #s-lab { order: 2; }
 .etapas { position: sticky; top: 0; z-index: 2; background: var(--papel); display: flex; border-bottom: 1px solid var(--linha); margin: 0 -24px; padding: 0 14px; }
-.etapas button { background: transparent; border: 0; min-height: 40px; padding: 0 10px; color: var(--tinta2); font-size: 14px; }
+.etapas button { background: transparent; border: 0; min-height: 40px; padding: 0 7px; white-space: nowrap; color: var(--tinta2); font-size: 14px; }
 .etapas button:hover { color: var(--verde); text-decoration: underline; }
 .etapas b { color: var(--tinta); }
 #perguntas, #respondidas, #exame, #pedir { scroll-margin-top: 44px; }
@@ -305,7 +317,7 @@ kbd { font: 400 13px/1 inherit; font-size: 13px; border: 1px solid currentColor;
   .minuto { display: block; } .minuto li { padding: 6px 0; } .minuto li > div > b { -webkit-line-clamp: 3 !important; }
   .labs { display: block; } .lab, .lab.com { grid-template-columns: 1fr; grid-row-gap: 4px; } .lab-r .nota { margin-top: 0; }
   .barra { position: fixed; bottom: 0; left: 0; right: 0; display: block; padding: 5px 10px; } .abas { overflow-x: auto; } .barra > .bt { width: 100%; }
-  #gaveta { position: fixed; left: 0; bottom: 92px; } .g-corpo { display: block; overflow-y: auto; } .g-op { border: 0; border-bottom: 1px solid var(--linha); } .g-topo { padding: 8px 12px; flex-wrap: wrap; } #folha { padding: 16px; } .desat { padding: 8px 16px; }
+  #gaveta { position: fixed; left: 0; bottom: 92px; } .us .m-l { flex-wrap: wrap; } .us .seg { margin-top: 6px; } .em-curso { padding: 8px 16px; } .g-corpo { display: block; overflow-y: auto; } .g-op { border: 0; border-bottom: 1px solid var(--linha); } .g-topo { padding: 8px 12px; flex-wrap: wrap; } #folha { padding: 16px; } .desat { padding: 8px 16px; }
   #aviso { bottom: 110px; width: 90vw; }
 }
 

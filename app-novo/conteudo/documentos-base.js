@@ -139,7 +139,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (tipo === 'clm') return doc.clm(ctx, conclusao).texto;
     if (tipo === 'atestado') return folha(ctx, 'ATESTADO MÉDICO', doc.atestado(ctx, conclusao, itens || {}));
     if (tipo === 'encaminhamento') return folha(ctx, 'ENCAMINHAMENTO', doc.encaminhamento(ctx, conclusao, itens || {}));
-    if (tipo === 'exames' || tipo === 'pedidoExames') return folha(ctx, 'PEDIDO DE EXAMES', doc.pedidoExames(ctx, itens));
+    if (tipo === 'exames' || tipo === 'pedidoExames') return folha(ctx, 'PEDIDO DE EXAMES', doc.pedidoExames(ctx, itens, conclusao));
 
     if (tipo === 'orientacoes') {
       var o = typeof doc.orientacoesDe === 'function' ? doc.orientacoesDe(ctx, conclusao) : (h && doc.orientacoes[h]) || doc.orientacoes.geral || [];
@@ -149,7 +149,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (tipo === 'receita') {
       if (h === 'purpura_febril') return 'Sem receita para casa: suspeita de doença meningocócica ou sepse, o destino é transferência de emergência.';
       if (h === 'farmacodermia_grave') return 'Sem receita para casa: suspeita de farmacodermia grave, o destino é transferência.';
+      // Capítulos feitos com documentos-motor.js: aviso sem receita ou, sem remédio, só as orientações
+      var doMotor = typeof doc.semReceita === 'function', semRec = doMotor ? doc.semReceita(ctx, conclusao) : '';
+      if (semRec) return semRec;
       var lista = itensReceita(doc, conclusao, itens);
+      if (doMotor && !lista.length) return montar('orientacoes', ctx, conclusao);
       if (!lista.length) return folha(ctx, 'RECEITUÁRIO', 'Nenhum medicamento selecionado.');
       var aviso = typeof doc.avisoDestino === 'function' ? doc.avisoDestino(ctx, conclusao) : '';
       return folha(ctx, 'RECEITUÁRIO', (aviso ? aviso + '\n\n' : '') + 'Uso oral\n\n' + lista.map(function (i, n) {
