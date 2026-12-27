@@ -492,7 +492,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var perda = sim(ctx, 'vomito') || sim(ctx, 'diarreia'), peritonio = alt(['defesa', 'blumberg', 'massa_pulsatil', 'hernias']);
     switch (id) {
       case 'inspecao': return peritonio || tem(ctx, 'cirurgia_abdominal') || tem(ctx, 'hernia') || sim(ctx, 'parou_fezes_gases') ? null : 'Abdome sem distensão, cicatrizes ou abaulamentos à inspeção';
-      case 'ausculta_abdome': return peritonio || sim(ctx, 'parou_fezes_gases') ? null : 'Ruídos hidroaéreos ' + (hip === 'gastroenterite' ? 'aumentados' : 'presentes') + ' à ausculta';
+      case 'ausculta_abdome': return peritonio || sim(ctx, 'parou_fezes_gases') ? null : 'Ruídos hidroaéreos presentes à ausculta';
       case 'percussao': return peritonio || alt(['inspecao']) ? null : 'Timpanismo habitual à percussão';
       case 'estado_geral': return perda || sim(ctx, 'ictericia') || sim(ctx, 'sangramento_digestivo') || alt(['perfusao', 'mucosas']) ? null : undefined;
       case 'mucosas': case 'perfusao': return perda ? null : undefined;
@@ -646,6 +646,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function encaminhar(ctx, hip, destino, u) {
     var ubs = 'Unidade Básica de Saúde', x = DESTINO[hip] || PADRAO;
+    // Sem destino definido, ou quadro de casa em observação: só o que se sabe, sem especialidade nem recurso presumidos
+    if (destino === 'a_definir' || (destino === 'observacao' && emCasa(hip))) {
+      return { para: '', motivo: dor(ctx, u) + (hip && hip !== 'inespecifica' ? '; hipótese atual: ' + nomeHip(hip) : '; causa ainda não definida') + (u.houveHipotensao(ctx) ? '; hipotensão registrada' : '') + (destino === 'observacao' ? '; em observação nesta unidade' : '; avaliação ainda incompleta') };
+    }
     if (destino !== 'alta') return { para: x.para, motivo: motivoGrave(ctx, hip, u, destino) };
     switch (hip) {
       case 'dip': return { para: ubs + ' ou ginecologia', urgencia: 'prioritária, em até 72 h', motivo: 'doença inflamatória pélvica leve, em tratamento por boca; reavaliar a resposta, tratar as parcerias e testar para outras infecções sexualmente transmissíveis' };
@@ -661,7 +665,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
   }
   function central(ctx, hip, destino) {
-    if (destino === 'alta') return {};
+    if (destino === 'alta' || destino === 'a_definir' || (destino === 'observacao' && emCasa(hip))) return {};
     var x = DESTINO[hip] || PADRAO;
     return { vaga: destino === 'transferencia' ? 'emergência' : 'urgência', leito: x.leito, recurso: x.rec, internamento: '' };
   }
@@ -711,14 +715,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ],
     colica_biliar: [
       'Evite comida gordurosa até a consulta.',
-      'Leve o encaminhamento à unidade de saúde para fazer o ultrassom e falar com o cirurgião.',
+      'Faça o ultrassom pela unidade de saúde e peça a consulta com o cirurgião.',
       'Volte na hora se a dor durar mais de algumas horas, se tiver febre, calafrio, olhos amarelos ou urina escura.', ALARME
     ],
     colica_renal: [
       'Beba água normalmente, sem forçar durante a dor.',
       'Urine em um recipiente ou coador e guarde a pedra, se sair.',
       'Volte na hora se tiver febre ou calafrio, se parar de urinar ou se a dor não passar com o remédio.',
-      'Leve o encaminhamento à unidade de saúde para fazer o exame de imagem, mesmo que a dor passe.', ALARME
+      'Faça o ultrassom pela unidade de saúde, mesmo que a dor passe.', ALARME
     ],
     dip: [
       'Tome os antibióticos por 14 dias, até o fim, mesmo que melhore antes.',
@@ -788,13 +792,64 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function ddPorSexo(ctx, hip) {
     var s = parte(ctx, 'pac').sexo, fora = s === 'M' ? /ginecol|ect[óo]pica|anexo|abortamento|p[ée]lvica|vaginite|placenta/i : s === 'F' ? /testicular|orqui/i : null;
-    return String((hipoteses[hip] || {}).dd || '').split(', ').filter(function (t) { return t && !(fora && fora.test(t)); }).join(', ');
+    var l = String((hipoteses[hip] || {}).dd || '').split(', ').filter(function (t) { return t && !(fora && fora.test(t)); });
+    if (hip !== 'ectopica' && pedeHcg(ctx)) l = [ECTOPICA_PENDENTE].concat(l.filter(function (t) { return !/ect[óo]pica/i.test(t); }));
+    return l.join(', ');
   }
-  function comSexo(f) {
-    return function (ctx, conclusao) {
-      var c = Object.assign({}, conclusao);
+  // Mulher em idade fértil sem resultado de teste
+  var ECTOPICA_PENDENTE = 'gravidez ectópica (teste de gravidez pendente)';
+
+  // ECG e teste de gravidez respondidos saem nos exames, não na história
+  var RESPONDIDOS = [
+    ['ecg_resultado', 'ECG', { normal: 'sem sinais de isquemia aguda', isquemia: 'com sinais de isquemia aguda' }],
+    ['ecg_repetido', 'ECG repetido', { normal: 'sem sinais de isquemia aguda', isquemia: 'com sinais de isquemia aguda' }],
+    ['teste_gravidez', 'Teste de gravidez', { negativo: 'negativo', positivo: 'positivo' }]
+  ];
+  function pergunta(id) {
+    var l = (RR.queixas[ID] || {}).perguntas;
+    return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.id === id; })[0] || null;
+  }
+  function deuAnalgesia(ctx) {
+    return RR.documentosMotor.lerFeitos(ctx, ID, null, feitos).some(function (x) { return x.cat === 'analgesia'; });
+  }
+  function preparar(f) {
+    return function (ctx, conclusao, op) {
+      var c = Object.assign({}, conclusao), lab = Object.assign({}, parte(ctx, 'lab')), tirar = [], semRemedio = !deuAnalgesia(ctx);
       c.ranking = (Array.isArray(c.ranking) ? c.ranking : []).filter(function (x) { return x && cabe(ctx, x.id); });
-      return f(ctx, c);
+      // O motor escreve o id quando ele não é de uma hipótese da queixa
+      if (c.principal !== 'ectopica' && pedeHcg(ctx) && c.ranking.some(function (x) { return x.id !== c.principal && x.pontos > 0; })) {
+        c.ranking = [{ id: ECTOPICA_PENDENTE, pontos: 1 }].concat(c.ranking.filter(function (x) { return x.id !== 'ectopica'; }));
+      }
+      RESPONDIDOS.forEach(function (x) {
+        var v = parte(ctx, 'r')[x[0]], q = pergunta(x[0]), o;
+        if (!x[2][v] || (x[0] === 'teste_gravidez' && homem(ctx))) return;
+        if (x[0] !== 'teste_gravidez' || !lab.beta_hcg) lab[x[1]] = x[2][v];
+        o = ((q && q.opcoes) || []).filter(function (y) { return y && y.id === v; })[0];
+        tirar.push(String((o && o.soap) || (frases[x[0]] || {})[v] || '').replace(/[.\s]+$/, ''));
+      });
+      function limpo(t) {
+        tirar.forEach(function (s) { if (s) t = t.replace(s + '. ', ''); });
+        return semRemedio ? t.replace(/(Dor (?:controlada|persistente)) após analgesia/g, '$1') : t;
+      }
+      var r = f(Object.assign({}, ctx, { lab: lab }), c, op);
+      if (typeof r === 'string') return limpo(r);
+      return Object.assign({}, r, { texto: limpo(r.texto), pendentes: r.pendentes.map(function (p) { return Object.assign({}, p, { trecho: limpo(p.trecho) }); }) });
+    };
+  }
+  // Não pede de novo o que já tem resultado; na pré-eclâmpsia, completa o pedido
+  function pedidoSemRepetir(f) {
+    return function (ctx, ids, conclusao) {
+      var r = parte(ctx, 'r'), q = pergunta('ecg_repetido'), repetir = false, l = (Array.isArray(ids) ? ids : []).slice();
+      var lido = function (v) { return v === 'normal' || v === 'isquemia'; };
+      if (q && !lido(r.ecg_repetido)) { try { repetir = typeof q.se !== 'function' || !!q.se(ctx); } catch (e) { repetir = true; } }
+      l = l.filter(function (id) {
+        if (id === 'beta_hcg') return !teste(ctx);
+        return !(/^ecg/.test(id) && (lido(r.ecg_repetido) || (lido(r.ecg_resultado) && !repetir)));
+      });
+      if (conclusao && conclusao.principal === 'pre_eclampsia') {
+        ['hemograma', 'figado', 'creatinina', 'Proteína na urina (relação proteína/creatinina ou fita)'].forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); });
+      }
+      return f(ctx, l, conclusao);
     };
   }
 
@@ -845,6 +900,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         'Retornar imediatamente se houver dor intensa ou persistente, febre, vômitos repetidos, icterícia, síncope, sangramento, distensão ou parada de fezes e gases';
     },
     feitos: feitos,
+    episodio: { alcool: 'Hábitos: uso pesado de álcool' },
     // Transferência estável não leva o resumo de choque; ele volta se houve hipotensão, volume ou vasopressor
     resumo: function () { return false; },
     receita: receita,
@@ -860,6 +916,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     indicacao: indicacao,
     central: central
   });
-  doc.soap = comSexo(doc.soap);
-  doc.clm = comSexo(doc.clm);
+  doc.soap = preparar(doc.soap);
+  doc.clm = preparar(doc.clm);
+  doc.encaminhamento = preparar(doc.encaminhamento);
+  doc.pedidoExames = pedidoSemRepetir(doc.pedidoExames);
 })();

@@ -1,4 +1,4 @@
-# Revisão da dor abdominal (26/12/2026), antes das correções
+# Revisão da dor abdominal (26/12/2026), apontamentos e situação
 
 Fontes lidas por extração automática. ABRAMEDE não consultado.
 
@@ -41,3 +41,21 @@ Fontes lidas por extração automática. ABRAMEDE não consultado.
 - D15. Fosfomicina na DRC: não marcar sem creatinina. D16. Nitrofurantoína na gestante: não após 37 semanas; 7 dias (FEBRASGO 2023).
 - D17. Metronidazol EV 8/8 h, 100 mL em 20 min; ceftriaxona 2 g 1x/dia.
 - D18. Antiácido 10 mL entre refeições e ao deitar, até 14 dias; tansulosina inteira, risco de hipotensão postural; escopolamina com FC >100: não.
+
+## Situação depois das correções
+- R1 a R20 e as doses D foram corrigidos no rascunho. 42 casos de lógica e simulação na tela feitos; os casos de alta indevida testados não se repetiram.
+- Decisão do app: teste de gravidez positivo com dor e sem gestação vista no útero já indica transferência.
+
+## Médico decide (nada disto foi aprovado ainda)
+1. Prazo de 2 h para reexaminar idoso e usuário de corticoide antes da alta.
+2. Segundo ECG obrigatório em dor epigástrica com 40 anos ou mais, diabetes ou cardiopatia.
+3. Pielonefrite leve: ciprofloxacino 500 mg 12/12 h por 7 dias (EAU 2024, exige resistência local abaixo de 10%).
+4. DIP leve em casa: doxiciclina + metronidazol.
+5. Cistite no homem: esquema desmarcado.
+6. Dose de morfina EV (bula).
+
+## Não confirmado
+- Sulfato de magnésio e anti-hipertensivo na pré-eclâmpsia; heparina na isquemia; ABRAMEDE não consultado.
+
+## Não testado
+- Impressão em papel; dose por peso na tela; laboratório digitado na tela; menor de 18 anos.

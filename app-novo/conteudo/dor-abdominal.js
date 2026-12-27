@@ -88,8 +88,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return sim(ctx, 'sincope') || sim(ctx, 'sangramento_vaginal') || sim(ctx, 'dor_ombro') || malPerfundido(ctx) || peritonio(ctx) || alterado(ctx, 'us_liquido_livre') || alterado(ctx, 'us_utero');
   }
   // Sem teste negativo, desmaio, líquido livre ou choque bastam, mesmo sem resposta sobre atraso.
+  // Teste positivo com dor e sem útero ocupado no ultrassom já basta: a UPA não consegue afastar.
   function ectopica(ctx) {
-    return ((gravidezSemLugar(ctx) || atrasoAberto(ctx)) && sinalEctopica(ctx)) ||
+    return (hcg(ctx) === 'positivo' && gravidezSemLugar(ctx)) || ((gravidezSemLugar(ctx) || atrasoAberto(ctx)) && sinalEctopica(ctx)) ||
       (semTeste(ctx) && (sim(ctx, 'sincope') || alterado(ctx, 'us_liquido_livre') || hipotenso(ctx) || alterado(ctx, 'perfusao')));
   }
   function ectopicaAberta(ctx) {
@@ -497,6 +498,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (spo2 !== null && spo2 < 94) { s('spo2_baixa', 'atencao', 'SpO2 ' + spo2 + '%.', 'Barriga não explica isso sozinha. Ausculte as bases.', {}); }
     if (tax !== null && tax >= 38) { s('febre', 'atencao', 'Tax ' + br(tax, 1) + ' °C.', 'Procure onde a infecção está presa: vesícula, canal da bile, rim, apêndice ou trompa.', { colica_renal: -1, colica_biliar: -1 }); }
     if (op(ctx, 'tipo', 'colica') && (flanco(ctx) || em(ctx, ['fid', 'fie', 'hipogastrio']))) { s('colica_ureter', 'info', 'Cólica no caminho do ureter.', 'Dor em ondas entre o flanco e a virilha segue o trajeto da pedra.', { colica_renal: 2 }); }
+    if (semTeste(ctx) && baixo(ctx)) { s('sem_teste', 'info', 'Mulher em idade fértil, dor embaixo, sem teste de gravidez.', 'Ectópica fica na lista até o teste sair.', { ectopica: 3, anexial: 1 }); }
     if (preEclampsia(ctx)) { s('gestante_alta', 'grave', 'Gestante com pressão alta ou dor em cima.', 'Pré-eclâmpsia e HELLP doem no fígado. Pressão normal não afasta.', { pre_eclampsia: 3 }); }
     if (hiperglicemia(ctx)) { s('hgt_alto', 'grave', 'Glicemia ' + hgt + ' mg/dL.', 'Com vômito, boca seca ou respiração rápida, é cetoacidose até afastar. Ela dói na barriga e também pode ser disparada por infecção abdominal.', { cetoacidose: 3 }); }
     if (hgt !== null && hgt < 70) { s('hgt_baixo', 'grave', 'Glicemia ' + hgt + ' mg/dL.', 'Corrija antes de seguir.', {}); }
@@ -517,7 +519,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function gastroSimples(ctx) { return sim(ctx, 'diarreia') && !peritonio(ctx) && !malPerfundido(ctx) && !sim(ctx, 'migrou') && !sim(ctx, 'parou_fezes_gases') && !alterado(ctx, 'palpacao'); }
   // Na ordem: o primeiro grave da lista lidera. Só tempo de vida ou de órgão vem na frente.
   var CRITERIOS = [
-    criterio('ectopica_app', 'ectopica', 'Gravidez possível, com lugar desconhecido, e sinal de sangramento (regra do app)', ectopica,
+    criterio('ectopica_app', 'ectopica', 'Teste positivo com dor e sem gestação vista no útero, ou gravidez possível com sinal de sangramento (regra do app)', ectopica,
       'Teste positivo ou menstruação atrasada, com desmaio, sangramento, dor no ombro, defesa ou líquido livre. A trompa pode estar sangrando. O teste não atrasa a transferência.', 'ufmg_ectopica'),
     criterio('aneurisma_app', 'aneurisma', 'Aorta suspeita com dor (regra do app)', aneurisma,
       'Massa que pulsa, aorta acima de 3 cm, ou 60 anos ou mais com dor no flanco ou nas costas e queda de pressão ou desmaio. É aneurisma até prova em contrário, mesmo que pareça pedra.', 'nice156'),
@@ -587,7 +589,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function flag(id, quando, texto, acao, fonte, duvida) { return { id: id, quando: quando, texto: texto, acao: acao, fonte: fonte, duvida: !!duvida }; }
   var REDFLAGS = [
     flag('rf_perfusao', malPerfundido, 'Dor abdominal com pressão baixa, enchimento lento ou consciência alterada.', 'Dois acessos, volume em etapas e abra o capítulo de hipotensão. Pense em sangue, sepse e cetoacidose.', 'choque_app'),
-    flag('rf_ectopica', ectopica, 'Gravidez possível com sinal de sangramento.', 'Ectópica rota até prova em contrário. Dois acessos e ginecologia agora. O teste não atrasa a saída.', 'ufmg_ectopica'),
+    flag('rf_ectopica', ectopica, 'Gravidez fora do útero ainda possível.', 'Ectópica até o ultrassom mostrar a gestação dentro do útero. Dois acessos e ginecologia agora. Desmaio, sangue ou líquido livre: já pode estar rota.', 'ufmg_ectopica'),
     flag('rf_ectopica_aberta', ectopicaAberta, 'Gravidez ectópica ainda não afastada.', 'Faça o teste. Se positivo, só o ultrassom com gestação dentro do útero libera. Sem anti-inflamatório até lá.', 'ufmg_ectopica', true),
     flag('rf_aneurisma', aneurisma, 'Suspeita de aneurisma de aorta sintomático.', 'Dois acessos, volume só para manter a consciência, vascular e transferência. Não espere tomografia.', 'nice156'),
     flag('rf_aorta_aberta', aortaAberta, '60 anos ou mais com dor no flanco ou nas costas: a aorta ainda não foi vista.', 'Ponha o convexo acima do umbigo antes de chamar de pedra. Sem ultrassom, discuta a imagem com a referência.', 'nice156', true),
@@ -597,7 +599,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_anuria', rimSemSaida, 'Cólica com rim único ou sem urinar.', 'Não há outro rim para compensar. Transferir para desobstruir.', 'eau_lit'),
     flag('rf_gliflozina', function (ctx) { return pedeCetona(ctx) && !hiperglicemia(ctx) && !cetoacidose(ctx) && !op(ctx, 'cetona', 'negativa'); }, 'Usa gliflozina e vomita: cetoacidose não afastada.', 'Pedir cetona, mesmo com glicemia pouco alta. Suspender a gliflozina.', 'sbd_cad', true),
     flag('rf_infarto', infarto, 'ECG com isquemia em dor epigástrica.', 'Conduza como infarto: V3R e V4R, AAS se não houver sangramento nem suspeita de aorta, reperfusão.', 'sbc_dor'),
-    flag('rf_ecg', function (ctx) { return sim(ctx, 'dor_toracica') && !op(ctx, 'ecg_resultado', 'normal') && !infarto(ctx); }, 'Sintoma cardíaco com ECG ainda não lido.', 'ECG agora. Vem antes de antiácido, exame de sangue ou ultrassom.', 'sbc_dor', true),
+    flag('rf_ecg', function (ctx) { return pedeEcg(ctx) && !op(ctx, 'ecg_resultado', 'normal') && !infarto(ctx); }, 'Infarto ainda não afastado: falta ler o ECG.', 'ECG agora. Vem antes de antiácido, exame de sangue ou ultrassom.', 'sbc_dor', true),
     flag('rf_peritonite', peritonio, 'Irritação do peritônio.', 'Jejum, analgesia, antibiótico e cirurgião. Não espere laboratório.', 'msd_perf'),
     flag('rf_isquemia', isquemia, 'Dor muito maior que o exame, em quem tem risco vascular.', 'Suspeita de isquemia do intestino: transferir já para angiotomografia. Barriga mole aqui não acalma.', 'wses_isq'),
     flag('rf_testiculo', testiculo, 'Dor testicular.', 'Torção até prova em contrário. Urologia já; jejum. Ultrassom não atrasa.', 'eau_escroto'),
@@ -842,7 +844,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ectopica: cirurgica('Transferir como emergência para ginecologia com centro cirúrgico.', [].concat(
       passo(1, 'acesso', 'Dois acessos calibrosos, jejum e monitor.', 'Dois acessos calibrosos, jejum', null, 'Jovem sangra muito antes de a pressão cair.', 'ufmg_ectopica'),
       passo(2, 'hcg', 'Beta-hCG, se ainda não foi feito, sem atrasar a saída.', 'Beta-hCG sem atrasar', null, 'Confirma, mas não decide a hora de sair.', 'ufmg_ectopica', function (ctx) { return hcg(ctx) === null; }),
-      transferir(3, 'Ginecologia agora: "possível ectópica, com sinal de sangramento".', 'Ginecologia já; transferir'), dipirona(4)),
+      transferir(3, 'Ginecologia agora: "possível ectópica".', 'Ginecologia já; transferir'), dipirona(4)),
       rever('Hipotensão: capítulo de choque, hemorrágico. Volume em etapas e sangue.', 'A trompa não para de sangrar sozinha.'),
       [evitar('Anti-inflamatório.', 'Atrapalha a plaqueta e não combina com gravidez.', 'bula_cetoprofeno'), evitar('Metotrexato aqui.', 'Contraindicado se há ruptura; a escolha é do ginecologista.', 'ufmg_ectopica')], ['Toda suspeita com sinal de sangramento', 'Teste positivo com útero vazio']),
 
@@ -1015,7 +1017,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (op(ctx, 'ecg_repetido', 'nao_feito') && pedeEcg2(ctx)) { f.push('Repetir o ECG'); }
     if (pedeEcg(ctx) && op(ctx, 'ecg_resultado', 'nao_feito')) { f.push('Resultado do ECG'); }
     if (fertil(ctx) && op(ctx, 'teste_gravidez', 'nao_feito') && hcg(ctx) === null && !semTesteMasBaixoRisco(ctx, id)) { f.push('Resultado do teste de gravidez'); }
-    if (!sim(ctx, 'dor_controlada') && !nao(ctx, 'dor_controlada')) { f.push('dor_controlada'); }
+    if (id !== 'cistite' && !sim(ctx, 'dor_controlada') && !nao(ctx, 'dor_controlada')) { f.push('dor_controlada'); }
     return f;
   }
   // Cortes de vitais: regra do app. FC, FR e PA usam a medida atual, porque a dor as altera; febre e exame usam o pior momento.
@@ -1135,6 +1137,16 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     perguntasMax: 12,
     tempos: [],                          // a pergunta "inicio" faz esse papel
     mapa: MAPA,
+    semHipotese: 'inespecifica',
+    // O que trava a conclusão, na ordem. A tela mostra o botão ali mesmo.
+    antesDeConcluir: function (ctx) {
+      var L = [];
+      if (pedeEcg(ctx) && !op(ctx, 'ecg_resultado', 'normal') && !op(ctx, 'ecg_resultado', 'isquemia')) { L.push('ecg_resultado'); }
+      else if (pedeEcg2(ctx) && !op(ctx, 'ecg_repetido', 'normal') && !op(ctx, 'ecg_repetido', 'isquemia')) { L.push('ecg_repetido'); }
+      if (semTeste(ctx) && baixo(ctx) && !ectopica(ctx)) { L.push('teste_gravidez'); }
+      return L;
+    },
+    comum: true,   // queixa do dia a dia: aparece primeiro na entrada
     hipoteses: HIPOTESES,
     contexto: CONTEXTO,
     perguntas: PERGUNTAS,
