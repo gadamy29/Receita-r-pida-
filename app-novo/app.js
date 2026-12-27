@@ -158,7 +158,7 @@ const ctxEm = m => Object.assign({}, S.ctx, {sv: Object.assign({}, m.sv, {pasHab
 function gravesDe(q, c, fim) {
   const grave = id => lista(q.hipoteses).some(h => h.id === id && h.gravidade === 'grave');
   return lista(q.criterios).filter(x => grave(x.hipotese) && tentar('Critério ' + x.id, () => x.quando(c), false)).map(x => 'h:' + x.hipotese + fim)
-    .concat(lista(q.redflags).filter(x => !x.duvida && tentar('Red flag ' + x.id, () => x.quando(c), false)).map(x => 'f:' + x.id + fim));
+    .concat(lista(q.redflags).filter(x => (!x.duvida || x.guarda) && tentar('Red flag ' + x.id, () => x.quando(c), false)).map(x => 'f:' + x.id + fim));
 }
 /* Vale o capítulo aberto e os outros já abertos neste paciente: mudar a PA aqui não pode apagar em silêncio um alerta de lá. */
 function gravesEm(c) {
@@ -476,6 +476,16 @@ function fonte(f) {
   const um = id => { const x = (S.q.fontes || {})[id]; return x ? x.texto + (x.ano && String(x.texto).indexOf(String(x.ano)) < 0 ? ', ' + x.ano : '') + (/^https?:/.test(x.url || '') ? ' ' + x.url : '') : String(id); };
   const html = t => esc(t).replace(/\(?(https?:\/\/[^\s)|]+)\)?/g, (m, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">abrir</a>`);
   return [].concat.apply([], lista(f).map(x => um(x).split(' | '))).map(t => `<span class="fonte">${html(t)}</span>`).join('');
+}
+/* Lista completa de diagnósticos do capítulo: só consulta, não muda hipótese nem destino. Os que combinam com o caso vêm antes. */
+function htmlOutros() {
+  const seco = c => !c || lista(S.q.outros).length === 0;
+  if (seco(S.ctx)) return '';
+  const grupos = lista(S.q.outros).map(g => ({sistema: g.sistema, itens: lista(g.itens)}));
+  const todos = grupos.reduce((t, g) => t.concat(g.itens.map(i => Object.assign({grupo: g.sistema}, i))), []);
+  const acesos = todos.filter(i => i.quando && tentar('Diagnóstico ' + i.id, () => i.quando(S.ctx), false));
+  const item = i => `<details class="outro" data-d="o-${esc(i.id)}"${S.abertos['o-' + i.id] ? ' open' : ''}><summary>${esc(i.nome)}${i.gravidade === 'grave' ? ' <em>grave</em>' : ''}</summary><div><p><b>Pista:</b> ${esc(i.pista)}</p><p><b>Por quê:</b> ${esc(i.porque)}</p><p><b>Confirma:</b> ${esc(i.confirma)}</p><p><b>Conduta:</b> ${esc(i.conduta)}</p></div></details>`;
+  return `<section class="parte"><h2>Outros diagnósticos possíveis</h2>${acesos.length ? '<p class="nota">Combinam com alguma resposta deste caso:</p>' + acesos.map(item).join('') : '<p class="nota">Nenhum da lista combina com as respostas até aqui.</p>'}${dobra('outros', 'Ver a lista completa (' + todos.length + ')', grupos.map(g => `<h3>${esc(g.sistema)}</h3>${g.itens.filter(i => acesos.every(a => a.id !== i.id)).map(item).join('') || '<p class="nota">Já listados acima.</p>'}`).join(''))}</section>`;
 }
 const dobra = (id, titulo, corpo, cls) => corpo ? `<details class="dobra ${cls || ''}" data-d="${esc(id)}"${S.abertos[id] ? ' open' : ''}><summary>${titulo}</summary><div>${corpo}</div></details>` : '';
 const itens = (xs, f) => lista(xs).length ? `<ul class="lst">${lista(xs).map(x => `<li>${f ? f(x) : esc(typeof x === 'string' ? x : x.texto)}</li>`).join('')}</ul>` : '';
@@ -1228,7 +1238,7 @@ function montarProfessor() {
     <section id="pf-conclusao" class="etapa" data-e="conclusao">
       <div id="cx-topo"></div><div id="cx-fazer"></div><div id="cx-exames"></div>
       ${lista(ex.interpretar).length ? `<details class="dobra" id="s-lab" data-d="labs"${S.abertos.labs ? ' open' : ''}><summary>Digitar resultado de exame</summary><div class="labs">${htmlLabs(ex)}</div></details>` : ''}
-      <div id="cx-destino"></div>
+      <div id="cx-destino"></div><div id="cx-outros"></div>
       <section class="parte" id="cx-docs"><h2>Documentos</h2>
         <div class="campo"><label for="nome">Nome do paciente (sai no papel; não fica gravado)</label><input id="nome" type="text" autocomplete="off" spellcheck="false" maxlength="120"></div>
         <div id="barra">${DOCS.map(d => `<div class="doc" data-t="${d[0]}"><label class="ck"><input type="checkbox" data-imp="${d[0]}" data-f="imp-${d[0]}"><span class="so-leitor">Imprimir ${d[1]}</span></label><button data-a="aba" data-id="${d[0]}" data-f="aba-${d[0]}"><b>${d[1]}</b><span></span><em></em></button></div>`).join('')}</div>
@@ -1385,6 +1395,7 @@ function pintarConclusao() {
   const ped = pedidos(), sim = ped.filter(x => x.prioridade === 'pedir'), tal = ped.filter(x => x.prioridade !== 'pedir' && x.prioridade !== 'nao_pedir');
   const ex = x => `<div class="exm"><label class="ck"><input type="checkbox" data-ped="${esc(x.id)}" data-f="ped-${esc(x.id)}" ${pedido(x) ? 'checked' : ''}><span><b>${esc(x.nome)}</b> ${jaFeito(x.id) ? '<em>já feito</em> ' : ''}${esc(frase1(x.motivo))}</span></label>${dobra('pd-' + x.id, 'Mais sobre este exame', [['Por que', x.motivo], ['Quando', x.quando], ['O que muda', x.muda], ['Se vier normal', x.seNormal], ['Sem esse exame', x.semRecurso]].filter(y => y[1]).map(y => `<p><b>${y[0]}:</b> ${esc(y[1])}</p>`).join('') + (x.fonte ? `<p><b>Fonte:</b> ${fonte(x.fonte)}</p>` : ''))}</div>`;
   $('#cx-exames').innerHTML = `<section class="parte"><h2>Exames a pedir</h2>${sim.length ? sim.map(ex).join('') : `<p>${A.redflags.length || A.grave ? 'Nenhum sugerido até agora. Há sinal de alarme: decida pelo quadro.' : 'Nenhum pelos dados até agora.'}</p>`}${dobra('tal', 'Considerar também (' + tal.length + ')', tal.map(ex).join(''))}${(n => n ? `<button class="bt fantasma cola" data-a="irus2" data-f="irus2">Ultrassom à beira do leito (${n})</button>` : '')(A.exame.filter(x => ehUS(x) && !S.ctx.e[x.id]).length)}</section>`;
+  $('#cx-outros').innerHTML = menor() ? '' : htmlOutros();
   $('#cx-destino').innerHTML = d && !menor() ? `<section class="parte dst ${esc(d.destino)}"><h2>Destino</h2><p class="dst-n">${esc(DESTINO[d.destino] || '')}</p>${d.texto ? `<p>${esc(d.texto)}</p>` : ''}
     ${d.destino !== 'alta' && N.itens.length + N.vitais.length + N.textos.length ? '<button class="bt" data-a="verantes" data-f="verantes">Responder o que falta para decidir</button>' : ''}
     ${d.destino === 'alta' && abertos() ? `<p class="trava"><b>Antes da alta:</b> ${abertos() > 1 ? 'faltam ' + abertos() + ' itens essenciais' : 'falta 1 item essencial'}.</p>` : ''}

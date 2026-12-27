@@ -18,3 +18,20 @@ Valem `CONTRATO.md` (formato), as lições do `CONTRATO-choque.md` e o formato d
 10. Escrita: frase curta, colega para colega, sem alarme. Nada de "ou" em achado do SOAP.
 11. Não abrir fontes demais: diretriz brasileira principal, uma internacional e as bulas necessárias.
 12. Arquivo novo precisa executar: ES5 simples, sem import; conferir vírgulas e parênteses. Tamanho alvo do conteúdo: até 120 KB.
+
+## Lições do capítulo 4
+13. A pergunta que libera um remédio tem de aparecer sempre que o remédio pode aparecer (nada de "falta X" sem lugar para responder). Marcar `sempre: true` nas que não podem ser puladas no grave.
+14. Ordem no grave: primeiro o que libera o tratamento que não espera, depois o resto.
+15. Alergia e contraindicação respondidas na conversa valem igual ao chip, na tela e na receita.
+16. Texto do documento igual à conduta da tela: usar a trava do próprio passo (`liberado(ctx, hip, id)` em `dor-toracica-documentos.js`).
+17. Todo caminho de alta exige vitais medidos (PAS, PAD, FC, FR, SpO2, Tax). Dado ausente nunca vale normal.
+18. Exame pedido tem motivo que combina com a hipótese. Benigno claro não pede bateria de exames.
+19. Doença renal marcada: mostrar o ajuste no lugar da dose, não como nota.
+
+## Lista completa de diagnósticos (pedido do médico em 27/12/2026)
+Cada queixa tem, além das hipóteses que conduzem o raciocínio, a lista de todos os outros diagnósticos possíveis no adulto. Arquivo `conteudo/<id>-diagnosticos.js`:
+`RR.queixas['<id>'].outros = [ { sistema:'Cardiovascular', itens:[ { id, nome, gravidade:'grave'|'moderada'|'leve', pista, porque, confirma, conduta, quando:function (ctx) {...} } ] } ]`
+- `pista`: o que na história ou no exame faz pensar nele. `confirma`: o exame que fecha, dizendo se só existe na referência. `conduta`: o primeiro passo e o destino, sem dose (dose só na hipótese principal, com fonte).
+- `quando(ctx)`: opcional, só com ids que já existem no capítulo; acende a pista quando o caso combina. Dado ausente nunca acende. Nunca lidera nem muda o destino sozinho.
+- Não repetir hipótese que já está no capítulo. Raro entra, sem alarme. Texto curto: no máximo 160 caracteres por campo.
+- Tela: seção fechada "Outros diagnósticos possíveis" na Conclusão; os que acenderam aparecem primeiro.
