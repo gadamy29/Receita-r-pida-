@@ -293,7 +293,7 @@ function avaliar() {
   }, 0);
   const fila = pendP.map((p, i) => ({p: p, i: i, s: separa(p)}))
     .sort((a, b) => (b.p.essencial ? 1 : 0) - (a.p.essencial ? 1 : 0) || (a.p.essencial ? a.i - b.i : b.s - a.s || a.i - b.i)).map(x => x.p);
-  const vistas = pv.map(p => p.id), pesam = grave && !grave.provisorio ? fila.filter(p => p.essencial && mudaConduta(q, p, principal || grave.hipotese, vistas)) : fila;
+  const vistas = pv.map(p => p.id), pesam = grave && !grave.provisorio ? fila.filter(p => p.essencial && (p.sempre || mudaConduta(q, p, principal || grave.hipotese, vistas))) : fila;
   const opcionais = fila.filter(p => pesam.indexOf(p) < 0), faltam = todas.filter(id => !opcionais.some(p => p.id === id));
 
   /* Tudo respondido e nada se destacou: vale a hipótese "sem causa definida" do capítulo. Com sinal de alarme, quem manda é ele. */
@@ -1376,11 +1376,12 @@ function pintarConclusao() {
   /* O alarme único já está na faixa: não repetir. O cartão que trava vem antes de tudo. */
   const naFaixa = !A.grave && A.redflags.length === 1 && A.alarme.length === 1 && (!P || A.aberta), cartao = menor() ? '' : cartaoAntes(N);
   const caixa = rf && !naFaixa ? `<div class="alarme"><h2>Sinais de alarme</h2><ul>${rf}</ul>${abrirFlag(A.alarme, 'al')}</div>` : '';
-  $('#cx-topo').innerHTML = fala('conclusao') + t + (trava ? cartao + caixa : caixa + cartao) + (trava && P && !A.aberta && !menor() ? porques() : '')
+  const urg = !trava && !!A.grave && !!P && !menor();   // grave: o que fazer vem logo depois do nome
+  $('#cx-topo').innerHTML = (urg ? '' : fala('conclusao')) + (urg ? t.replace(porques(), '') + cartao : t + (trava ? cartao + caixa : caixa + cartao)) + (trava && P && !A.aberta && !menor() ? porques() : '')
     + (S.escolha ? '<button class="bt fantasma" data-a="escolha" data-id="" data-f="desescolher">Voltar à sugestão do app</button>' : '')
     + (A.ranking.length && !menor() ? dobra('troca', P ? 'Não concorda? Escolher outra' : 'Já tem uma suspeita? Escolher', troca) : '')
     + (falta.length ? `<section class="parte"><h2>Também falta</h2>${falta.slice(0, 4).join('')}${falta.length > 4 ? dobra('faltou', 'Mais ' + (falta.length - 4), falta.slice(4).join('')) : ''}</section>` : '');
-  $('#cx-fazer').innerHTML = P ? fazerProf(P) : '';
+  $('#cx-fazer').innerHTML = P ? fazerProf(P) + (urg ? `<section class="parte">${porques()}${caixa}</section>` : '') : '';
   const ped = pedidos(), sim = ped.filter(x => x.prioridade === 'pedir'), tal = ped.filter(x => x.prioridade !== 'pedir' && x.prioridade !== 'nao_pedir');
   const ex = x => `<div class="exm"><label class="ck"><input type="checkbox" data-ped="${esc(x.id)}" data-f="ped-${esc(x.id)}" ${pedido(x) ? 'checked' : ''}><span><b>${esc(x.nome)}</b> ${jaFeito(x.id) ? '<em>já feito</em> ' : ''}${esc(frase1(x.motivo))}</span></label>${dobra('pd-' + x.id, 'Mais sobre este exame', [['Por que', x.motivo], ['Quando', x.quando], ['O que muda', x.muda], ['Se vier normal', x.seNormal], ['Sem esse exame', x.semRecurso]].filter(y => y[1]).map(y => `<p><b>${y[0]}:</b> ${esc(y[1])}</p>`).join('') + (x.fonte ? `<p><b>Fonte:</b> ${fonte(x.fonte)}</p>` : ''))}</div>`;
   $('#cx-exames').innerHTML = `<section class="parte"><h2>Exames a pedir</h2>${sim.length ? sim.map(ex).join('') : `<p>${A.redflags.length || A.grave ? 'Nenhum sugerido até agora. Há sinal de alarme: decida pelo quadro.' : 'Nenhum pelos dados até agora.'}</p>`}${dobra('tal', 'Considerar também (' + tal.length + ')', tal.map(ex).join(''))}${(n => n ? `<button class="bt fantasma cola" data-a="irus2" data-f="irus2">Ultrassom à beira do leito (${n})</button>` : '')(A.exame.filter(x => ehUS(x) && !S.ctx.e[x.id]).length)}</section>`;
