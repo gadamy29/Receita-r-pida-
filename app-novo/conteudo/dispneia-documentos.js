@@ -514,7 +514,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     x = arAmbiente(ctx);
     if (x !== null) por('SpO2 em ar ambiente: ' + br(x) + '%');
     else if (pulmao && destino !== 'transferencia') por('SpO2 em ar ambiente: ' + VAZIO + '%', 'Medir sem oxigênio antes da alta');
-    if (grave && (x === null || algumFeito(ctx, ['oxigenio', 'o2_100']))) por('Oxigênio em uso: ' + VAZIO + ' L/min, dispositivo ' + VAZIO, 'Preencher; apagar se está sem oxigênio');
+    if (grave && !(op(ctx, 'spo2_ar') === 'sim' && x !== null && x >= 94) && (x === null || algumFeito(ctx, ['oxigenio', 'o2_100']))) por('Oxigênio em uso: ' + VAZIO + ' L/min, dispositivo ' + VAZIO, 'Preencher; apagar se está sem oxigênio');
     if (fezId(ctx, 'vni')) por('VNI: iniciada nesta unidade; tolerância ' + VAZIO, 'Descrever a tolerância');
     else if (grave && op(ctx, 'vni') === 'nao_tenho') por('VNI: não disponível nesta unidade');
     else if (grave && op(ctx, 'vni') === 'tenho') por('VNI: disponível nesta unidade, sem início registrado');
@@ -583,6 +583,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return naReceita(ctx, hip, 'budform') ? 'Budesonida com formoterol inalatória, conforme receita' : naReceita(ctx, hip, 'beclometasona') ? 'Beclometasona inalatória diária, conforme receita' : 'Corticoide inalatório de controle, nome e dose ' + VAZIO + ', a definir antes da saída';
   }
 
+  // Melhorou e já satura bem sem oxigênio: o plano é observar, não repetir a primeira hora.
+  function melhorou(ctx) { return op(ctx, 'melhorou_tratamento') === 'sim'; }
+  function planoMelhora(ctx, hip) {
+    return ['Melhora após o tratamento; observar o tempo mínimo após a última inalação', 'Salbutamol só se o chiado voltar', corticoide(ctx, hip), 'Reavaliar fala, FR, FC, ausculta e SpO2 em ar ambiente antes de decidir a alta', inalatorio(ctx, hip)];
+  }
   function planoCasa(ctx, hip, u) {
     var alta = u.destino(ctx, hip) === 'alta', transf = u.destino(ctx, hip) === 'transferencia', cuidado = transf ? 'Monitorização e acesso venoso' : '';
     switch (hip) {
@@ -591,6 +596,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           return [naReceita(ctx, hip, 'prednisona') ? 'Prednisona 40 mg por dia até completar 5 dias, conforme receita' : 'Corticoide oral a definir antes da saída', naReceita(ctx, hip, 'salbutamol') ? 'Salbutamol com espaçador por 24 a 48 h, depois só se necessário' : 'Broncodilatador de alívio a definir antes da saída',
             inalatorio(ctx, hip), oselNaReceita(ctx, hip) ? osel(ctx, hip) || 'Oseltamivir por 5 dias, conforme receita' : '', 'Treinar a técnica do espaçador e entregar plano por escrito', 'Consulta em 2 a 7 dias'];
         }
+        if (melhorou(ctx) && !transf) return planoMelhora(ctx, hip);
         return [o2(ctx, hip)].concat(broncos(ctx, hip), [corticoide(ctx, hip), se(ctx, hip, 'magnesio', 'Sulfato de magnésio EV em dose única, com PA vigiada', 'Magnésio já administrado; dose única'), trava(ctx, hip, 'magnesio_falta', 'Magnésio'),
           se(ctx, hip, 'intubar', 'Preparar via aérea avançada', 'Material de via aérea ao lado'), osel(ctx, hip), op(ctx, 'melhorou_tratamento') === 'nao' ? 'Sem melhora: rever pneumotórax, corpo estranho e anafilaxia' : 'Reavaliar fala, FR, FC, SpO2 e ausculta em 1 hora', 'Não sedar', cuidado]);
       case 'dpoc_exacerbada':
@@ -598,6 +604,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
           return [naReceita(ctx, hip, 'prednisona') ? 'Prednisona 40 mg por dia até completar 5 dias, conforme receita' : 'Corticoide oral a definir antes da saída', naReceita(ctx, hip, 'salbutamol') ? 'Salbutamol com espaçador, conforme receita' : 'Broncodilatador de alívio a definir antes da saída',
             liberado(ctx, hip, 'antibiotico_dpoc') ? atbCasa(ctx, hip) : 'Sem antimicrobiano: não há escarro purulento', oselNaReceita(ctx, hip) ? 'Oseltamivir por 5 dias, conforme receita' : '', 'Retomar a medicação inalatória de manutenção', 'Treinar a técnica do espaçador', tem(ctx, 'tabagismo') ? 'Orientar cessação do tabagismo' : '', tem(ctx, 'dpoc') ? '' : 'Espirometria após a recuperação'];
         }
+        if (melhorou(ctx) && !transf) return planoMelhora(ctx, hip).concat(liberado(ctx, hip, 'antibiotico_dpoc') ? ['Antimicrobiano por 5 dias; conferir alergia e função renal'] : []);
         return [o2(ctx, hip)].concat(broncos(ctx, hip), [corticoide(ctx, hip), se(ctx, hip, 'vni', 'Ventilação não invasiva, com reavaliação em 1 hora', 'Manter a ventilação não invasiva e reavaliar em 1 hora'),
           algumFeito(ctx, ['antibiotico_dpoc']) ? 'Antimicrobiano já iniciado; completar 5 dias' : liberado(ctx, hip, 'antibiotico_dpoc') ? 'Antimicrobiano por 5 dias; conferir alergia e função renal' : liberado(ctx, hip, 'sem_antibiotico') ? 'Sem antimicrobiano no momento: não há escarro purulento' : '',
           osel(ctx, hip), op(ctx, 'melhorou_tratamento') === 'nao' ? 'Sem melhora: rever pneumotórax, embolia e insuficiência cardíaca' : 'Reavaliar em 1 hora', 'Sonolência: reduzir o oxigênio para o alvo e ventilar', cuidado]);

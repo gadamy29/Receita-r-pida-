@@ -381,7 +381,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('inchaco_pernas', 'As duas pernas estão inchando?', true, 'Duas pernas é água sobrando: coração, rim ou fígado. Uma perna só é trombose até prova em contrário.',
       ['Sobe insuficiência cardíaca. Aperte a canela no exame.', { ic_descompensada: 2, edema_pulmao: 1 }, 'Refere edema bilateral de membros inferiores.'], ['Certo. No exame, compare as duas panturrilhas.', {}, 'Nega edema bilateral de membros inferiores.'], function (ctx) { return anos(ctx, 45) || gestante(ctx) || algumDe(ctx, ['insuf_cardiaca', 'cardiopatia', 'has', 'diabetes', 'drc', 'dialise', 'puerperio']) || op(ctx, 'inicio', 'semanas'); }),
     pergunta('parou_remedio', 'Parou algum remédio de uso contínuo?', true, 'É a causa mais fácil de corrigir: diurético, anti-hipertensivo ou bombinha que acabou.',
-      ['Achou o gatilho. A alta precisa resolver isso.', { ic_descompensada: 1, edema_pulmao: 1, crise_asma: 1 }, 'Suspensão recente de medicação de uso contínuo.'], ['Procure outro gatilho: sal, infecção, arritmia, isquemia.', {}, 'Mantém uso regular das medicações.'], function (ctx) { return algumDe(ctx, ['insuf_cardiaca', 'cardiopatia', 'has', 'asma', 'dpoc']); }),
+      ['Achou o gatilho. A alta precisa resolver isso.', { ic_descompensada: 1, edema_pulmao: 1, crise_asma: 1 }, 'Suspensão recente de medicação de uso contínuo.'], ['Procure outro gatilho: sal, infecção, arritmia, isquemia.', {}, 'Nega suspensão recente de medicação de uso contínuo.'], function (ctx) { return algumDe(ctx, ['insuf_cardiaca', 'cardiopatia', 'has', 'asma', 'dpoc']); }),
     pergunta('hemoptise', 'Escarrou sangue?', true, 'Pode ser o pulmão que perdeu circulação na embolia, uma pneumonia, tuberculose ou câncer.',
       ['Soma no Wells e tira o PERC de jogo. Raio X e investigação.', { tep: 2, pneumonia: 1, inespecifica: -3, ansiedade: -3 }, 'Refere hemoptise.'], ['Certo.', {}, 'Nega hemoptise.'], function (ctx) { return sim(ctx, 'dor_respirar') || (op(ctx, 'inicio', 'subito') && !broncoConhecido(ctx)) || (sim(ctx, 'tosse_secrecao') && (!broncoConhecido(ctx) || anos(ctx, 40))); }),
     pergunta('sincope', 'Desmaiou ou quase desmaiou?', true, 'O cérebro ficou sem sangue por instantes: embolia grande, arritmia, infarto ou sangramento.',
@@ -445,7 +445,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['nao_tenho', 'Não tenho', 'Então oxigênio, remédio rápido e transferência cedo.', {}, 'Ventilação não invasiva não disponível.']], function (ctx) { return edema(ctx) || (dpoc(ctx) && broncoGrave(ctx)); }),
     // Depois de tratar
     pergunta('melhorou_tratamento', 'Melhorou depois do tratamento aqui?', true, 'A resposta na primeira hora diz mais que a gravidade da chegada.',
-      ['Meça tudo de novo. A alta depende do que ele mantém, não do pico.', {}, 'Melhora da dispneia após tratamento na unidade.'], ['Sem melhora na primeira hora é internação. Reveja também o diagnóstico: pneumotórax, embolia, coração.', { inespecifica: -2 }, 'Sem melhora após tratamento na unidade.'], trata),
+      ['Meça tudo de novo. A alta depende do que ele mantém, não do pico.', {}, 'Melhora da dispneia após tratamento na unidade.'], ['Sem melhora na primeira hora é internação. Reveja também o diagnóstico: pneumotórax, embolia, coração.', { inespecifica: -2 }, 'Sem melhora após tratamento na unidade.'],
+      // Só depois de tratar: algum passo marcado, medida nova ou exame já feito.
+      function (ctx) { return trata(ctx) && ((ctx.feitos || []).length > 0 || (ctx.medidas || []).length > 0 || ((normal(ctx, 'estado_geral') || alterado(ctx, 'estado_geral')) && (normal(ctx, 'ausculta_crepitacao') || alterado(ctx, 'ausculta_crepitacao')))); }),
     pergunta('spo2_ar', 'Mediu a saturação de novo, sem oxigênio?', true, 'Número medido com oxigênio não vale para casa. Tire a máscara e espere alguns minutos.',
       ['Anote o valor novo nos sinais vitais.', {}, 'Saturação reavaliada em ar ambiente.'], ['Meça antes de decidir a alta.', {}, 'Saturação em ar ambiente pendente.'], function (ctx) { return trata(ctx) || pneumonia(ctx); }),
     escolha('tempo_sem', 'Há quanto tempo está bem, sem nova inalação?', true, 'O salbutamol passa em poucas horas. Quem está bem logo depois dele pode fechar de novo no caminho de casa.', [
@@ -520,7 +522,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     manobra('ausculta_cardiaca', 'Cardiovascular', 'Ausculta do coração (alterado = sopro novo, galope ou bulha abafada)', 'Ouça os quatro focos. Sopro que já tinha não conta. Foco aórtico com atenção: estenose muda o remédio.', true, 'Galope é sangue batendo num ventrículo já cheio. Sopro novo é válvula sofrendo.',
       ['Bulhas rítmicas, normofonéticas, sem sopros.', {}], ['Sobe coração. Sopro forte no foco aórtico: não use nitrato até esclarecer.', 'Ausculta cardíaca alterada.', { ic_descompensada: 2, edema_pulmao: 1, inespecifica: -2 }], function (ctx) { return coracaoPossivel(ctx) || sim(ctx, 'dor_toracica') || sim(ctx, 'sincope') || (!gripeClara(ctx) && !broncoConhecido(ctx)); }),
     manobra('edema_mmii', 'Membros', 'Edema nas duas pernas (alterado = afunda ao apertar)', 'Aperte a canela por 5 segundos, dos dois lados. No acamado, aperte o sacro.', true, 'A água sobra e desce. No acamado, ela se junta nas costas.',
-      ['Sem edema de membros inferiores.', { ic_descompensada: -1 }], ['Com jugular cheia, é coração.', 'Edema bilateral de membros inferiores, com cacifo.', { ic_descompensada: 2, edema_pulmao: 1 }], coracaoPossivel),
+      ['Sem edema bilateral com cacifo.', { ic_descompensada: -1 }], ['Com jugular cheia, é coração.', 'Edema bilateral de membros inferiores, com cacifo.', { ic_descompensada: 2, edema_pulmao: 1 }], coracaoPossivel),
     manobra('mmii', 'Membros', 'Panturrilhas (alterado = uma mais inchada e dolorida)', 'Compare as duas, na mesma altura, e aperte o trajeto da veia.', true, 'É de onde sai o coágulo do pulmão.',
       ['Panturrilhas simétricas, sem dor ou empastamento.', { tep: -1 }], ['Vale 3 pontos no Wells.', 'Edema assimétrico e dor em panturrilha.', { tep: 3, inespecifica: -3, ansiedade: -3 }], olharPerna),
     manobra('mucosas_palidas', 'Geral', 'Mucosas (alterado = pálidas)', 'Baixe a pálpebra inferior. Compare com a sua.', true, 'Falta de ar com saturação normal e conjuntiva branca é falta de hemoglobina.',
@@ -646,7 +648,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_anafilaxia', alergico, 'Anafilaxia provável.', 'Adrenalina IM na coxa agora. Abra o capítulo de reação alérgica.', 'wao2020'),
     flag('rf_hipertensivo', hipertensivo, 'Pneumotórax hipertensivo.', 'Agulha calibrosa agora, no 4º ou 5º espaço, linha axilar média, e dreno em seguida. Não espere radiografia.', 'msd_pneu'),
     flag('rf_silencioso', broncoAmeaca, 'Crise com risco de vida: tórax silencioso, sonolência, cianose ou pressão baixa.', 'Salbutamol com ipratrópio sem parar, corticoide, magnésio e preparo para intubar. Compare os dois pulmões: pode ser pneumotórax.', 'msf_asma'),
-    flag('rf_insuf', function (ctx) { return esforcoGrave(ctx) && !bronco(ctx) && !(ansiosoCalmo(ctx) && !ameaca(ctx) && !spo2Grave(ctx) && !acima(ctx, 'fr', 30)); }, 'Insuficiência respiratória.', 'Sentado, monitor, oxigênio no alvo certo e transferência. Trate enquanto pergunta.', 'raciocinio'),
+    flag('rf_insuf', function (ctx) { return esforcoGrave(ctx) && !bronco(ctx) && !(ansiosoCalmo(ctx) && !ameaca(ctx) && !spo2Grave(ctx) && !acima(ctx, 'fr', 30)); }, 'Insuficiência respiratória.', 'Sentado, monitor, oxigênio só se a saturação pedir. Trate enquanto pergunta.', 'raciocinio'),
     flag('rf_sepse', sepse, 'Infecção com má perfusão ou confusão: sepse.', 'Antibiótico na primeira hora e capítulo de hipotensão.', 'hcuftm2026'),
     flag('rf_perfusao', function (ctx) { return malPerfundido(ctx) && !sepse(ctx); }, 'Falta de ar com pressão baixa, enchimento lento ou consciência alterada.', 'Monitor, dois acessos e capítulo de hipotensão. Pense em embolia, coração, pneumotórax e sangramento.', 'choque_app'),
     flag('rf_edema', edema, 'Edema agudo de pulmão.', 'Sentado com as pernas para baixo, pressão positiva se houver, nitrato se a pressão deixar, furosemida e ECG.', 'sbc_ic2018'),
@@ -704,7 +706,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }, 'Relaxa o músculo do brônquio em minutos. Com espaçador, chega ao pulmão tanto quanto a nebulização.', 'msd_asma');
   }
   function ipratropio(ordem, se) {
-    return passo(ordem, 'ipratropio', 'Ipratrópio na mesma nebulização, na primeira hora.', 'Ipratrópio 0,5 mg junto do salbutamol', function (ctx) { return 'Ipratrópio 0,5 mg por nebulização a cada 20 min, 3 vezes, junto do salbutamol. Sem nebulizador: 4 a 8 jatos de 20 mcg a cada 20 min. Conferir o volume pela concentração do frasco.' + ipraCuidado(ctx) + alergia(ctx); },
+    return passo(ordem, 'ipratropio', 'Ipratrópio na mesma nebulização, na primeira hora.', 'Ipratrópio 0,5 mg junto do salbutamol', function (ctx) { return 'Ipratrópio 0,5 mg por nebulização a cada 20 min, 3 vezes, junto do salbutamol. Sem nebulizador: 4 a 8 jatos de 20 mcg a cada 20 min. Frasco de 0,25 mg/mL: 0,5 mg = 2 mL.' + ipraCuidado(ctx) + alergia(ctx); },
       'O nervo vago também aperta o brônquio. O ipratrópio corta esse sinal, e os dois juntos abrem mais.', 'msf_asma', se);
   }
   function podeOral(ctx) { return !op(ctx, 'fala', 'nao_fala') && !consciencia(ctx) && !alterado(ctx, 'torax_silencioso'); }
@@ -1202,7 +1204,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       risco(longo ? !op(ctx, 'tempo_sem', 'mais_4h') : !(op(ctx, 'tempo_sem', 'de_1_a_4h') || op(ctx, 'tempo_sem', 'mais_4h')), longo ? 'Chegou grave ou tem risco maior: observar 4 horas ou mais depois da melhora.' : 'Observar 1 hora ou mais depois da última inalação.');
       if (id === 'dpoc_exacerbada') {
         risco(foiGrave, 'DPOC que chegou com sinal grave: em geral, interna.');
-        risco(tem(ctx, 'oxigenio_casa'), 'Usa oxigênio em casa: pouca reserva.');
+        risco(tem(ctx, 'oxigenio_casa'), 'Usa oxigênio em casa: pouca reserva. O app não libera; a alta é decisão sua.');
         risco(algumDe(ctx, ['insuf_cardiaca', 'imunossupressao']), 'Outra doença que pode descompensar junto.');
       }
     } else if (id === 'pneumonia') {
@@ -1230,7 +1232,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     }
 
     motivos = motivos.concat(barreirasAlta(ctx, id));
-    if (aberto || motivos.length) { return saida('observacao', 'Observar: há um dado que impede a alta agora. Resolver esse ponto e reexaminar.'); }
+    if (aberto || motivos.length) { return saida('observacao', 'Observar: ainda não pode ir por causa disto: ' + (motivos.length ? motivos[0] : 'ponto em aberto, ver abaixo.')); }
     if (faltam.length) { return saida('a_definir', 'A alta depende dos dados que faltam.'); }
     return saida('alta', id === 'crise_asma' ? 'Alta com corticoide inalatório, espaçador treinado e retorno em 2 a 7 dias.' : id === 'dpoc_exacerbada' ? 'Alta com corticoide até o quinto dia, bombinha treinada e retorno em poucos dias.' : id === 'ic_descompensada' ? 'Alta com o gatilho resolvido, remédios de volta e consulta em poucos dias.' : c.destinoTexto);
   }
@@ -1264,6 +1266,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     visao: 'Primeiro veja se ele aguenta: fala, esforço, saturação e consciência. Se não aguenta, trate enquanto pergunta. Depois a ausculta divide o caminho. Chiado: asma, DPOC, ou coração no idoso. Crepitação: água ou infecção. Um lado mudo: ar ou líquido. Pulmão limpo: embolia, infarto, acidose, anemia e, por último, ansiedade. O mais comum vai para casa: crise de asma que respondeu, virose, pneumonia de baixo risco e ansiedade.',
     perguntasMax: 12,
     tempos: [],                          // a pergunta "inicio" faz esse papel
+    refazer: ['fala', 'melhorou_tratamento', 'spo2_ar', 'tempo_sem'],
+    refazerExame: ['musculatura_acessoria', 'cianose', 'ausculta_sibilos', 'ausculta_crepitacao', 'crepitacao_bilateral', 'torax_silencioso', 'sibilo_unilateral'],
     semHipotese: 'inespecifica',
     // O que trava a conclusão, na ordem. No grave que já tem tratamento definido, nada trava.
     antesDeConcluir: function (ctx) {

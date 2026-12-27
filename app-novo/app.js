@@ -179,6 +179,7 @@ const falta1 = (antes, depois) => antes.filter((x, i) => depois.indexOf(x) < 0 &
 const PROVISORIA = 'h:choque_a_esclarecer';
 const perdas = (antes, depois) => falta1(antes, depois).filter(x => !(x === PROVISORIA && depois.some(y => y[0] === 'h' && y.indexOf('@') < 0)));
 const nomeGrave = y => {
+  if (y.slice(0, 2) === 'v:') return 'a medida da chegada (' + y.slice(2) + ')';
   const x = y.slice(2).split('@')[0], q = RR.queixas[y.split('@')[1]] || S.q;
   return (y[0] === 'h' ? 'critério de ' + (lista(q.hipoteses).filter(h => h.id === x)[0] || {nome: x}).nome
     : 'red flag "' + String((lista(q.redflags).filter(f => f.id === x)[0] || {}).texto || x).replace(/[.\s]+$/, '') + '"') + (q === S.q ? '' : ' (em ' + q.nome + ')');
@@ -315,6 +316,8 @@ let A = null;
 /* Se a mudança apagaria algo grave, o estado anterior fica guardado em medidas até o médico dizer que era correção.
    op: ctrl = onde perguntar; tinha = o campo já tinha valor; limpa = vital ou exame refeito abre medida nova;
    livre = ação que já é correção explícita (desfazer, excluir medida, tirar dose). */
+const chegadaAlterada = s => [['SpO2', s.spo2, x => x < 94, '%'], ['FR', s.fr, x => x > 24 || x < 10, ''], ['PAS', s.pas, x => x < 90 || x >= 180, ''], ['FC', s.fc, x => x > 120 || x < 50, ''], ['temperatura', s.tax, x => x >= 38.5 || x < 35, ' °C'], ['Glasgow', s.glasgow, x => x < 15, ''], ['glicemia', s.hgt, x => x >= 250 || x < 70, '']]
+  .filter(x => x[1] !== null && x[1] !== undefined && x[2](x[1])).map(x => x[0] + ' ' + num(x[1]) + x[3]).join(', ');
 function mudar(titulo, texto, fn, desfazer, op) {
   op = op || {};
   let saiu = '';
@@ -323,6 +326,10 @@ function mudar(titulo, texto, fn, desfazer, op) {
     const f0 = foto(), hora = S.ctx.hora, eram = gravesTodos(S.ctx), gR = cp(S.guardaR), gE = cp(S.guardaE), b0 = cp(S.bruto), i0 = cp(S.invalido), med0 = S.ctx.medidas;
     fn(); podar();
     const sumiu = eram.length ? perdas(eram, gravesTodos(S.ctx)) : [];
+    /* Vital trocado em quem chegou alterado, depois de começar a conversa: a medida da chegada não pode sumir em silêncio. */
+    if (!sumiu.length && op.tinha && op.limpa && !S.duvida && String(op.ctrl).slice(0, 2) === 'v:' && Object.keys(f0.r).length) {
+      const al = chegadaAlterada(f0.sv); if (al) sumiu.push('v:' + al);
+    }
     /* Só troca de valor já preenchido vira medida anterior. Completar o que faltava não é piora nem melhora: o alerta sai e a tela diz qual. */
     if (sumiu.length && !op.tinha) saiu = sumiu.map(nomeGrave).join('; ');
     else if (sumiu.length) {
@@ -514,6 +521,8 @@ function novaMedida() {
   c.medidas = c.medidas.concat([m]);
   VITAIS.forEach(v => { if (v[0] === 'pasHabitual') return; c.sv[v[0]] = null; delete S.bruto['v-' + v[0]]; delete S.invalido['v-' + v[0]]; $('#v-' + v[0]).value = ''; });
   REFAZER.concat(REFAZER_SE_ALTERADO.filter(id => c.e[id] === 'alterado')).forEach(id => { delete c.e[id]; delete S.guardaE[id]; });
+  lista(S.q.refazerExame).forEach(id => { delete c.e[id]; delete S.guardaE[id]; });
+  lista(S.q.refazer).forEach(id => { delete c.r[id]; delete S.guardaR[id]; });   // resposta que vale só para aquele momento
   /* O exame feito em outro capítulo também envelheceu: fica guardado na medida. */
   Object.keys(S.guardadas).forEach(k => { const e = S.guardadas[k].e; REFAZER.concat(REFAZER_SE_ALTERADO.filter(id => e[id] === 'alterado')).forEach(id => { delete e[id]; }); });
   c.hora = null;
@@ -1335,11 +1344,13 @@ function textoPasso(x) {
 }
 function pintarFaixaProf() {
   const f = $('#faixa'), g = A.grave, outra = faixaOutra();
-  if (!g && A.alarme.length && (!A.principal || A.aberta)) {   // alarme sem causa: a conduta mínima é a do próprio alarme
-    const r = A.alarme[0], d = destinoDe(null), n = A.alarme.length - 1;
+  const alm = A.alarme.concat(A.redflags.filter(x => x.duvida && x.guarda));
+  if (!g && alm.length) {   // alarme sem critério grave fechado: fica à vista, com os primeiros passos da hipótese mais provável
+    const r = alm[0], d = destinoDe(A.principal && !A.aberta ? A.principal : null), n = alm.length - 1, P = A.principal && !A.aberta ? A.principal : null;
+    const ps = !P || menor() || S.etapa === 'conclusao' ? [] : passosDe((S.q.condutas || {})[P], P, 'p').filter(x => visivel(x.p, 'Passo') && !passoFeito(x, P)).slice(0, 3);
     f.innerHTML = outra + `<div class="fx"><div class="fx-t"><strong>${esc(r.texto)}</strong>${r.agora ? '' : `<span>Presente${esc(quandoFoi(r))}</span>`}</div>
-      <div class="fx-p"><div class="fx-x"><b class="fz">${esc(r.acao)}</b>${d.destino && !menor() ? `<p>Destino: <b>${esc(DESTINO[d.destino])}</b></p>` : ''}${n ? `<p>Mais ${n} ${n > 1 ? 'sinais' : 'sinal'} de alarme na conclusão.</p>` : ''}</div>
-      <div class="fx-b">${abrirFlag(A.alarme, 'fx')}${S.etapa === 'conclusao' ? '' : '<button class="bt fantasma" data-a="etapa" data-id="conclusao" data-f="fxconc">Ver conduta</button>'}</div></div></div>`; return;
+      <div class="fx-p"><div class="fx-x"><b class="fz">${esc(r.acao)}</b>${ps.length ? `<p>Agora: ${ps.map(x => { const k = x.p.doseCurta; return esc(typeof k === 'function' ? tentar('Passo', () => k(S.ctx), x.p.texto) : k || x.p.texto); }).join('; ')}.</p>` : ''}${d.destino && !menor() ? `<p>Destino: <b>${esc(DESTINO[d.destino])}</b></p>` : ''}${n ? `<p>Mais ${n} ${n > 1 ? 'sinais' : 'sinal'} de alarme na conclusão.</p>` : ''}</div>
+      <div class="fx-b">${abrirFlag(alm, 'fx')}${S.etapa === 'conclusao' ? '' : '<button class="bt fantasma" data-a="etapa" data-id="conclusao" data-f="fxconc">Ver conduta</button>'}</div></div></div>`; return;
   }
   if (!g) { f.innerHTML = outra; return; }
   const h = g.hipotese, xs = passosDe((S.q.condutas || {})[h], h, 'p').filter(x => visivel(x.p, 'Passo')), vez = x => Number(S.vistos[h + x.id]) || 0;
@@ -1529,6 +1540,7 @@ const ACOES = {
     if (d.limpa) {   // devolve o que a medida nova tinha esvaziado; o que foi refeito depois vale
       VITAIS.forEach(v => { const k = v[0], id = 'v-' + k; if (k === 'pasHabitual' || d.ctrl === 'v:' + k || S.bruto[id]) return; c.sv[k] = m.sv[k]; S.bruto[id] = d.bruto[id]; $('#' + id).value = d.bruto[id] || ''; });
       const id = d.ctrl.slice(2), refeito = c.e[id];
+      lista(S.q.refazer).forEach(k => { if (!c.r[k] && m.r[k]) c.r[k] = m.r[k]; });
       c.e = Object.assign({}, m.e, c.e); if (d.ctrl[0] === 'e' && !refeito) delete c.e[id];
       c.hora = m.hora; devolverExames(m); conferirPA();
     } else if (!c.medidas.length || c.medidas[c.medidas.length - 1].hora !== m.hora) c.hora = m.hora;

@@ -1137,6 +1137,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     perguntasMax: 12,
     tempos: [],                          // a pergunta "inicio" faz esse papel
     mapa: MAPA,
+    refazer: ['dor_controlada'],
     semHipotese: 'inespecifica',
     // O que trava a conclusão, na ordem. A tela mostra o botão ali mesmo.
     antesDeConcluir: function (ctx) {

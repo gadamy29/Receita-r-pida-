@@ -1120,6 +1120,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     visao: 'Primeiro o ECG, em 10 minutos. Depois o que não espera: infarto, dissecção de aorta, embolia, pneumotórax hipertensivo e rotura do esôfago. Em seguida o que dá tempo de organizar: pericardite, pneumonia e angina estável. O mais comum vai para casa: dor da parede, refluxo, ansiedade, zóster e dor de baixo risco sem causa definida.',
     perguntasMax: 12,
     tempos: [],                          // a pergunta "inicio" faz esse papel
+    refazer: ['dor_agora', 'dor_controlada'],
     semHipotese: 'inespecifica',
     // O que trava a conclusão, na ordem. A tela mostra o botão ali mesmo.
     antesDeConcluir: function (ctx) {

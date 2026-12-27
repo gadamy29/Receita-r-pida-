@@ -61,7 +61,9 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 - Capítulo 1, reação alérgica: rascunho pronto, decisões do médico pendentes em `relatorios/`. Capítulo 2, choque (`choque*.js`): rascunho pronto, feito com diretrizes, sociedades brasileiras e artigos, com decisões pendentes no relatório. Novos capítulos usam o `documentos-motor.js` e as lições do `CONTRATO-choque.md`.
 - Capítulo 3, dor abdominal (`dor-abdominal*.js`): rascunho pronto, decisões pendentes em `relatorios/2026-12-26-dor-abdominal-revisao.md`.
 - Capítulo 4, dor torácica (`dor-toracica*.js`): rascunho pronto, decisões pendentes em `relatorios/2026-12-26-dor-toracica-revisao.md`. Capítulos novos seguem o `app-novo/CONTRATO-capitulos.md`.
-- Em 26/12/2026 o médico autorizou seguir os próximos capítulos sem pedir autorização a cada passo. Ordem: dispneia, cefaleia, febre e dengue, demais queixas. As doses continuam "a conferir" até ele aprovar, e quem publica é ele.
+- Capítulo 5, dispneia (`dispneia*.js`): rascunho pronto, pendências em `relatorios/2026-12-27-dispneia-revisao.md`.
+- Pedido do médico em 27/12/2026: um agente por vez, o próximo só começa quando o anterior termina; e cada queixa traz todos os diagnósticos possíveis (`conteudo/<id>-diagnosticos.js`, formato no `CONTRATO-capitulos.md`).
+- Em 26/12/2026 o médico autorizou seguir os próximos capítulos sem pedir autorização a cada passo. Ordem: cefaleia, febre e dengue, demais queixas. As doses continuam "a conferir" até ele aprovar, e quem publica é ele.
 - Tela padrão: modo professor, uma pergunta por vez em quatro etapas (Paciente, Conversa, Exame, Conclusão). "Ver tudo" abre a visão completa. Regras em `app-novo/CONTRATO-abdominal.md`; o capítulo pode definir `antesDeConcluir`, `semHipotese`, `comum`, e a hipótese pode definir `cabe` e `sexo`.
 - Conteúdo pediátrico espera o material do médico. Não adaptar dose de adulto para criança.
 

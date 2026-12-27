@@ -160,6 +160,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       sv(ctx, 'fc') < 100 && i !== null && i < 40 && nao(ctx, 'dor_toracica') && nao(ctx, 'sincope') && !gestante(ctx) &&
       !vitalEm(ctx, 'hgt', function (g) { return g >= 200; }) && !temUm(ctx, ['diabetes', 'gliflozina', 'drc', 'dialise', 'dpoc', 'asma']);
   }
+  // Infecção com vitais bons: sem ECG, ultrassom ou hemograma de rotina (regra do app). Vale para pneumonia de casa e gripe na gestação.
+  function infeccaoLeve(ctx) {
+    var i = idade(ctx);
+    return infeccao(ctx) && !hipoxia(ctx) && !grave(ctx) && !isquemia(ctx) && !congestao(ctx) && !embolia(ctx) && !anemia(ctx) && i !== null && i < 60 && sv(ctx, 'fr') !== null && sv(ctx, 'fr') < 24 &&
+      !simEm(ctx, ['dor_toracica', 'sincope', 'palpitacao', 'hemoptise']) && !temUm(ctx, ['cardiopatia', 'insuf_cardiaca', 'drc', 'dialise', 'imunossupressao', 'dpoc', 'diabetes']);
+  }
   function simples(ctx) { return asmaLeve(ctx) || viroseLeve(ctx) || ansiedadeClara(ctx); }
 
   // Sexo não informado: usa o trecho comum às duas faixas.
@@ -179,7 +185,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'ecg', nome: 'ECG de 12 derivações', prioridade: 'pedir',
       // Ansiedade clara continua com ECG: é barato e tira arritmia da lista.
-      se: function (ctx) { return !ecgLido(ctx) && !asmaLeve(ctx) && !viroseLeve(ctx); },
+      se: function (ctx) { return !ecgLido(ctx) && !asmaLeve(ctx) && !viroseLeve(ctx) && !infeccaoLeve(ctx); },
       motivo: 'Infarto pode aparecer só como falta de ar, sobretudo em idoso, diabético e mulher. O coração que falha enche o pulmão, e a queixa vira respiratória.',
       muda: 'Supra de ST: caminho da reperfusão. Isquemia sem supra: troponina e transferência. Arritmia rápida: tratar o ritmo. Sobrecarga do ventrículo direito com pulmão limpo: sobe a suspeita de TEP.',
       seNormal: 'Não afasta infarto nem TEP. No TEP o achado mais comum é só taquicardia sinusal, em cerca de 40%.',
@@ -190,7 +196,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'us_pulmao', nome: 'Ultrassom de pulmão: linhas B, derrame e deslizamento', prioridade: 'pedir',
       se: function (ctx) {
-        return !simples(ctx) && !(examinado(ctx, 'us_linhas_b') && examinado(ctx, 'us_derrame') && examinado(ctx, 'us_deslizamento')) &&
+        return !simples(ctx) && !(infeccaoLeve(ctx) && (rxLido(ctx) || normal(ctx, 'ausculta_crepitacao'))) && !(examinado(ctx, 'us_linhas_b') && examinado(ctx, 'us_derrame') && examinado(ctx, 'us_deslizamento')) &&
           (grave(ctx) || hipoxia(ctx) || congestao(ctx) || unilateral(ctx) || embolia(ctx) || infeccao(ctx));
       },
       motivo: 'Separa em minutos o pulmão molhado do pulmão seco. Linha B é o eco da água no tecido: um risco vertical que nasce na pleura, vai até o fundo da tela e anda com a respiração.',
@@ -234,7 +240,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'cetona', nome: 'Cetona no sangue ou, se não houver, na urina', prioridade: 'pedir',
-      se: function (ctx) { return !simples(ctx) && acidose(ctx) && lab(ctx, 'cetona_sangue') === null && (temUm(ctx, ['diabetes', 'gliflozina']) || vitalEm(ctx, 'hgt', function (g) { return g >= 200; })); },
+      se: function (ctx) { return !simples(ctx) && acidose(ctx) && lab(ctx, 'cetona_sangue') === null && !um(r(ctx, 'cetona'), ['positiva', 'negativa']) && (temUm(ctx, ['diabetes', 'gliflozina']) || vitalEm(ctx, 'hgt', function (g) { return g >= 200; })); },
       motivo: 'Glicose alta diz que falta insulina. Cetona diz que o corpo já queima gordura e produz ácido, e é o ácido que acelera a respiração.',
       muda: 'No sangue, 3,0 mmol/L ou mais com acidose: cetoacidose. Hidratar, ver o potássio antes da insulina e procurar o gatilho. Suspender a gliflozina.',
       seNormal: 'Cetona de sangue abaixo de 0,6 torna cetoacidose improvável. Fita de urina negativa não afasta: ela não mede o principal corpo cetônico.',
@@ -247,7 +253,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'rx_torax', nome: 'Radiografia de tórax', prioridade: 'pedir',
       se: function (ctx) {
-        return !simples(ctx) && !rxLido(ctx) && !semRx(ctx) &&
+        return !simples(ctx) && !(infeccaoLeve(ctx) && normal(ctx, 'ausculta_crepitacao')) && !rxLido(ctx) && !semRx(ctx) &&
           (hipoxia(ctx) || grave(ctx) || infeccao(ctx) || unilateral(ctx) || congestao(ctx) || embolia(ctx) || tosseLonga(ctx) || tem(ctx, 'dpoc'));
       },
       motivo: 'Indicada se houver hipoxemia, febre com estertor, ausculta diferente de um lado, suspeita de congestão, tosse longa ou crise que não melhora. Na asma, só para pneumotórax, ar no mediastino ou consolidação.',
@@ -271,7 +277,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // ---------- Sangue ----------
     {
       id: 'hemograma', nome: 'Hemograma com plaquetas', prioridade: 'pedir',
-      se: function (ctx) { return !simples(ctx) && (infeccao(ctx) || anemia(ctx) || embolia(ctx) || hipoxia(ctx) || grave(ctx) || (pulmaoLimpo(ctx) && resposta(ctx, 'inicio', 'semanas'))); },
+      se: function (ctx) { return !simples(ctx) && !infeccaoLeve(ctx) && (infeccao(ctx) || anemia(ctx) || embolia(ctx) || hipoxia(ctx) || grave(ctx) || (pulmaoLimpo(ctx) && resposta(ctx, 'inicio', 'semanas'))); },
       motivo: 'A hemoglobina é o caminhão do oxigênio. Com pouca, falta oxigênio no corpo e o oxímetro continua marcando normal.',
       muda: 'Hemoglobina baixa explica a falta de ar aos esforços: procurar sangramento. Leucócitos altos apoiam infecção bacteriana, sem fechar. Plaqueta baixa: rever antes de anticoagular e pensar em dengue ou sepse.',
       seNormal: 'Leucócito normal não afasta pneumonia, sobretudo no idoso.',
@@ -305,7 +311,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'troponina', nome: 'Troponina', prioridade: 'pedir',
-      se: function (ctx) { return !simples(ctx) && ecgLido(ctx) && !troponinaFeita(ctx) && coracao(ctx); },
+      se: function (ctx) { return !simples(ctx) && ecgLido(ctx) && !troponinaFeita(ctx) && !um(r(ctx, 'troponina'), ['negativa', 'positiva']) && coracao(ctx) && (isquemia(ctx) || idade(ctx) === null || idade(ctx) >= 40 || simEm(ctx, ['dor_toracica', 'sincope']) || tem(ctx, 'cardiopatia')); },
       motivo: 'Só pedir com suspeita de coração: dor, ECG alterado, edema pulmonar sem causa, ou falta de ar com pulmão limpo em idoso, diabético ou renal.',
       muda: 'Acima do percentil 99 e mudando entre as coletas, com quadro compatível: infarto, transferir. Alta e parada: rim ou insuficiência cardíaca crônica. No TEP confirmado, alta indica maior risco.',
       seNormal: 'Uma coleta precoce não afasta infarto. Também não afasta TEP.',
