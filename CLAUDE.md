@@ -52,6 +52,9 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 
 ## Estado atual
 
+- **Direção atual (28/12/2026), aprovada pelo médico: o app é o `app-simples`.** Ele achou o `app-novo` complicado ("está viajando muito") e quer algo direto como o PS Zerado, mas guiado por raciocínio clínico. O `app-novo` fica guardado só como fonte de conteúdo e doses.
+- Regras do `app-simples`: uma pergunta por vez, sim ou não ou poucas opções, com o porquê em uma ou duas frases; no máximo cerca de 8 toques; resultado em uma página (fazer agora, exames, destino, documentos). Um arquivo por queixa, formato no `base.js`. Sem equipe de agentes para cada queixa.
+- Prontas no `app-simples`: cefaleia, dor torácica, dispneia. Faltam: dor abdominal, febre e dengue, diarreia e vômito, choque, reação alérgica. Depois: calculadora de drogas vasoativas, se ele quiser.
 - O app novo está sendo feito do zero, um capítulo por vez, e ainda não está em uso.
 - Ordem: abordagem inicial do paciente grave; depois sinais e sintomas; depois pacientes em observação, documentos e aba de medicamentos.
 - Valores do livro entram como estão, marcados "a conferir". Só perdem a marca depois que o revisor-doses conferir e o médico aprovar.

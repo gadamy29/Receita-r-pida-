@@ -1,0 +1,6 @@
+window.RR={q:{},ordem:[],add(id,d){this.q[id]=d;this.ordem.push(id)},
+/* Marcas que mudam remédio. Condição no fim da linha: 'sd' só com a marca, '!sd' só sem ela. */
+marcas:{sd:'Alergia a dipirona',sa:'Não pode anti-inflamatório',as:'Alergia a AAS',id:'75 anos ou mais',pe:'Alergia grave a penicilina'},
+F:{r:'Raciocínio clínico, sem fonte aberta',enx:'Consenso brasileiro de enxaqueca, 2016',cet:'Bula do cetoprofeno, ano não confirmado'},
+base:{DIP:['Dipirona 1 g EV lenta (no máximo 1 mL por minuto), ou 1 g por boca.','enx','!sd'],PAR:['Alergia a dipirona: paracetamol 750 mg por boca, no máximo 4 g por dia. Fígado doente ou muito álcool: usar menos.','enx','sd'],CET:['Cetoprofeno 100 mg em 100 mL de SF 0,9%, EV em cerca de 20 minutos. Atraso menstrual: teste de gravidez antes.','cet','!sa'],MON:['Monitor, acesso venoso, cabeceira a 30 graus.','r'],HGT:['Glicemia capilar. Abaixo de 70: corrigir e examinar de novo.','r'],
+RX:{dip:['Dipirona 1 g, 12 comprimidos','Tomar 1 comprimido a cada 6 horas, se dor ou febre, por até 3 dias.','!sd'],par:['Paracetamol 750 mg, 12 comprimidos','Tomar 1 comprimido a cada 6 horas, se dor ou febre, por até 3 dias.','sd'],ibu:['Ibuprofeno 600 mg, 9 comprimidos','Tomar 1 comprimido a cada 8 horas, depois de comer, por até 3 dias.','!sa']}}};
