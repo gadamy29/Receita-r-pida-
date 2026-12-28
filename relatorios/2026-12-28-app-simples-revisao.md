@@ -1,0 +1,68 @@
+# Revisão do app-simples, 28/12/2026
+
+Revisão feita pelo próprio Claude, sem outro revisor. Nenhuma dose está aprovada pelo médico. Exemplos com 70 kg.
+
+## Corrigido nesta revisão
+
+- Paralisia de Bell: prednisona passou de 60 mg por 7 dias para 60 mg por 5 dias com redução de 10 mg por dia (NICE; BJORL 2023).
+- Nitroprussiato: começa em 0,25 mcg/kg/min (Einstein); antes a calculadora começava em 0,05.
+- Metoprolol na fibrilação atrial: fonte aberta (Einstein e Curitiba). Divergem no intervalo: 15 ou 5 minutos. Dose e teto iguais.
+- Captopril 25 mg: fonte aberta (Einstein, 25 a 100 mg).
+- Rivaroxabana na trombose: confirmada em bula.
+- Mordida: amoxicilina com clavulanato 500/125 mg de 8/8 h por 3 dias, só na mordida funda (Anvisa). Antes, 875/125 por 5 dias.
+- Raiva: esquema, dose do soro e observação de 10 dias confirmados na nota técnica 8/2022. Incluído aviso de falta de soro.
+- Trauma na cabeça: 65 anos ou mais, sozinho, deixou de indicar tomografia. A idade entra na regra canadense, que pede desmaio, amnésia ou confusão.
+- Volume e indutores calculados pelo peso têm teto de 100 kg.
+- 75 anos ou mais: anti-inflamatório já sai desligado.
+- Linha com dose e sem fonte agora mostra o aviso na tela.
+
+## Decisões do médico
+
+1. Queimadura: a sociedade brasileira parte de 4 mL/kg/%, o ATLS de 2. O app mostra a faixa e manda ajustar pela urina.
+2. Sangramento digestivo: o protocolo de Curitiba cita ácido tranexâmico; o app manda evitar, pelo estudo HALT-IT (não aberto nesta revisão).
+3. Atropina: AHA 1 mg, Curitiba e bula 0,5 mg. O app usa 1 mg.
+4. Noradrenalina: qual diluição a unidade usa.
+
+## Doses sem fonte aberta (37)
+
+- Potássio alto provável (rim parado): gluconato de cálcio 10%, 10 a 20 mL EV (dose a conferir). (PCR > PCR sem ritmo de choque)
+- SF 0,9% ou Ringer 500 mL em 15 a 30 minutos. Ausculte e só repita se melhorou. (Sepse e choque séptico > Sepse provável; Dor abdominal > Isquemia do intestino e outras)
+- Muito sintomático: prednisona 40 mg por boca, uso curto (dose a conferir). (Reação alérgica > Urticária aguda)
+- Dúvida com anafilaxia: faça adrenalina IM 0,5 mg. (Reação alérgica > Angioedema por inibidor da ECA)
+- Tiamina: 100 mg EV ou IM (Hipoglicemia > Hipoglicemia grave; Intoxicação > Intoxicação por álcool)
+- Parou de beber há pouco: diazepam 10 mg por boca ou EV e tiamina 100 mg antes da glicose (dose a conferir). (Convulsão > Convulsão com causa aguda provável)
+- Sulfato de magnésio: 2 g EV (Taquiarritmia > Taquicardia larga e irregular)
+- Manobra vagal: sentado, soprar uma seringa de 10 mL por 15 segundos. Depois deite e levante as pernas por 15 segundos. (Taquiarritmia > Taquicardia supraventricular)
+- AAS: 200 a 300 mg por boca (AVC e fraqueza súbita > AVC fora da janela habitual; AVC e fraqueza súbita > Ataque isquêmico transitório)
+- Ibuprofeno: 600 mg por boca (Dor torácica > Pericardite; Dor torácica > Dor da parede do tórax e outras)
+- Queima, piora deitado ou depois de comer: omeprazol 20 mg em jejum por 4 semanas. (Dor torácica > Dor torácica de baixo risco)
+- PA baixa: SF 0,9% em etapas de 500 mL, com ausculta. (Dispneia > Pneumonia com critério de internação)
+- PA baixa: 250 mL de soro por vez, só para manter acordada. Quem para o sangue é a cirurgia. (Dor abdominal > Gravidez ectópica até prova em contrário)
+- Ringer: 10 mL/kg se desidratado, depois 1,5 mL/kg por hora. Ausculte antes de cada aumento. (Dor abdominal > Pancreatite aguda)
+- Para 70 kg: 700 mL e depois 105 mL/h. (Dor abdominal > Pancreatite aguda)
+- Não para na boca: SF 500 mL em 30 minutos e tentar de novo. (Diarreia e vômito > Gastroenterite com desidratação)
+- Ringer aquecido 250 mL por vez, até 1 L. Alvo: PAS perto de 90, ou 110 se bateu a cabeça. (Politrauma > Choque hemorrágico)
+- Pupila que dilatou ou postura rígida: ventilar um pouco mais rápido por poucos minutos e SF a 3% 250 mL ou manitol 20% 1 g/kg, combinado com o neurocirurgião (dose a conferir). (Trauma na cabeça > Trauma de crânio grave)
+- Lavar com muito SF sob pressão, seringa de 20 mL. É o que mais evita infecção. (Ferida, corte e mordida > Ferida de risco, vacina incompleta; Ferida, corte e mordida > Ferida, com reforço da vacina e outras)
+- Redução: deitado de bruços com peso de 5 kg no punho por 20 minutos, ou rotação externa lenta com o cotovelo colado. (Ombro, braço, punho e mão > Luxação ou fratura do ombro)
+- Suspeita de metástase: dexametasona 10 mg EV, combinada com a referência. (Dor lombar > Síndrome da cauda equina)
+- Ventilador: 6 mL por kg do peso previsto pela altura. Mulher de 1,60 m: cerca de 315 mL. Homem de 1,75 m: cerca de 425 mL. FR 16 a 20, PEEP 5, oxigênio para 92 a 96%. (Intubação > Sequência rápida, paciente estável; Intubação > Intubar um paciente chocado)
+- Cetamina, dose reduzida: 35 mg EV (Intubação > Intubar um paciente chocado)
+- Naloxona: 0,04 a 0,4 mg EV (Intoxicação > Intoxicação por opioide)
+- Carvão ativado: 50 g por boca (Intoxicação > Ingestão de paracetamol; Intoxicação > Intoxicação por tricíclico e outras)
+- Acetilcisteína, 1ª fase: 10500 mg EV (Intoxicação > Ingestão de paracetamol)
+- 2ª e 3ª fases: 3500 e 7000 mg EV (Intoxicação > Ingestão de paracetamol)
+- Tipagem. Soro 250 mL por vez, para PAS perto de 90 a 100. (Sangramento digestivo > Hemorragia por varizes, provável)
+- Tipagem. Ringer 500 mL e reavaliar. (Sangramento digestivo > Hemorragia digestiva alta, provável úlcera; Sangramento digestivo > Hemorragia baixa com repercussão)
+- Ringer lactato: 280 mL por 1% queimado, em 24 horas (Queimadura > Queimadura elétrica)
+- Oximetazolina: 2 a 3 jatos na narina (Ouvido, nariz e seios da face > Epistaxe que não para)
+- Gaze com ácido tranexâmico (1 ampola de 250 mg) por 10 minutos. (Ouvido, nariz e seios da face > Epistaxe que não para)
+- Segue descendo pela garganta: sangramento de trás. Sonda de Foley 12 ou 14 com 7 a 10 mL de água, tracionada, mais tampão anterior. (Ouvido, nariz e seios da face > Epistaxe que não para)
+- Prednisona, se é do nervo: 60 mg por boca (Ouvido, nariz e seios da face > Surdez súbita)
+- Salbutamol: 4 a 10 jatos com espaçador (Comum > Anafilaxia)
+- Aceite pressão mais baixa se ele está acordado: 250 mL de soro por vez. (Comum > Aneurisma de aorta roto)
+- Clindamicina 600 mg EV, se houver: corta a produção de toxina (dose a conferir). (Comum > Infecção necrosante)
+
+## Fontes que não abriram
+
+Einstein intoxicação (lido só por trecho), Sociedade Brasileira de Queimaduras 2026 (só por resumo), tabela da ESC de síncope (lida por adaptação de 2020).
