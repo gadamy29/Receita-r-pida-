@@ -19,7 +19,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {};
   function menos(c, n) { var i = num(parte(c, 'pac').idade); return i !== null && i < n; }
   function mulher(c) { return parte(c, 'pac').sexo === 'F'; }
   function homem(c) { return parte(c, 'pac').sexo === 'M'; }
-  function gestante(c) { return mulher(c) && parte(c, 'pac').gestante === true; }
+  function gestante(c) { return mulher(c) && (parte(c, 'pac').gestante === true || parte(c, 'r').teste_gravidez === 'positivo'); }
   function puerpera(c) { return mulher(c) && (tem(c, 'puerperio') || sim(c, 'parto_6sem')); }
   function longa(c) { return op(c, 'inicio', 'mais_21_dias'); }
   function arrasta(c) { return longa(c) || op(c, 'inicio', 'de_8_a_20_dias'); }

@@ -52,7 +52,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function idoso(ctx) { var i = idade(ctx); return i !== null && i >= 65; }
   function peso(ctx) { var p = num(parte(ctx, 'pac').peso); return p !== null && p > 0 && p <= 300 ? p : null; }
   function homem(ctx) { return parte(ctx, 'pac').sexo === 'M'; }
-  function gestante(ctx) { return parte(ctx, 'pac').gestante === true && !homem(ctx); }
+  function gestante(ctx) { return (parte(ctx, 'pac').gestante === true || parte(ctx, 'r').teste_gravidez === 'positivo') && !homem(ctx); }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
   function puerpera(ctx) { return (tem(ctx, 'puerperio') || op(ctx, 'parto_6sem') === 'sim') && !homem(ctx); }
   function semBeta(ctx) { return op(ctx, 'alergia_betalactamico') === 'sim'; }

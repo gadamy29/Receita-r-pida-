@@ -53,7 +53,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function semLab(ctx, ids) { return ids.some(function (id) { return lab(ctx, id) === null; }); }
   function idade(ctx) { return num(parte(ctx, 'pac').idade); }
   function sexo(ctx) { return parte(ctx, 'pac').sexo || null; }
-  function gestante(ctx) { return parte(ctx, 'pac').gestante === true && sexo(ctx) !== 'M'; }
+  function gestante(ctx) { return (parte(ctx, 'pac').gestante === true || parte(ctx, 'r').teste_gravidez === 'positivo') && sexo(ctx) !== 'M'; }
   function normal(ctx, id) { return parte(ctx, 'e')[id] === 'normal'; }
   function alterado(ctx, id) { return parte(ctx, 'e')[id] === 'alterado'; }
   function feito(ctx, id) { return ((ctx && ctx.feitos) || []).some(function (f) { return !!f && f.id === id; }); }
@@ -169,7 +169,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     },
     {
       id: 'beta_hcg', nome: 'Teste de gravidez (urina ou sangue)', prioridade: 'pedir',
-      se: function (ctx) { return podeGestar(ctx) && (dengue(ctx) || quadroUm(ctx, ['febre_maculosa', 'leptospirose', 'malaria', 'febre_amarela', 'pielonefrite', 'foco_abdominal', 'sepse']) || chama('indicaOseltamivir', ctx)); },
+      se: function (ctx) { return podeGestar(ctx) && ['negativo', 'positivo'].indexOf(parte(ctx, 'r').teste_gravidez) < 0 && (dengue(ctx) || quadroUm(ctx, ['febre_maculosa', 'leptospirose', 'malaria', 'febre_amarela', 'pielonefrite', 'foco_abdominal', 'sepse']) || chama('indicaOseltamivir', ctx)); },
       motivo: motivo([
         ['foco_abdominal', 'Dor na barriga com febre pode ser pelve, e ectópica também entra na lista.'],
         ['febre_maculosa', 'O resultado muda a conversa sobre a doxiciclina, mas não autoriza ficar sem tratar.'],

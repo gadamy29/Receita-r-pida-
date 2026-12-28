@@ -36,7 +36,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function anos(ctx, n) { var i = idade(ctx); return i !== null && i >= n; }
   function homem(ctx) { return parte(ctx, 'pac').sexo === 'M'; }
   function mulher(ctx) { return parte(ctx, 'pac').sexo === 'F'; }
-  function gestante(ctx) { return parte(ctx, 'pac').gestante === true && !homem(ctx); }
+  function gestante(ctx) { return (parte(ctx, 'pac').gestante === true || op(ctx, 'teste_gravidez', 'positivo')) && !homem(ctx); }
+  // Teste de gravidez só quando muda o remédio (ciprofloxacino, doxiciclina, antimalárico).
+  function precisaTesteGravidez(ctx) { return mulher(ctx) && parte(ctx, 'pac').gestante !== true && !tem(ctx, 'puerperio') && anos(ctx, 12) && !anos(ctx, 51) && (rim(ctx) || maculosa(ctx) || lepto(ctx) || malaria(ctx)); }
+  function fez(ctx, ids) { return (ctx.feitos || []).some(function (f) { return ids.indexOf(f.id) >= 0; }); }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
   function puerpera(ctx) { return (tem(ctx, 'puerperio') || sim(ctx, 'parto_6sem')) && !homem(ctx); }
   function peso(ctx) { var p = numero(parte(ctx, 'pac').peso); return p !== null && p > 0 && p <= 300 ? p : null; }
@@ -436,7 +439,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('dor_articular', 'As juntas doem a ponto de travar?', true, 'O corpo dói em todo vírus. Junta que trava e incha é chikungunya, reumatismo ou pus.',
       ['Examine as juntas. É uma só ou várias?', { chikungunya: 3 }, 'Refere artralgia incapacitante.'], ['Chikungunya desce.', { chikungunya: -3 }, 'Nega artralgia incapacitante.'], function (ctx) { return sim(ctx, 'corpo_dolorido') || sim(ctx, 'exantema') || !curta(ctx) || alterado(ctx, 'articulacoes'); }),
     pergunta('uma_junta', 'É uma junta só, quente e inchada?', true, 'Pus dentro da junta destrói a cartilagem em dias. Vírus pega várias.',
-      ['Artrite séptica até puncionar. Transferir.', { chikungunya: -3, sem_foco: -3 }, 'Monoartrite aguda com calor e edema.'], ['A favor de vírus.', { chikungunya: 1 }, 'Acometimento de mais de uma articulação.'], function (ctx) { return sim(ctx, 'dor_articular') || alterado(ctx, 'articulacoes'); }),
+      ['Artrite séptica até puncionar. Transferir.', { chikungunya: -3, sem_foco: -3 }, 'Monoartrite aguda com calor e edema.'], ['A favor de vírus.', { chikungunya: 1 }, 'Sem monoartrite quente e edemaciada.'], function (ctx) { return sim(ctx, 'dor_articular') || alterado(ctx, 'articulacoes'); }),
     // Exposição
     pergunta('enchente_rato', 'Teve contato com enchente, lama, esgoto ou rato em 30 dias?', true, 'A bactéria da urina do rato entra pela pele molhada. Pergunte de limpeza de caixa d\'água, bueiro e horta.',
       ['Leptospirose entra. Aperte a panturrilha e olhe o olho.', { leptospirose: 3 }, 'Contato com água de enchente, lama, esgoto ou roedor nos últimos 30 dias.'], ['Leptospirose desce, não some.', { leptospirose: -2 }, 'Nega contato com enchente, lama, esgoto ou roedor.'],
@@ -478,6 +481,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('antibiotico_recente', 'Tomou antibiótico nos últimos dias?', true, 'Meia dose esconde a meningite e a endocardite. E muda a escolha do próximo.',
       ['O exame engana. Observe mais.', {}, 'Uso recente de antimicrobiano.'], ['Um disfarce a menos.', {}, 'Nega uso recente de antimicrobiano.']),
     // Liberam remédio
+    escolha('teste_gravidez', 'O que deu o teste de gravidez?', true, 'Ciprofloxacino e doxiciclina mudam se ela está grávida.', [
+      ['negativo', 'Negativo', 'Remédio liberado por este lado.', {}, 'Teste de gravidez negativo.'],
+      ['positivo', 'Positivo', 'Muda o antibiótico e o destino. Avise a obstetrícia.', {}, 'Teste de gravidez positivo.'],
+      ['nao_feito', 'Ainda não fiz', 'Peça agora. Na maculosa, não atrase o tratamento por isso.', {}, 'Teste de gravidez pendente.']], precisaTesteGravidez),
     pergunta('alergia_betalactamico', 'Já teve reação grave a penicilina ou cefalosporina?', true, 'Inchaço, falta de ar ou choque depois do antibiótico. Enjoo não conta.',
       ['O esquema muda.', {}, 'Reação grave prévia a betalactâmico.'], ['Penicilinas e ceftriaxona liberadas.', {}, 'Nega reação grave a betalactâmico.'], usaBeta),
     pergunta('alergia_analgesico', 'Tem alergia a dipirona, AAS ou anti-inflamatório?', true, 'Sem essa resposta, o app não libera a dipirona.',
@@ -827,9 +834,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function indicaOseltamivir(ctx) { return srag(ctx) || (gripal(ctx) && riscoGripe(ctx).length > 0); }
   function oseltamivir(ordem) {
     return [
-      passo(ordem, 'oseltamivir', 'Oseltamivir hoje, sem esperar teste.', function (ctx) { return tem(ctx, 'dialise') ? 'Oseltamivir: dose da diálise' : tem(ctx, 'drc') ? 'Oseltamivir: dose pelo clearance' : 'Oseltamivir 75 mg, 12 em 12 h, 5 dias'; }, function (ctx) {
+      passo(ordem, 'oseltamivir', 'Oseltamivir hoje, sem esperar teste.', function (ctx) { return tem(ctx, 'dialise') ? 'Oseltamivir: dose da diálise' : rimDoente(ctx) ? 'Oseltamivir: dose pelo clearance' : 'Oseltamivir 75 mg, 12 em 12 h, 5 dias'; }, function (ctx) {
         if (tem(ctx, 'dialise')) { return 'Hemodiálise: oseltamivir 30 mg depois de cada sessão, por 5 dias. Diálise peritoneal: 30 mg em dose única, após a troca.' + alergia(ctx); }
-        if (tem(ctx, 'drc')) { return 'Doença renal, pelo clearance: acima de 60 mL/min, 75 mg a cada 12 h; de 30 a 60, 30 mg a cada 12 h; de 10 a 30, 30 mg uma vez ao dia. Por 5 dias.' + alergia(ctx); }
+        if (rimDoente(ctx)) { return 'Doença renal, pelo clearance: acima de 60 mL/min, 75 mg a cada 12 h; de 30 a 60, 30 mg a cada 12 h; de 10 a 30, 30 mg uma vez ao dia. Por 5 dias.' + alergia(ctx); }
         return 'Oseltamivir 75 mg por boca a cada 12 h, por 5 dias.' + (anos(ctx, 65) ? ' Conferir a creatinina: com clearance de 60 mL/min ou menos, a dose muda.' : '') + (gestante(ctx) ? ' Pode na gestação.' : '') + alergia(ctx);
       }, 'O vírus se multiplica mais nos primeiros dois dias. Em quem tem risco ou está grave, vale mesmo depois das 48 horas. Teste de covid positivo: rever a indicação.', 'ms_influenza', indicaOseltamivir),
       passo(ordem, 'sem_oseltamivir', 'Sem condição de risco: tratar o sintoma.', 'Sem oseltamivir de rotina', null, 'Em jovem saudável, encurta pouco a doença.', 'ms_influenza', function (ctx) { return gripal(ctx) && !indicaOseltamivir(ctx); })
@@ -998,7 +1005,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
     pneumonia: { destino: 'alta', destinoTexto: 'Casa com antibiótico se CRB-65 baixo e boa saturação. Retorno em 48 a 72 horas (prazo: regra do app).',
       passos: [].concat(
-        passo(1, 'amoxiclav', 'Antibiótico por boca: amoxicilina com clavulanato.', 'Amoxicilina-clavulanato 875/125 mg', function (ctx) { return tem(ctx, 'drc') || tem(ctx, 'dialise') ? 'Doença renal: calcular o clearance antes. Dose ajustada não confirmada.' : 'Amoxicilina com clavulanato 875/125 mg por boca a cada 8 h, por 5 dias (dose da SBPT 2018; a bula costuma trazer 12 em 12 h: conferir). Jovem sem doença: o guia da Anvisa aceita amoxicilina 500 mg a cada 8 h, por 5 a 7 dias.' + perguntaBeta(ctx) + alergia(ctx); }, 'Cobre o pneumococo, o mais comum e o mais perigoso.', 'sbpt2018', function (ctx) { return !semBeta(ctx) && pneumoniaCasa(ctx); }),
+        passo(1, 'amoxiclav', 'Antibiótico por boca: amoxicilina com clavulanato.', 'Amoxicilina-clavulanato 875/125 mg', function (ctx) { return rimDoente(ctx) ? 'Doença renal: calcular o clearance antes. Dose ajustada não confirmada.' : 'Amoxicilina com clavulanato 875/125 mg por boca a cada 8 h, por 5 dias (dose da SBPT 2018; a bula costuma trazer 12 em 12 h: conferir). Jovem sem doença: o guia da Anvisa aceita amoxicilina 500 mg a cada 8 h, por 5 a 7 dias.' + perguntaBeta(ctx) + alergia(ctx); }, 'Cobre o pneumococo, o mais comum e o mais perigoso.', 'sbpt2018', function (ctx) { return !semBeta(ctx) && pneumoniaCasa(ctx); }),
         passo(1, 'azitromicina', 'Alergia grave à penicilina: azitromicina.', 'Azitromicina 500 mg por boca', 'Azitromicina 500 mg por boca, 1 vez ao dia, por 5 dias. QT longo: não usar sem ver o ECG. Falha mais contra o pneumococo: retorno em 48 horas.', 'É a saída quando a penicilina não pode.', 'sbpt2018', function (ctx) { return semBeta(ctx) && pneumoniaCasa(ctx); }),
         ceftriaxonaUma(1, 'internar_atb', 'Vai para o hospital: primeira dose na veia antes de sair.', 'Ceftriaxona 1 g EV, a cada 12 h, mais azitromicina 500 mg por boca, 1 vez ao dia (QT longo: não usar).', 'Quem demora a receber antibiótico piora no caminho.', 'sbpt2018', pneumoniaInterna),
         passo(1, 'vitais_pneumonia', 'Faltam vitais: eles decidem entre comprimido e veia.', 'Medir PA, FR e saturação', null, 'Sem FR e saturação não há como dizer que é leve.', 'sbpt2018', function (ctx) { return !pneumoniaInterna(ctx) && !pneumoniaCasa(ctx); }),
@@ -1084,8 +1091,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
 
   // Alerta e raciocínio não são ação: sem botão "Feito".
   var SEM_ACAO = ['rever', 'analgesico_falta', 'corticoide_sepse', 'doxi_gestante', 'sem_oseltamivir', 'sem_antibiotico', 'meropenem', 'alergia_pele', 'antitrombotico_dengue'];
+  // Etapas de soro que a tela soma a cada "Feito".
+  function menor(a, b) { return function (ctx) { return algumDe(ctx, ['cardiopatia', 'drc', 'dialise']) ? b : a; }; }
+  function porPeso(k) { return function (ctx) { var p = peso(ctx); return tem(ctx, 'cardiopatia') || p === null ? null : coracaoRim(ctx) ? 250 : Math.round(p * k); }; }
+  var ML = { volume: menor(500, 250), volume_lepto: menor(500, 250), soro_vomito: menor(500, 250), pouco_soro: menor(250, 250), dengue_d: porPeso(20), dengue_c: porPeso(10) };
   Object.keys(CONDUTAS).forEach(function (h) {
     var c = CONDUTAS[h];
+    c.passos.concat(c.seNaoResponder).forEach(function (p) { if (Object.prototype.hasOwnProperty.call(ML, p.id)) { p.volume = true; p.mlDose = ML[p.id]; } });
     c.passos.concat(c.seNaoResponder).forEach(function (p) { if (SEM_ACAO.indexOf(p.id) >= 0) { p.acao = false; } });
     // Alta explicada só para quem pode ir; transferência só para quem precisa.
     if (c.destino !== 'transferencia') { c.passos.forEach(function (p) { if (p.id === 'casa' && !p.se) { p.se = function (ctx) { return calcularDestino(ctx, h).destino !== 'transferencia'; }; } }); }
@@ -1156,6 +1168,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function nomePergunta(id) { var p = PERGUNTAS.filter(function (x) { return x.id === id; })[0]; return p ? p.texto : id; }
   function faltaParaAlta(ctx, id) {
     var f = [];
+    if (op(ctx, 'teste_gravidez', 'nao_feito') && precisaTesteGravidez(ctx)) { f.push('Teste de gravidez'); }
+    if (id === 'pielonefrite' && !semBeta(ctx) && !fez(ctx, ['ceftriaxona_uma'])) { f.push('Primeira dose da ceftriaxona'); }
+    if (id === 'febre_maculosa' && !gestante(ctx) && !fez(ctx, ['doxiciclina'])) { f.push('Primeira dose da doxiciclina'); }
     if (idade(ctx) === null) { f.push('Idade'); }
     if (!homem(ctx) && !mulher(ctx)) { f.push('Sexo'); }
     ['pas', 'pad', 'fc', 'fr', 'spo2', 'tax'].forEach(function (k) { if (sv(ctx, k) === null) { f.push(k); } });
