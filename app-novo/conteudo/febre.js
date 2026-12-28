@@ -432,9 +432,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('exantema', 'Apareceram manchas pelo corpo?', true, 'Muda a lista: dengue, chikungunya, maculosa, sarampo, sífilis e remédio. Veja se somem ao apertar.',
       ['Olhe palma, planta e punho.', { dengue: 2, chikungunya: 1, febre_maculosa: 1 }, 'Refere exantema.'], ['Não afasta: na maculosa, a mancha demora.', {}, 'Nega exantema.']),
     pergunta('dor_articular', 'As juntas doem a ponto de travar?', true, 'O corpo dói em todo vírus. Junta que trava e incha é chikungunya, reumatismo ou pus.',
-      ['Examine as juntas. É uma só ou várias?', { chikungunya: 3 }, 'Refere artralgia incapacitante.'], ['Chikungunya desce.', { chikungunya: -3 }, 'Nega artralgia incapacitante.'], function (ctx) { return sim(ctx, 'corpo_dolorido') || sim(ctx, 'exantema') || !curta(ctx); }),
+      ['Examine as juntas. É uma só ou várias?', { chikungunya: 3 }, 'Refere artralgia incapacitante.'], ['Chikungunya desce.', { chikungunya: -3 }, 'Nega artralgia incapacitante.'], function (ctx) { return sim(ctx, 'corpo_dolorido') || sim(ctx, 'exantema') || !curta(ctx) || alterado(ctx, 'articulacoes'); }),
     pergunta('uma_junta', 'É uma junta só, quente e inchada?', true, 'Pus dentro da junta destrói a cartilagem em dias. Vírus pega várias.',
-      ['Artrite séptica até puncionar. Transferir.', { chikungunya: -3, sem_foco: -3 }, 'Monoartrite aguda com calor e edema.'], ['A favor de vírus.', { chikungunya: 1 }, 'Acometimento de mais de uma articulação.'], function (ctx) { return sim(ctx, 'dor_articular'); }),
+      ['Artrite séptica até puncionar. Transferir.', { chikungunya: -3, sem_foco: -3 }, 'Monoartrite aguda com calor e edema.'], ['A favor de vírus.', { chikungunya: 1 }, 'Acometimento de mais de uma articulação.'], function (ctx) { return sim(ctx, 'dor_articular') || alterado(ctx, 'articulacoes'); }),
     // Exposição
     pergunta('enchente_rato', 'Teve contato com enchente, lama, esgoto ou rato em 30 dias?', true, 'A bactéria da urina do rato entra pela pele molhada. Pergunte de limpeza de caixa d\'água, bueiro e horta.',
       ['Leptospirose entra. Aperte a panturrilha e olhe o olho.', { leptospirose: 3 }, 'Contato com água de enchente, lama, esgoto ou roedor nos últimos 30 dias.'], ['Leptospirose desce, não some.', { leptospirose: -2 }, 'Nega contato com enchente, lama, esgoto ou roedor.'],
@@ -840,7 +840,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       observacao: observar('Até a transferência, com monitor.', 'O quadro muda em horas.', 'raciocinio'), transferirSe: transfere };
   }
   var SEM_AINE = evitar('Anti-inflamatório e AAS para a febre.', 'Dengue ainda não está afastada: a plaqueta pode cair, e o rim já recebe menos sangue.', 'ms_dengue');
+  // Cateter ou junta com febre: tem foco, mesmo sem hipótese própria. O antibiótico entra e o "sem antibiótico" sai.
+  function comFoco(ctx) { return cateterFebre(ctx) || artriteSeptica(ctx); }
+  function semFocoMesmo(ctx) { return !comFoco(ctx); }
+  function focoFechado(L) { return L.map(function (p) { var antes = p.se; p.se = function (ctx) { return comFoco(ctx) && (!antes || antes(ctx)); }; return p; }); }
   var SEM_ATB = evitar('Antibiótico para garantir.', 'Não encurta vírus, esconde meningite e apaga a hemocultura da endocardite.', 'raciocinio');
+  SEM_ATB.se = semFocoMesmo;
   var VOLTAR = 'Voltar já se: sonolência ou confusão, falta de ar, mancha roxa, dor forte na barriga, vômito que não para, sangramento, tontura ao levantar ou urina muito pouca.';
 
   var CONDUTAS = {
@@ -1056,8 +1061,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       [evitar('Julgar ou perguntar do aborto na frente dos outros.', 'O medo atrasa a história, e o atraso mata.', 'raciocinio')], ['Toda suspeita']),
 
     sem_foco: { destino: 'alta', destinoTexto: 'Casa, sem antibiótico, com retorno marcado em 24 a 48 horas (prazo: regra do app).',
-      passos: [].concat(antitermico(1), passo(1, 'liquido', 'Líquido em goles e repouso.', 'Líquido e repouso', null, 'Mantém o volume enquanto a causa aparece.', 'raciocinio'),
-        passo(2, 'sem_antibiotico', 'Sem antibiótico para garantir.', 'Sem antibiótico', 'Se o NEWS2 é baixo e o exame é normal, a hora a mais não custa. Se piora, a hemocultura estará limpa.', 'Tratar o que não se sabe esconde o que se procura.', 'raciocinio'),
+      passos: [].concat(focoFechado([monitor(1), hemocultura(1), antibioticoSepse(1), transferir(4, 'Dizer qual é o foco, a hora do antibiótico e se houve punção ou hemocultura antes.')]), antitermico(1),
+        passo(1, 'puncao_junta', 'Junta: puncionar antes do antibiótico, se ele está estável.', 'Puncionar a junta antes', 'Se não há quem puncione, não segure o antibiótico por horas: combine com a ortopedia.', 'O líquido diz se é pus, cristal ou sangue.', 'raciocinio', artriteSeptica), passo(1, 'liquido', 'Líquido em goles e repouso.', 'Líquido e repouso', null, 'Mantém o volume enquanto a causa aparece.', 'raciocinio'),
+        passo(2, 'sem_antibiotico', 'Sem antibiótico para garantir.', 'Sem antibiótico', 'Se o NEWS2 é baixo e o exame é normal, a hora a mais não custa. Se piora, a hemocultura estará limpa.', 'Tratar o que não se sabe esconde o que se procura.', 'raciocinio', semFocoMesmo),
         passo(2, 'exames_dia3', 'Febre de 3 dias ou mais: hemograma e urina.', 'Hemograma e urina', 'Prazo: regra do app.', 'São baratos e acham dengue, leucemia e infecção urinária.', 'raciocinio', function (ctx) { return respondida(ctx, 'inicio') && !op(ctx, 'inicio', 'ate_2_dias'); }),
         passo(2, 'investigar', 'Febre longa: investigação com data.', 'Investigação com data', 'Hemograma, VHS, PCR, creatinina, TGO, urina, HIV, sífilis, hepatites, três hemoculturas, radiografia de tórax e escarro se tosse. Reveja os remédios em uso. Internar se perde peso, está abatido ou tem defesa baixa.', 'Aos 21 dias, as causas são tuberculose, endocardite, HIV, linfoma, reumatismo e remédio.', 'raciocinio', function (ctx) { return respondida(ctx, 'inicio') && !curta(ctx); }),
         passo(3, 'explicar', 'Dizer: "não achei a causa hoje, e por isso quero ver você de novo".', 'Explicar a dúvida', null, 'Ele volta se souber que isso faz parte do plano.', 'raciocinio'),

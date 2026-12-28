@@ -883,7 +883,7 @@ function conduta(P) {
 function extrasConduta(P, quais) {
   const c = (S.q.condutas || {})[P] || {}, o = c.observacao;
   const f = {
-    evi: () => dobra('evi' + P, 'Evitar', itens(lista(c.evitar).filter(x => !menor() || !TEM_DOSE.test(x.texto + ' ' + x.porque)), x => typeof x === 'string' ? esc(x) : `<b>${esc(x.texto)}</b> ${esc(x.porque)}`), 'forte'),
+    evi: () => dobra('evi' + P, 'Evitar', itens(lista(c.evitar).filter(x => typeof x === 'string' || visivel(x, 'Evitar')).filter(x => !menor() || !TEM_DOSE.test(x.texto + ' ' + x.porque)), x => typeof x === 'string' ? esc(x) : `<b>${esc(x.texto)}</b> ${esc(x.porque)}`), 'forte'),
     obs: () => o && !menor() ? dobra('obs' + P, 'Tempo de observação', `<p><b>${esc(typeof o.tempo === 'function' ? tentar('Tempo de observação', () => o.tempo(S.ctx), 'não calculado') : o.tempo)}</b></p><p>${esc(o.porque)}</p><p><b>Fonte:</b> ${fonte(o.fonte)}</p>`, 'forte') : '',
     cal: () => menor() ? '' : dobra('cal' + P, 'Critérios de alta', itens(c.criteriosAlta), 'forte'),
     tra: () => dobra('tra' + P, 'Transferir se', itens(c.transferirSe), 'forte')
