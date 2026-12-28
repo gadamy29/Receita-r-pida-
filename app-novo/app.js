@@ -741,7 +741,7 @@ function pedidos() {
   return lista((RR.exames[S.q.id] || {}).pedir).filter(x => visivel(x, 'Exame')).map(x => typeof x.motivo === 'function' ? Object.assign({}, x, {motivo: tentar('Exame ' + x.id, () => x.motivo(S.ctx), '')}) : x);
 }
 /* Exame que a conversa já respondeu não vem marcado. "Ainda não fiz" não conta como feito. */
-const tem2 = (id, vs) => vs.indexOf(S.ctx.r[id]) >= 0, ECG_LIDO = ['normal', 'isquemia'];
+const tem2 = (id, vs) => vs.indexOf(S.ctx.r[id]) >= 0, ECG_LIDO = ['normal', 'isquemia', 'outro'];
 function jaFeito(id) {
   if (/^beta_?hcg|^hcg|teste_gravidez/.test(id)) return tem2('teste_gravidez', ['negativo', 'positivo']);
   if (/^ecg/.test(id)) return tem2('ecg_resultado', ECG_LIDO) && (tem2('ecg_repetido', ECG_LIDO) || !lista(S.q.perguntas).some(p => p.id === 'ecg_repetido' && visivel(p, 'Pergunta')));
