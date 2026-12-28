@@ -51,3 +51,13 @@ Cada queixa tem, além das hipóteses que conduzem o raciocínio, a lista de tod
 - O texto do paciente muda junto com a receita (com e sem antibiótico).
 - O SOAP só nega o que foi perguntado.
 - Saturação e glicemia baixas já vêm do `comum.js`.
+
+## Lições da febre
+- Hipótese grave que pode ir para casa com tratamento feito: `destino` devolve `casa: true`.
+- A primeira dose na unidade entra em `faltaParaAlta`. Ao procurar em `feitos`, aceitar o id com o prefixo `dado_`.
+- Um foco ou uma tosse não pode desligar a dengue, a leptospirose ou a maculosa.
+- Alergia grave precisa de alternativa escrita, não só "combinar com a referência".
+- Pergunta que separa sepse de dengue leva `sempre: true`.
+- O que o exame físico já mostra não é perguntado de novo no roteiro longo.
+- Passo de soro leva `volume: true` e `mlDose`.
+- O papel do paciente não pode levar a parar remédio de uso contínuo.
