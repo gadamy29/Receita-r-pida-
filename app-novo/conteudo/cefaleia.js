@@ -97,7 +97,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Sem alarme, mas precisa de hemograma antes de ir.
   function dengueB(ctx) {
     return dengue(ctx) && !dengueAlarme(ctx).length && (alterado(ctx, 'prova_laco') || alterado(ctx, 'petequias') || gestante(ctx) || anos(ctx, 65) ||
-      algumDe(ctx, ['has', 'diabetes', 'drc', 'asma', 'cardiopatia', 'ulcera_previa', 'imunossupressao', 'hiv']));
+      algumDe(ctx, ['has', 'diabetes', 'drc', 'asma', 'cardiopatia', 'ulcera_previa', 'imunossupressao', 'hiv', 'cancer_ativo', 'corticoide_cronico']));
   }
   function hemogramaVisto(ctx) { return lab(ctx, 'plaquetas') !== null && lab(ctx, 'hematocrito') !== null; }
 
@@ -396,7 +396,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       }),
     // Respostas que liberam ou trocam remédio no grave
     pergunta('alergia_betalactamico', 'Já teve reação grave a penicilina ou cefalosporina?', true, 'Inchaço, falta de ar ou choque depois do antibiótico. Mancha leve ou enjoo não contam.',
-      ['Sem ceftriaxona. Troca por outro esquema.', {}, 'Reação grave prévia a betalactâmico.'], ['Ceftriaxona liberada.', {}, 'Nega reação grave a betalactâmico.'], meningite, false),
+      ['Sem ceftriaxona. Troca por outro esquema.', {}, 'Reação grave prévia a betalactâmico.'], ['Ceftriaxona liberada.', {}, 'Nega reação grave a betalactâmico.'], function (ctx) { return meningite(ctx) || sinusiteBact(ctx); }, false),
     escolha('puncao', 'Você consegue fazer punção lombar aí?', true, 'O líquido mostra a bactéria ou o sangue. Mas o antibiótico vem antes, e nunca espera por ela.', [
       ['tenho', 'Consigo', 'Só sem déficit, sem sinal de pressão alta no crânio, sem convulsão e sem anticoagulante. Antibiótico antes, se demorar.', {}, 'Punção lombar disponível na unidade.'],
       ['nao_tenho', 'Não consigo', 'Trate e transfira. Ela será feita lá.', {}, 'Punção lombar não disponível na unidade.']], function (ctx) { return meningite(ctx) && !sim(ctx, 'convulsao') && !deficit(ctx) && !tem(ctx, 'anticoagulante'); }, false),
@@ -494,6 +494,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['feita_normal', 'Feita, normal', 'Libera este ponto.', {}, 'Imagem de crânio realizada, sem alterações.'],
       ['marcada', 'Tem data marcada', 'Anote a data no papel.', {}, 'Imagem de crânio agendada com a referência.'],
       ['nao', 'Ainda não', 'Fale com a referência antes da alta.', {}, 'Imagem de crânio ainda não combinada.']], function (ctx) { return pedeImagem(ctx) || (salvas(ctx) && !habitual(ctx)); }, false),
+    pergunta('triptano_nao_pode', 'Usa IMAO, ou tem doença grave do fígado, má circulação nas pernas ou enxaqueca que paralisa?', true, 'Qualquer um deles veta o triptano: ele aperta artéria e se acumula.',
+      ['Sem triptano.', {}, 'Contraindicação a triptano referida.'], ['Uma trava a menos.', {}, 'Nega IMAO, hepatopatia grave, doença arterial periférica e enxaqueca hemiplégica.'], function (ctx) { return salvas(ctx) || (enxaqueca(ctx) && nao(ctx, 'dor_controlada')); }, false),
     pergunta('ergot_triptano_24h', 'Tomou triptano ou ergotamina em 24 horas?', true, 'Sumatriptana, naratriptana ou remédio com ergotamina. Os dois apertam a artéria, e juntos podem fechá-la.',
       ['Sem triptano agora.', {}, 'Uso de triptano ou ergotamina nas últimas 24 horas.'], ['Uma barreira a menos.', {}, 'Nega uso de triptano ou ergotamina nas últimas 24 horas.'], function (ctx) { return salvas(ctx) || (enxaqueca(ctx) && nao(ctx, 'dor_controlada')); }, false),
     pergunta('dor_controlada', 'A dor melhorou com o remédio daqui?', true, 'Melhorar libera a alta de quem não tem bandeira. Não afasta hemorragia: essa dor também cede.',
@@ -756,10 +758,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (puerpera(ctx)) { L.push('pós-parto'); }
     if (salvas(ctx) && !habitual(ctx)) { L.push('primeira crise: imagem antes'); }
     if (pedeImagem(ctx)) { L.push('imagem ainda não feita'); }
+    if (sim(ctx, 'triptano_nao_pode')) { L.push('IMAO, doença grave do fígado, da circulação ou enxaqueca com fraqueza'); }
     return L;
   }
   function faltaTriptano(ctx) {
     var L = [];
+    if (!respondida(ctx, 'triptano_nao_pode')) { L.push('IMAO, fígado, circulação das pernas e enxaqueca com fraqueza'); }
     if (!respondida(ctx, 'ergot_triptano_24h')) { L.push('triptano ou ergotamina em 24 horas'); }
     if (sv(ctx, 'pas') === null || sv(ctx, 'pad') === null) { L.push('medir a pressão'); }
     return L;
@@ -768,7 +772,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     function vale(ctx) { return salvas(ctx) || (enxaqueca(ctx) && nao(ctx, 'dor_controlada')); }
     return [
       passo(ordem, 'sumatriptana', 'Sumatriptana, se houver.', function (ctx) { return salvas(ctx) || vomita(ctx) ? 'Sumatriptana 6 mg SC' : 'Sumatriptana 50 mg por boca ou 6 mg SC'; }, function (ctx) {
-        return (salvas(ctx) ? 'Sumatriptana 6 mg SC. O comprimido demora mais que a crise.' : 'Sumatriptana 6 mg SC, ou 50 mg por boca se não vomita. Pode repetir após 2 horas. Máximo por boca: 200 mg por dia.') + (algumDe(ctx, ['has', 'tabagismo', 'diabetes']) ? ' Tem risco de doença coronária: pergunte de dor no peito ao esforço antes.' : '') + alergia(ctx);
+        return (salvas(ctx) ? 'Sumatriptana 6 mg SC. O comprimido demora mais que a crise.' : 'Sumatriptana 6 mg SC, ou 50 mg por boca se não vomita. Repetir só se a dor voltar, após 2 horas. Máximo por dia: 200 mg por boca, ou 2 injeções (12 mg).') + (algumDe(ctx, ['has', 'tabagismo', 'diabetes']) ? ' Tem risco de doença coronária: pergunte de dor no peito ao esforço antes.' : '') + alergia(ctx);
       }, 'Fecha o vaso dilatado da meninge e cala o trigêmeo. Fecha também a coronária: por isso as travas.', 'consenso_enx', function (ctx) { return vale(ctx) && !impedeTriptano(ctx).length && !faltaTriptano(ctx).length; }),
       passo(ordem, 'triptano_falta', 'Triptano: ver o que falta ou impede.', function (ctx) { return impedeTriptano(ctx).length ? 'Sem triptano neste caso' : 'Antes do triptano: ver o que falta'; }, function (ctx) {
         var a = impedeTriptano(ctx), b = faltaTriptano(ctx);
@@ -783,13 +787,16 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return [
       passo(ordem, 'dexametasona', 'Dexametasona junto ou logo antes do antibiótico.', 'Dexametasona 10 mg EV', function (ctx) { return 'Dexametasona 10 mg EV agora; depois a cada 6 h, por 2 a 4 dias, decidido no hospital. Se não tiver em mãos, não segure o antibiótico.' + alergia(ctx); },
         'O antibiótico rompe a bactéria e os pedaços inflamam ainda mais a meninge. O corticoide segura essa onda e protege a audição.', 'einstein_mening', meningite),
-      passo(ordem, 'ceftriaxona', 'Ceftriaxona agora. Hemocultura antes, só se não atrasar.', 'Ceftriaxona 2 g EV', function (ctx) {
+      passo(ordem, 'ceftriaxona', 'Ceftriaxona agora. Hemocultura antes, só se não atrasar.', function (ctx) { return respondida(ctx, 'alergia_betalactamico') ? 'Ceftriaxona 2 g EV' : 'Alergia grave? Se não, ceftriaxona 2 g EV'; }, function (ctx) {
         return 'Ceftriaxona 2 g EV, em pelo menos 30 min; repetir a cada 12 h. Nunca na mesma linha com Ringer ou cálcio.' + (respondida(ctx, 'alergia_betalactamico') ? '' : ' Pergunte por reação grave a penicilina ou cefalosporina.') + ' Vancomicina junto: conforme o protocolo do hospital que recebe.' + alergia(ctx);
       }, 'Atravessa a meninge inflamada e pega meningococo e pneumococo. Nenhum exame muda essa primeira dose.', 'ms_mening', function (ctx) { return meningite(ctx) && !semBeta(ctx); }),
       passo(ordem, 'ampicilina', 'Somar ampicilina: idade, defesa baixa ou gestação.', 'Ampicilina 2 g EV', function (ctx) { return 'Ampicilina 2 g EV a cada 4 h. Corte de idade acima de 50 anos: o mesmo do capítulo de hipotensão.' + (tem(ctx, 'drc') ? ' Doença renal: a primeira dose é cheia; o intervalo se ajusta no hospital.' : '') + alergia(ctx); },
         'A Listeria não responde à ceftriaxona e escolhe quem tem defesa baixa.', 'einstein_mening', function (ctx) { return meningite(ctx) && !semBeta(ctx) && listeria(ctx); }),
-      passo(ordem, 'meropenem', 'Reação grave a betalactâmico: decidir já com a referência.', 'Alergia grave: combinar meropenem', 'O protocolo do Einstein cita meropenem 2 g EV a cada 8 h. É da mesma família: usar com material de anafilaxia ao lado e decisão conjunta.', 'Ficar sem antibiótico também mata. A reação cruzada com meropenem é rara.', 'einstein_mening', function (ctx) { return meningite(ctx) && semBeta(ctx); }),
-      passo(ordem + 1, 'aciclovir', 'Convulsão, déficit ou confusão que domina: pensar em herpes.', 'Aciclovir: combinar com a referência', 'Aciclovir EV. Dose não confirmada nesta rodada. Hidratar e ver o rim.', 'O herpes destrói o lobo temporal em dias. O remédio funciona se for cedo.', 'ms_mening', function (ctx) { return meningite(ctx) && (sim(ctx, 'convulsao') || deficit(ctx) || consciencia(ctx)); })
+      passo(ordem, 'meropenem', 'Reação grave a betalactâmico: decidir já com a referência.', 'Alergia grave: combinar meropenem', 'O protocolo do Einstein cita meropenem 2 g EV a cada 8 h. É da mesma família: usar com material de anafilaxia ao lado e decisão conjunta. Idade acima de 50, defesa baixa ou gestação: Listeria pede também sulfametoxazol-trimetoprima, 20 mg/kg por dia de trimetoprima, dividido a cada 6 h; na gestante, decidir com a obstetrícia.', 'Ficar sem antibiótico também mata. A reação cruzada com meropenem é rara.', 'einstein_mening', function (ctx) { return meningite(ctx) && semBeta(ctx); }),
+      passo(ordem + 1, 'aciclovir', 'Convulsão, déficit ou confusão que domina: pensar em herpes.', function (ctx) { var p = peso(ctx); return p === null ? 'Aciclovir 10 mg/kg EV em 1 h' : 'Aciclovir ' + br(p * 10, 0) + ' mg EV em 1 h'; }, function (ctx) {
+        var p = peso(ctx);
+        return (p === null ? 'Aciclovir 10 mg/kg EV a cada 8 h. Informe o peso.' : 'Aciclovir ' + br(p * 10, 0) + ' mg (10 mg/kg) EV a cada 8 h, em pelo menos ' + br(p * 2, 0) + ' mL de SF 0,9% (até 5 mg/mL).') + ' Correr em 1 hora ou mais, nunca em bolus. Obeso: usar o peso ideal. Hidratar.' + (tem(ctx, 'drc') || anos(ctx, 65) ? ' Rim: a primeira dose não muda; clearance de 25 a 50, a cada 12 h; de 10 a 25, a cada 24 h.' : '') + alergia(ctx);
+      }, 'O herpes destrói o lobo temporal em dias. O remédio funciona se for cedo.', 'bula_aciclovir_ev', function (ctx) { return meningite(ctx) && (sim(ctx, 'convulsao') || deficit(ctx) || consciencia(ctx)); })
     ];
   }
 
@@ -798,7 +805,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     var contra = [], falta = [];
     if (alterado(ctx, 'reflexo_patelar')) { contra.push('reflexo do joelho abolido'); }
     if (abaixo(ctx, 'fr', 12)) { contra.push('FR abaixo de 12'); }
-    if (tem(ctx, 'drc')) { falta.push('doença renal: combinar a dose com a obstetrícia'); }
+    if (sim(ctx, 'convulsao')) { return { contra: contra, falta: falta }; }   // convulsionou: o ataque não espera (regra do app, médico decide)
     if (sv(ctx, 'fr') === null) { falta.push('medir a FR'); }
     if (!examinado(ctx, 'reflexo_patelar')) { falta.push('reflexo do joelho'); }
     return { contra: contra, falta: falta };
@@ -806,7 +813,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function podeSulfato(ctx) { var f = faltaSulfato(ctx); return !f.contra.length && !f.falta.length; }
   function sulfato(ordem) {
     return [
-      passo(ordem, 'sulfato', 'Sulfato de magnésio: há sinal de gravidade.', 'Magnésio 4 g EV em 20 min', 'Sulfato de magnésio 4 g EV: 8 mL da ampola a 50% em 100 mL de SF 0,9%, a 300 mL/h (cerca de 20 min). Para transportar sem bomba (Pritchard): somar 10 g IM, 5 g em cada nádega; depois 5 g IM a cada 4 h. Conferir a concentração no rótulo. Convulsionou de novo: mais 2 g EV.',
+      passo(ordem, 'sulfato', 'Sulfato de magnésio: há sinal de gravidade.', 'Magnésio 4 g EV em 20 min', function (ctx) { return 'Sulfato de magnésio 4 g EV: 8 mL da ampola a 50% em 100 mL de SF 0,9%, a 300 mL/h (cerca de 20 min). Depois, com bomba: 1 g/h (10 mL da ampola a 50% em 490 mL de SF, a 100 mL/h). Sem bomba, para transportar: somar 10 g IM, 5 g (10 mL a 50%) em cada nádega; depois 5 g IM a cada 4 h. Conferir a concentração no rótulo. Convulsionou de novo: mais 2 g EV.' + (tem(ctx, 'drc') ? ' Doença renal: o ataque é o mesmo; creatinina de 1,2 ou mais, manutenção pela metade.' : '') + (sv(ctx, 'fr') === null || !examinado(ctx, 'reflexo_patelar') ? ' Ver FR e reflexo do joelho ao mesmo tempo.' : ''); },
         'Acalma o neurônio irritado e abre o vaso do cérebro. É o que evita a convulsão.', 'hcuftm_gest', function (ctx) { return iminente(ctx) && podeSulfato(ctx); }),
       passo(ordem, 'sulfato_falta', 'Magnésio: ver o que falta ou impede.', 'Antes do magnésio: ver o que falta', function (ctx) { var f = faltaSulfato(ctx); return (f.contra.length ? 'NÃO APLICAR: ' + f.contra.join('; ') + '. ' : '') + (f.falta.length ? 'Falta: ' + f.falta.join('; ') + '.' : ''); },
         'Em excesso, ele apaga o reflexo e depois a respiração.', 'hcuftm_gest', function (ctx) { return iminente(ctx) && !podeSulfato(ctx); }),
@@ -817,7 +824,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function paGestante(ordem) {
     return [
       passo(ordem, 'nifedipino', 'PA de 160 x 110 ou mais: nifedipino por boca.', 'Nifedipino 10 mg por boca', 'Nifedipino 10 mg, comprimido de ação rápida, engolido. Nunca sublingual. Medir em 20 min; se continuar alta, 20 mg. Alvo: PAS de 140 a 150 e PAD de 90 a 100, sem queda brusca.', 'Nessa pressão o vaso do cérebro rompe. Mas a placenta vive dessa pressão: baixe aos poucos.', 'hcuftm_gest', function (ctx) { return preEclPressao(ctx) && podeOral(ctx) && !tem(ctx, 'cardiopatia'); }),
-      passo(ordem, 'hidralazina', 'Não engole, ou não cedeu: hidralazina na veia.', function (ctx) { return tem(ctx, 'cardiopatia') ? 'Não usar sem falar com a referência' : 'Hidralazina 5 mg EV lenta'; }, function (ctx) { return tem(ctx, 'cardiopatia') ? 'Doença do coração: não usar sem falar com a referência.' : 'Hidralazina 5 mg EV: ampola de 20 mg (1 mL) mais 19 mL de água destilada = 1 mg/mL; fazer 5 mL. Medir em 20 min; repetir 5 a 10 mg. Máximo de 30 mg.'; }, 'Abre a artéria direto. Demora uns minutos: não empilhe doses.', 'hcuftm_gest', preEclPressao)
+      passo(ordem, 'hidralazina', 'Não engole, ou não cedeu: hidralazina na veia.', function (ctx) { return tem(ctx, 'cardiopatia') ? 'Não usar sem falar com a referência' : 'Hidralazina 5 mg EV lenta'; }, function (ctx) { return tem(ctx, 'cardiopatia') ? 'Doença do coração: não usar sem falar com a referência.' : 'Hidralazina 5 mg EV: ampola de 20 mg (1 mL) mais 19 mL de água destilada = 1 mg/mL; fazer 5 mL. Medir em 20 min; repetir 5 a 10 mg. Máximo de 30 mg.'; }, 'Abre a artéria direto. Demora uns minutos: não empilhe doses.', 'hcuftm_gest', function (ctx) { return preEclPressao(ctx) && (!podeOral(ctx) || tem(ctx, 'cardiopatia') || (ctx.feitos || []).some(function (f) { return f && (f.id === 'nifedipino' || f.passo === 'nifedipino'); })); })
     ];
   }
 
@@ -829,7 +836,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       passo(ordem, 'metilprednisolona', 'Visão afetada: corticoide em dose alta na veia agora.', 'Metilprednisolona 500 mg a 1 g EV', function (ctx) { return 'Metilprednisolona 500 mg a 1 g EV por dia, por até 3 dias. Não tem: prednisona 60 a 100 mg por boca, já. Diluir e correr em 1 h ou mais (tempo não confirmado).' + cuidado(ctx); },
         'O que já apagou pouco volta. O alvo é salvar o outro olho.', 'bsr2020', function (ctx) { return arterite(ctx) && sim(ctx, 'visao_perda') && olhoVisto(ctx); }),
       passo(ordem, 'prednisona', 'Visão boa: prednisona por boca hoje.', function (ctx) { return sim(ctx, 'mandibula_couro') ? 'Prednisona 60 mg por boca' : 'Prednisona 40 a 60 mg por boca'; }, function (ctx) { return 'Prednisona 40 a 60 mg por boca, 1 vez ao dia.' + (sim(ctx, 'mandibula_couro') ? ' Mandíbula que cansa: 60 mg.' : '') + ' Não parar até a avaliação.' + cuidado(ctx); },
-        'Desincha a parede da artéria em horas a dias.', 'bsr2020', function (ctx) { return arterite(ctx) && !sim(ctx, 'visao_perda'); }),
+        'Desincha a parede da artéria em horas a dias.', 'bsr2020', function (ctx) { return arterite(ctx) && nao(ctx, 'visao_perda'); }),
+      passo(ordem, 'arterite_visao', 'Falta perguntar da visão: ela decide a dose do corticoide.', 'A visão sumiu ou escureceu?', null, 'Perda de visão pede corticoide na veia agora.', 'raciocinio', function (ctx) { return arterite(ctx) && !respondida(ctx, 'visao_perda'); }),
       passo(ordem, 'arterite_olho', 'Perda de visão: olhe o olho antes do corticoide.', 'Olho vermelho? Olho duro?', 'Falta responder se o olho está vermelho.', 'Se for glaucoma, o tratamento é outro e o corticoide pode piorar.', 'raciocinio', function (ctx) { return arterite(ctx) && sim(ctx, 'visao_perda') && !olhoVisto(ctx); })
     ];
   }
@@ -875,7 +883,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       passo(2, 'mascara', 'Máscara cirúrgica no paciente e na equipe. Quarto separado.', 'Isolamento por gotículas', 'Manter até 24 horas depois do início do antibiótico.', 'O meningococo vive na garganta e passa pela tosse. O antibiótico limpa em cerca de um dia.', 'sp_mening'),
       passo(3, 'puncao', 'Punção lombar, se você faz e não há contraindicação. Sem atrasar o antibiótico.', 'Punção, se não atrasar', 'Não fazer com déficit, sonolência que piora, convulsão, defesa baixa, anticoagulante ou infecção no local: imagem antes.', 'O antibiótico não apaga o líquido em poucas horas. A bactéria ainda pode ser identificada.', 'ms_mening', function (ctx) { return op(ctx, 'puncao', 'tenho') && !consciencia(ctx) && !imuno(ctx); }),
       analgesia(3),
-      passo(4, 'notificar', 'Notificar na suspeita e listar quem mora ou dormiu junto.', 'Notificar em até 24 horas', 'Contatos próximos do meningococo, conforme a vigilância: rifampicina 600 mg por boca a cada 12 h por 2 dias; gestante, ceftriaxona 250 mg IM em dose única.', 'A família recebeu a bactéria antes de ele adoecer. A prevenção funciona melhor nos primeiros dois dias.', 'sp_mening'),
+      passo(4, 'notificar', 'Notificar na suspeita e listar quem mora ou dormiu junto.', 'Notificar em até 24 horas', 'Contatos próximos do meningococo, conforme a vigilância: rifampicina 600 mg por boca a cada 12 h por 2 dias, de preferência em 24 h; adulto não gestante, opção de ciprofloxacino 500 mg em dose única; gestante, ceftriaxona 250 mg IM em dose única.', 'A família recebeu a bactéria antes de ele adoecer. A prevenção funciona melhor nos primeiros dois dias.', 'sp_mening'),
       transferir(5, 'Dizer "meningite provável", hora do antibiótico e Glasgow.')),
       rever('Pressão caindo ou mancha que cresce: choque. Volume e capítulo de hipotensão.', 'O meningococo abre os vasos do corpo todo.'),
       [evitar('Esperar tomografia, punção ou vaga para o antibiótico.', 'Nenhum resultado muda a primeira dose.', 'ms_mening'), evitar('Afastar porque a nuca está livre.', 'No idoso e na defesa baixa a rigidez falta.', 'einstein_mening')], ['Toda suspeita']),
@@ -904,7 +912,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       rever('Surgiu déficit: é AVC. Anote a hora e avise.', 'O coágulo saiu da parede rasgada.'),
       [evitar('Quiropraxia, massagem ou relaxante e alta.', 'Parece torcicolo até a artéria fechar.', 'raciocinio')], ['Toda suspeita']),
 
-    arterite_temporal: hospital('Primeira dose aqui. Perda de visão: oftalmologia hoje. Sem perda: especialista em até 3 dias úteis; se não conseguir, transferir.', [].concat(
+    arterite_temporal: hospital('Primeira dose aqui. Perda de visão ou visão dupla: oftalmologia hoje. Sem perda: especialista em até 3 dias úteis; se não conseguir, transferir.', [].concat(
       corticoideArterite(1),
       passo(2, 'sangue_arterite', 'Colher VHS, PCR e hemograma antes ou logo depois da dose. Não esperar o resultado.', 'VHS, PCR e hemograma', null, 'A inflamação aparece no sangue. O corticoide apaga isso em dias.', 'bsr2020'),
       analgesia(3), glicemia(3),
@@ -915,8 +923,14 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     glaucoma_agudo: hospital('Transferir hoje para oftalmologia de urgência.', [].concat(
       analgesia(1), metoclopramida(1),
       passo(1, 'posicao_olho', 'Deitado de costas, ambiente claro. Sem tampar o olho.', 'De costas, luz acesa', null, 'Deitado, o cristalino cai para trás e abre o ângulo. No escuro a pupila dilata e fecha a saída.', 'raciocinio'),
-      passo(2, 'colirio', 'Colírio e comprimido para baixar a pressão do olho: combinar por telefone.', 'Timolol e acetazolamida: combinar', function (ctx) { return 'Os mais usados são timolol colírio, acetazolamida e pilocarpina. Doses: não confirmadas nesta rodada.' + (tem(ctx, 'asma') ? ' Asma: sem timolol.' : '') + (tem(ctx, 'drc') ? ' Doença renal: cuidado com acetazolamida.' : '') + (tem(ctx, 'cardiopatia') || abaixo(ctx, 'fc', 60) ? ' Coração ou pulso lento: cuidado com timolol.' : ''); },
-        'Uns diminuem a produção do líquido, outro abre a saída.', 'raciocinio'),
+      passo(2, 'colirio', 'Colírio e comprimido para baixar a pressão do olho, com a oftalmologia no telefone.', 'Colírio e acetazolamida, se houver', function (ctx) {
+        var L = [];
+        L.push(tem(ctx, 'asma') || tem(ctx, 'cardiopatia') || sv(ctx, 'fc') === null || abaixo(ctx, 'fc', 60) ? 'Timolol: não usar (asma, coração, pulso lento ou pulso não medido)' : 'Timolol 0,5%: 1 gota no olho, 2 vezes, com 30 min de intervalo');
+        L.push(tem(ctx, 'drc') || tem(ctx, 'alergia_conhecida') ? 'Acetazolamida: não usar com doença renal; com alergia, confirmar se é a sulfa' : 'Acetazolamida 500 mg por boca, depois 250 mg a cada 6 h');
+        L.push('Pilocarpina 2 a 4%: 1 gota, 2 vezes, com 15 min de intervalo; costuma falhar com o olho muito duro');
+        return L.join('. ') + '.';
+      },
+        'Uns diminuem a produção do líquido, outro abre a saída.', 'msd_glaucoma'),
       transferir(3, 'Dizer "glaucoma agudo", o olho e a hora em que começou.', 'Oftalmologia hoje')),
       rever('A dor cedeu mas a visão segue turva: continua urgente.', 'A pressão pode estar alta sem dor.'),
       [evitar('Escopolamina, atropina, ipratrópio e colírio que dilata.', 'Abrem a pupila e fecham de vez o ângulo.', 'raciocinio'), evitar('Tratar como enxaqueca e liberar.', 'O nervo óptico morre em horas.', 'raciocinio')], ['Toda suspeita']),
@@ -984,8 +998,15 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     virose_dengue: { destino: 'alta', destinoTexto: 'Alta com hidratação, analgésico e retorno explicado, se não há sinal de alarme.',
       passos: [].concat(
         analgesia(1),
-        passo(1, 'hidratar_dengue', 'Líquido por boca desde já.', 'Hidratação oral na espera', 'Volume por peso na dengue: seguir o cartão do Ministério da Saúde (não confirmado nesta rodada).', 'O vaso perde água para fora. Repor por boca cedo evita a veia depois.', 'ms_dengue', function (ctx) { return !dengueAlarme(ctx).length && !sim(ctx, 'vomito_persistente'); }),
-        passo(1, 'alarme_dengue', 'Sinal de alarme: soro na veia agora, hemograma e internação.', 'Dengue com alarme: soro EV', 'Volume e velocidade: não confirmados nesta rodada; seguir o protocolo do Ministério da Saúde 2024 (grupo C) ou o capítulo de hipotensão, se há má perfusão.', 'O plasma está saindo do vaso. É isso que mata, não a febre.', 'ms_dengue', function (ctx) { return dengueAlarme(ctx).length > 0; }),
+        passo(1, 'hidratar_dengue', 'Líquido por boca desde já.', 'Hidratação oral na espera', function (ctx) {
+          var p = peso(ctx);
+          if (algumDe(ctx, ['cardiopatia', 'drc'])) { return 'Coração ou rim: volume individual, combinado com a referência.'; }
+          return p === null ? 'Dengue: 60 mL/kg por dia, um terço em soro de reidratação. Informe o peso.' : 'Dengue: ' + br(p * 0.06, 1) + ' L por dia (60 mL/kg), sendo ' + br(p * 0.02, 1) + ' L de soro de reidratação e o resto em outros líquidos. Mais volume no começo.';
+        }, 'O vaso perde água para fora. Repor por boca cedo evita a veia depois.', 'ms_dengue', function (ctx) { return !dengueAlarme(ctx).length && !sim(ctx, 'vomito_persistente'); }),
+        passo(1, 'alarme_dengue', 'Sinal de alarme: soro na veia agora, hemograma e internação.', 'Dengue com alarme: soro EV', function (ctx) {
+          var p = peso(ctx);
+          return (p === null ? 'SF 0,9% 10 mL/kg na 1ª hora e mais 10 mL/kg na 2ª. Informe o peso.' : 'SF 0,9% ' + br(p * 10, 0) + ' mL na 1ª hora e mais ' + br(p * 10, 0) + ' mL na 2ª (10 mL/kg/h).') + ' Hematócrito em até 2 horas. Melhorou: 25 mL/kg em 6 h, depois 25 mL/kg em 8 h. Choque: 20 mL/kg em até 20 min.' + (algumDe(ctx, ['cardiopatia', 'drc']) || anos(ctx, 65) ? ' Coração, rim ou idade: volume menor, com ausculta a cada etapa; decidir com a referência.' : '');
+        }, 'O plasma está saindo do vaso. É isso que mata, não a febre.', 'ms_dengue', function (ctx) { return dengueAlarme(ctx).length > 0; }),
         passo(2, 'hemograma_dengue', 'Hemograma com plaquetas hoje, antes da alta.', 'Hemograma hoje', 'Hematócrito que sobe é plasma vazando. Plaqueta que cai é aviso.', 'Quem tem doença de base, gestação, idade ou pele que sangra piora mais.', 'ms_dengue', dengueB),
         passo(2, 'notificar_dengue', 'Suspeita de dengue: notificar. Não esperar o exame.', 'Notificar suspeita', null, 'A vigilância precisa saber onde está o mosquito.', 'ms_dengue', dengue),
         metoclopramida(2),
@@ -1012,7 +1033,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         analgesia(1), aine(1),
         passo(2, 'lavagem', 'Lavagem nasal com soro, várias vezes ao dia.', 'Lavagem nasal com SF 0,9%', 'Volume e número de vezes: não confirmados nesta rodada.', 'Tira a secreção que tampa a saída do seio. É o que mais ajuda.', 'raciocinio'),
         passo(2, 'sem_antibiotico', 'Menos de 10 dias, sem piora depois de melhorar: sem antibiótico.', 'Sem antibiótico neste caso', null, 'É vírus. O antibiótico só dá diarreia e resistência.', 'raciocinio', function (ctx) { return sinusite(ctx) && nao(ctx, 'sinusite_10dias'); }),
-        passo(2, 'antibiotico_sinusite', 'Passou de 10 dias ou piorou de novo: antibiótico por boca.', 'Amoxicilina: dose a confirmar', function (ctx) { return 'Primeira escolha habitual: amoxicilina, com ou sem clavulanato. Dose e duração: não confirmadas nesta rodada.' + (tem(ctx, 'alergia_conhecida') ? ' Alergia marcada: confirmar o nome antes.' : ''); }, 'A secreção parada virou meio de cultura para o pneumococo.', 'raciocinio', sinusiteBact),
+        passo(2, 'antibiotico_sinusite', 'Passou de 10 dias ou piorou de novo: antibiótico por boca.', function (ctx) { return semBeta(ctx) ? 'Alergia grave: combinar o antibiótico' : 'Amoxicilina 500 mg, 8 em 8 h, 7 dias'; }, function (ctx) { return semBeta(ctx) ? 'Reação grave a penicilina: sem amoxicilina e sem cefalosporina. Esquema não confirmado: combinar.' : 'Amoxicilina 500 mg por boca a cada 8 h, por 7 a 10 dias. Usou antibiótico há menos de 30 dias ou falhou: amoxicilina com clavulanato 875/125 mg a cada 12 h, pelo mesmo tempo.' + (tem(ctx, 'drc') ? ' Doença renal: ver o clearance antes.' : '') + (tem(ctx, 'alergia_conhecida') ? ' Alergia marcada: confirmar o nome antes.' : ''); }, 'A secreção parada virou meio de cultura para o pneumococo.', 'einstein_sinus', sinusiteBact),
         passo(3, 'casa', 'Ensinar o retorno.', 'Retorno explicado', 'Voltar se: olho inchado ou vermelho, visão dupla, confusão, inchaço na testa, febre alta que não cede.', 'O seio é vizinho do olho e do cérebro. É raro, mas a infecção atravessa.', 'raciocinio')),
       seNaoResponder: [rever('Dor forte na testa sem melhora: enxaqueca, ou infecção que passou para dentro.', 'A enxaqueca também entope o nariz.')],
       evitar: [evitar('Radiografia dos seios.', 'Não separa vírus de bactéria.', 'raciocinio'), evitar('Descongestionante em gota por mais de poucos dias.', 'O nariz passa a entupir por causa dele. E sobe a pressão.', 'raciocinio')],
@@ -1051,7 +1072,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   };
 
   // Alerta e raciocínio não são ação: sem botão "Feito".
-  var SEM_ACAO = ['rever', 'sem_aine', 'triptano_falta', 'sulfato_falta', 'sem_sulfato', 'arterite_olho', 'sem_antibiotico', 'anticoag_tvc', 'antitromb_dis', 'pa_avc', 'dexa_edema', 'aciclovir', 'colirio', 'pa_devagar', 'antibiotico_sinusite', 'carbamazepina'];
+  var SEM_ACAO = ['rever', 'sem_aine', 'triptano_falta', 'sulfato_falta', 'sem_sulfato', 'arterite_olho', 'arterite_visao', 'sem_antibiotico', 'anticoag_tvc', 'antitromb_dis', 'pa_avc', 'dexa_edema', 'colirio', 'pa_devagar', 'carbamazepina'];
   Object.keys(CONDUTAS).forEach(function (h) {
     CONDUTAS[h].passos.concat(CONDUTAS[h].seNaoResponder).forEach(function (p) { if (SEM_ACAO.indexOf(p.id) >= 0) { p.acao = false; } });
   });
@@ -1084,8 +1105,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ms_mening: fonte('Ministério da Saúde. Guia de Vigilância em Saúde, 5ª edição, meningites (ceftriaxona 2 g a cada 12 h; não atrasar por exame)', 2021, 'https://web.arapiraca.al.gov.br/wp-content/uploads/2022/11/DoenaMeningoccicaeoutrasMeningitesGuiadeVigilnciaemSade_5ed_21nov21_isbn598147.pdf'),
     sp_mening: fonte('Prefeitura de São Paulo. Fluxograma de meningites bacterianas, versão 6 (isolamento, notificação, contatos)', 2026, 'https://prefeitura.sp.gov.br/documents/d/saude/versao-6_06_03_2026_fluxograma-meningites-bacterianas_revisado-pdf'),
     bsr2020: fonte('British Society for Rheumatology. Diretriz de arterite de células gigantes', 2020, 'https://academic.oup.com/rheumatology/article-pdf/59/3/e1/32529051/kez672.pdf'),
-    hcuftm_gest: fonte('HC-UFTM/EBSERH. Manejo das síndromes hipertensivas na gestação, versão 2 (sulfato, nifedipino, hidralazina, alvo de pressão)', NC, 'https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-sudeste/hc-uftm/documentos/protocolos-assistenciais/PRT.HCUFTMUMUL.003ManejodasSindromesHipertensivasnaGestacaoversao2.pdf'),
-    ms_dengue: fonte('Ministério da Saúde. Dengue: diagnóstico e manejo clínico, adulto e criança. Não aberto nesta rodada; o capítulo de dengue vai conferir', 2024, ''),
+    hcuftm_gest: fonte('HC-UFTM/EBSERH. Manejo das síndromes hipertensivas na gestação, versão 2 (sulfato, nifedipino, hidralazina, alvo de pressão)', 2025, 'https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-sudeste/hc-uftm/documentos/protocolos-assistenciais/PRT.HCUFTMUMUL.003ManejodasSindromesHipertensivasnaGestacaoversao2.pdf'),
+    ms_dengue: fonte('Ministério da Saúde. Fluxograma do manejo clínico da dengue (lido por extrato; ano não informado na página)', NC, 'https://www.gov.br/saude/pt-br/composicao/svsa/coes/arboviroses/publicacoes/fluxograma-do-manejo-clinico-da-dengue.pdf'),
+    bula_aciclovir_ev: fonte('Bula do aciclovir injetável, Blau (10 mg/kg, diluição e ajuste renal)', 2021, 'https://blau.com/media/leaflet/6d4d7697-48e4-4db7-89c1-70ec3759211e-4e98dc1a-227c-4c7a-89f9-1b879acdda22/2_Bula_pVq7S08.pdf'),
+    einstein_sinus: fonte('Hospital Israelita Albert Einstein. Rinossinusites em adultos', 2025, 'https://medicalsuite.einstein.br/pratica-medica/Pathways/Rinossinusites-em-Adultos.pdf'),
+    msd_glaucoma: fonte('Manual MSD, versão profissional: glaucoma de ângulo fechado', 2025, 'https://www.msdmanuals.com/en-nz/professional/eye-disorders/glaucoma/angle-closure-glaucoma'),
     bula_cetoprofeno: fonte('Profenid IV, bula reproduzida em drconsulta.com (consultada no capítulo de dor abdominal)', NC, 'https://drconsulta.com/conteudo/profenid-iv-bula/'),
     app_antigo: fonte('Valor trazido do app antigo (bloco de cefaleia, 21/12/2026), que cita o Tratado de Medicina de Emergência da ABRAMEDE 2025, cap. 3. Livro não conferido nesta rodada', NC, '')
   };
@@ -1237,6 +1261,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     dengueB: dengueB,
     sinusiteBact: sinusiteBact,
     semAine: semAine,
+    impedeTriptano: impedeTriptano,
     pedeImagem: pedeImagem,
     atestado: ATESTADO,
     fontes: FONTES

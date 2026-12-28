@@ -201,8 +201,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ]);
   }
   function evitaTriptano(ctx) {
-    var pas = sv(ctx, 'pas'), pad = sv(ctx, 'pad');
+    var pas = sv(ctx, 'pas'), pad = sv(ctx, 'pad'), veta = calcular('impedeTriptano', ctx);
     return juntar([
+      Array.isArray(veta) && veta.length ? 'Não usar: ' + veta.join('; ') + '.' : '',
       tem(ctx, 'cardiopatia') ? 'Doença do coração: não usar.' : '',
       tem(ctx, 'avc_previo') ? 'AVC prévio: não usar.' : '',
       op(ctx, 'fraqueza_fala') === 'sim' ? 'Fraqueza ou fala alterada: não usar.' : '',
@@ -217,7 +218,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function evitaAmoxiclav(ctx) {
     return juntar([
-      'Dose e duração não confirmadas nesta rodada: conferir antes de marcar.',
+      'Só se usou antibiótico há menos de 30 dias ou se a amoxicilina falhou.',
       liberado(ctx, 'sinusite', 'antibiotico_sinusite') ? '' : 'Sem critério de sinusite bacteriana pelos dados até aqui.',
       tem(ctx, 'alergia_conhecida') ? 'Alergia conhecida: se for a penicilina ou cefalosporina, não usar.' : '',
       tem(ctx, 'drc') ? 'Doença renal: calcular o clearance e definir a dose antes.' : '',
@@ -297,10 +298,22 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       },
       dipirona(SE_FEBRE, 3), paracetamol(SE_FEBRE, 3), ibuprofeno(false),
       {
+        id: 'amoxicilina', nome: 'Amoxicilina', apresentacao: '500 mg, cápsula', quantidade: '21 cápsulas',
+        posologia: 'Tomar 1 cápsula a cada 8 horas, por 7 dias. Tome até o fim, mesmo que melhore antes.',
+        conferir: true, marcado: true, antimicrobiano: true, vias: 2,
+        evitarSe: function (ctx) { return juntar([
+          op(ctx, 'sinusite_10dias') === 'sim' ? '' : 'Sem critério de sinusite bacteriana pelos dados até aqui.',
+          op(ctx, 'alergia_betalactamico') === 'nao' ? '' : op(ctx, 'alergia_betalactamico') === 'sim' ? 'Reação grave a penicilina: não usar.' : 'Falta perguntar de alergia a penicilina.',
+          tem(ctx, 'alergia_conhecida') ? 'Alergia conhecida: confirmar o nome antes.' : '',
+          tem(ctx, 'drc') ? 'Doença renal: calcular o clearance antes.' : '']); },
+        nota: 'Só com mais de 10 dias de sintoma ou piora depois de melhorar. Receita em 2 vias, com idade e sexo.',
+        atencao: 'Usou antibiótico há menos de 30 dias ou falhou: trocar pela associação com clavulanato.', fonte: 'Einstein, Rinossinusites em adultos, 2025: https://medicalsuite.einstein.br/pratica-medica/Pathways/Rinossinusites-em-Adultos.pdf'
+      },
+      {
         id: 'amoxiclav', nome: 'Amoxicilina + clavulanato de potássio', apresentacao: '875 mg + 125 mg, comprimido', quantidade: '14 comprimidos',
         posologia: 'Tomar 1 comprimido a cada 12 horas, no início da refeição, por 7 dias. Tome até o fim, mesmo que melhore antes.',
         conferir: true, marcado: false, antimicrobiano: true, vias: 2, evitarSe: evitaAmoxiclav,
-        nota: 'Não confirmado. Só com mais de 10 dias de sintoma ou piora depois de melhorar. Receita em 2 vias, com idade e sexo.',
+        nota: 'Segunda opção. Só com mais de 10 dias de sintoma ou piora depois de melhorar. Receita em 2 vias, com idade e sexo.',
         atencao: 'Não usar se já teve icterícia com este remédio. Amamentando: conferir na bula.', fonte: fontes('antigoNc')
       }
     ],
@@ -627,7 +640,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       case 'virose_dengue':
         if (alta) {
           return [paraCasa(ctx, hip), poucaAgua ? 'Hidratação oral na quantidade definida pela doença de base' : 'Hidratação oral', 'Sem anti-inflamatório e sem AAS', 'Sem antimicrobiano', se(ctx, hip, 'notificar_dengue', 'Notificar suspeita de dengue'),
-            dengue(ctx) ? 'Reavaliação em 24 a 48 horas e no dia em que a febre baixar' : 'Reavaliação se a dor persistir quando a febre baixar'];
+            dengue(ctx) ? (calcular('dengueB', ctx) === true ? 'Reavaliação todo dia, até 48 horas depois que a febre passar' : 'Reavaliação no dia em que a febre baixar; se não baixar, no 5º dia') : 'Reavaliação se a dor persistir quando a febre baixar'];
         }
         return [alertaEm(ctx, 'rf_sepse') ? 'Febre com má perfusão: volume e antimicrobiano pelo capítulo de hipotensão, com dengue grave no diferencial' : '',
           fezId(ctx, 'alarme_dengue') ? 'Manter hidratação EV e reavaliar perfusão e diurese' : liberado(ctx, hip, 'alarme_dengue') ? 'Hidratação EV agora, pelo protocolo do Ministério da Saúde' : liberado(ctx, hip, 'hidratar_dengue') ? 'Hidratação oral na unidade' : '',
@@ -671,7 +684,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         if (!liberado(ctx, hip, 'dexametasona') && !algumFeito(ctx, ['dexametasona', 'ceftriaxona', 'ampicilina'])) return ['Critérios de meningite ainda não preenchidos: repetir exame de nuca, pele e consciência', monitor, glic, dor, 'Punção lombar na referência se a dúvida continuar'];
         return [se(ctx, hip, 'dexametasona', 'Dexametasona EV agora, junto do antimicrobiano', 'Dexametasona já iniciada; continuidade definida no hospital'), se(ctx, hip, 'ceftriaxona', 'Ceftriaxona EV agora, sem esperar exame', 'Ceftriaxona já iniciada; manter a cada 12 horas'),
           se(ctx, hip, 'ampicilina', 'Ampicilina EV associada, para cobertura de Listeria', 'Ampicilina já iniciada; manter os horários'), liberado(ctx, hip, 'meropenem') ? 'Reação grave a betalactâmico: definir o antimicrobiano com a referência agora' : '',
-          liberado(ctx, hip, 'aciclovir') ? 'Aciclovir EV a combinar com a referência, por possível encefalite' : '', fezId(ctx, 'ceftriaxona') ? '' : 'Hemocultura antes, se não atrasar', 'Máscara e isolamento por gotículas até 24 horas de antimicrobiano',
+          liberado(ctx, hip, 'aciclovir') ? 'Aciclovir EV, por possível encefalite herpética' : '', fezId(ctx, 'ceftriaxona') ? '' : 'Hemocultura antes, se não atrasar', 'Máscara e isolamento por gotículas até 24 horas de antimicrobiano',
           fezId(ctx, 'puncao') ? '' : liberado(ctx, hip, 'puncao') ? 'Punção lombar nesta unidade, sem atrasar o antimicrobiano' : 'Punção lombar na referência', monitor, glic, dor, se(ctx, hip, 'notificar', 'Notificar em até 24 horas e listar contatos próximos')];
       case 'hipertensao_intracraniana':
         return [monitor, glic, dor, nausea, 'Tomografia de crânio com contraste na referência', 'Dexametasona só após combinar com a neurocirurgia', 'Sem punção lombar antes da imagem', 'Sem sedação', anticoag];
@@ -743,7 +756,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     switch (hip) {
       case 'enxaqueca': return { para: ubs, urgencia: 'eletiva', motivo: 'enxaqueca; avaliar tratamento preventivo e uso de analgésico' +(tem(ctx, 'estrogenio') && op(ctx, 'aura') === 'sim' ? '; rever método com estrogênio, por aura' : '') };
       case 'salvas': return { para: 'Neurologia', urgencia: 'prioritária, em poucos dias', motivo: 'cefaleia em salvas; iniciar tratamento preventivo' };
-      case 'virose_dengue': return { para: ubs, urgencia: dengue(ctx) ? 'prioritária, em 24 a 48 horas' : 'eletiva', motivo: nome + (dengue(ctx) ? '; reavaliar sinais de alarme, hidratação e hemograma' : '; reavaliar se os sintomas persistirem') };
+      case 'virose_dengue': return { para: ubs, urgencia: dengue(ctx) ? (calcular('dengueB', ctx) === true ? 'prioritária, reavaliação diária' : 'prioritária, no dia em que a febre baixar ou no 5º dia') : 'eletiva', motivo: nome + (dengue(ctx) ? '; reavaliar sinais de alarme, hidratação e hemograma' : '; reavaliar se os sintomas persistirem') };
       case 'tensional': return { para: ubs, urgencia: liberado(ctx, hip, 'vhs') ? 'prioritária, nesta semana' : 'eletiva', motivo: 'cefaleia tensional; acompanhar uso de analgésico' + (liberado(ctx, hip, 'vhs') ? '; dor nova depois dos 50 anos, solicitar VHS e PCR' : '') + (paAlta(ctx) ? '; rever a pressão' : '') };
       case 'sinusite': return { para: ubs, urgencia: 'eletiva', motivo: 'rinossinusite aguda em tratamento; reavaliar a resposta' };
       case 'abuso_analgesico': return { para: ubs + ' ou neurologia', urgencia: 'prioritária, em 1 a 2 semanas', motivo: 'cefaleia por uso excessivo de analgésico; acompanhar a retirada e iniciar tratamento preventivo' };
@@ -822,7 +835,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (algum(ctx, ['cardiopatia', 'drc'])) l = l.map(function (t) { return t === AGUA ? 'Beba líquidos na quantidade que o médico definir, por causa da sua doença do coração ou dos rins.' : t; });
     if (hip === 'virose_dengue' && dengue(ctx)) {
       l[0] = 'Pode ser dengue. O vírus não tem remédio próprio: o que trata é o líquido.';
-      antesDoFim('Volte para reavaliação em 24 a 48 horas e no dia em que a febre baixar. É nessa fase que a dengue pode piorar, mesmo parecendo melhora.');
+      antesDoFim((calcular('dengueB', ctx) === true ? 'Volte todo dia para reavaliação, até 48 horas depois que a febre passar.' : 'Volte no dia em que a febre baixar. Se ela não baixar, volte no 5º dia.') + ' É nessa fase que a dengue pode piorar, mesmo parecendo melhora.');
       antesDoFim('Volte na hora se tiver dor forte na barriga, vômito que não para, sangramento, tontura ao levantar, muito sono ou pouca urina.');
     }
     if (hip === 'enxaqueca' && tem(ctx, 'estrogenio') && op(ctx, 'aura') === 'sim') antesDoFim('Você tem enxaqueca com aura e usa hormônio com estrogênio. Os dois juntos aumentam o risco de AVC: converse sobre trocar o método. Não fique sem proteção até a consulta.');
@@ -1006,7 +1019,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       var comum = 'dor súbita e intensa, déficit neurológico, confusão, convulsão, perda visual ou febre com rigidez de nuca';
       switch (hip) {
         case 'enxaqueca': return 'Retorno se a dor não ceder com a receita ou mudar de padrão; imediato se houver ' + comum;
-        case 'virose_dengue': return (dengue(ctx) ? 'Retorno em 24 a 48 horas e no dia da queda da febre; imediato se houver dor abdominal intensa, vômitos persistentes, sangramento, tontura ao levantar, ' : 'Retorno imediato se houver vômitos persistentes, petéquias, ') + comum;
+        case 'virose_dengue': return (dengue(ctx) ? (calcular('dengueB', ctx) === true ? 'Retorno diário até 48 horas após o fim da febre' : 'Retorno no dia da queda da febre ou no 5º dia') + '; imediato se houver dor abdominal intensa, vômitos persistentes, sangramento, tontura ao levantar, ' : 'Retorno imediato se houver vômitos persistentes, petéquias, ') + comum;
         case 'sinusite': return 'Retorno se passar de 10 dias ou piorar após melhora; imediato se houver edema periorbitário, diplopia, edema frontal, ' + comum;
         case 'trauma_craniano': return 'Retorno imediato nas primeiras 24 horas ou depois, se houver vômitos repetidos, sonolência, cefaleia progressiva, déficit neurológico, convulsão ou saída de líquido pelo nariz ou ouvido';
         case 'inespecifica': return 'Consulta em até 1 semana; retorno imediato se houver ' + comum;
