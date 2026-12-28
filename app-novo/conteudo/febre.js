@@ -436,6 +436,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return resfriado(ctx) && curta(ctx) && !mancha(ctx) && !exposto(ctx) && !sim(ctx, 'falta_ar') && !sim(ctx, 'confusao') && !alterado(ctx, 'petequias') && !gestante(ctx) && !puerpera(ctx) &&
       sv(ctx, 'fr') !== null && !acima(ctx, 'fr', 22) && sv(ctx, 'spo2') !== null && !abaixo(ctx, 'spo2', 95) && sv(ctx, 'pas') !== null && !pressaoBaixa(ctx) && !convergente(ctx);
   }
+  // Corpo e cabeça doloridos, poucos dias, sem exposição: roteiro da dengue. O que o exame já mostra não é perguntado de novo.
+  function caraDengue(ctx) { return curta(ctx) && moido(ctx) && cabeca(ctx) && !exposto(ctx) && !anos(ctx, 65) && !tem(ctx, 'diabetes') && !imuno(ctx) && !sim(ctx, 'disuria') && !focoClaro(ctx); }
   function semGripeLimpa(ctx) { return !gripeLimpa(ctx); }
   function usaBeta(ctx) { return sepse(ctx) || meningite(ctx) || neutropenia(ctx) || endocardite(ctx) || cateterFebre(ctx) || pneumonia(ctx) || rim(ctx) || pele(ctx) || barriga(ctx) || puerperal(ctx) || lepto(ctx) || artriteSeptica(ctx) || abscesso(ctx) || gargantaTrata(ctx) || gargantaDuvida(ctx) || maculosaGrave(ctx) || amarela(ctx) || hanta(ctx) || dengueGrave(ctx).length > 0; }
   function tratou(ctx) { return (ctx.feitos || []).length > 0 || medidas(ctx).length > 0; }
@@ -482,9 +484,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Bata no flanco. Peça urina.', { pielonefrite: 3, virose_inespecifica: -2 }, 'Refere disúria.'], ['Não afasta no idoso.', { pielonefrite: -1 }, 'Nega disúria.'], semResfriado),
     pergunta('dor_lombar', 'Dói de um lado das costas, abaixo da costela?', false, 'O rim fica ali. Na dengue a dor é nas costas todas.', ['Pielonefrite sobe.', { pielonefrite: 1 }, 'Refere dor em flanco.'], ['Rim desce.', {}, 'Nega dor em flanco.'], function (ctx) { return sim(ctx, 'disuria') || (semResfriado(ctx) && nao(ctx, 'corpo_dolorido')); }),
     pergunta('pele_vermelha', 'Tem uma área de pele vermelha, quente e dolorida?', true, 'Peça para tirar meia e sapato. Muita erisipela é achada assim, não contada.',
-      ['Examine e marque a borda com caneta.', { erisipela_celulite: 3, virose_inespecifica: -2 }, 'Refere área de pele com calor, rubor e dor.'], ['Confirme olhando as pernas.', { erisipela_celulite: -2 }, 'Nega área de pele com calor, rubor e dor.'], semResfriado),
+      ['Examine e marque a borda com caneta.', { erisipela_celulite: 3, virose_inespecifica: -2 }, 'Refere área de pele com calor, rubor e dor.'], ['Confirme olhando as pernas.', { erisipela_celulite: -2 }, 'Nega área de pele com calor, rubor e dor.'], function (ctx) { return semResfriado(ctx) && !caraDengue(ctx); }),
     pergunta('dor_funda', 'Tem dor muito forte num lugar só: perna, braço, nádega ou períneo?', true, 'A infecção funda dói antes de a pele mudar. Peça para tirar a roupa e olhe também o períneo.',
-      ['Aperte, olhe e repita o exame em 1 a 2 horas (prazo: opinião).', { erisipela_celulite: 1, sem_foco: -3, virose_inespecifica: -2 }, 'Refere dor intensa e localizada em membro, nádega ou períneo.'], ['Um risco a menos.', {}, 'Nega dor intensa localizada em membro, nádega ou períneo.'], function (ctx) { return !sim(ctx, 'tosse') && !sim(ctx, 'coriza') && !sim(ctx, 'pele_vermelha'); }),
+      ['Aperte, olhe e repita o exame em 1 a 2 horas (prazo: opinião).', { erisipela_celulite: 1, sem_foco: -3, virose_inespecifica: -2 }, 'Refere dor intensa e localizada em membro, nádega ou períneo.'], ['Um risco a menos.', {}, 'Nega dor intensa localizada em membro, nádega ou períneo.'], function (ctx) { return !sim(ctx, 'tosse') && !sim(ctx, 'coriza') && !sim(ctx, 'pele_vermelha') && !caraDengue(ctx); }),
     pergunta('dor_despropor', 'A dor na pele é muito maior do que parece ao olhar?', true, 'Quando a infecção corre pela fáscia, o nervo sofre antes de a pele mudar.',
       ['Necrotizante até o cirurgião ver. Antibiótico e transferência já.', { erisipela_celulite: 2 }, 'Dor desproporcional ao aspecto da lesão.'], ['A favor de erisipela simples.', {}, 'Dor proporcional ao aspecto da lesão.'], function (ctx) { return sim(ctx, 'pele_vermelha') || alterado(ctx, 'pele_membros'); }),
     pergunta('exantema', 'Apareceram manchas pelo corpo?', true, 'Muda a lista: dengue, chikungunya, maculosa, sarampo, sífilis e remédio. Veja se somem ao apertar.',
@@ -516,7 +518,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     pergunta('panturrilha', 'A panturrilha dói ao apertar ou andar?', true, 'A leptospira inflama o músculo, e a panturrilha é o que mais dói. Uma perna só e inchada é outra coisa: trombose.',
       ['Leptospirose sobe.', { leptospirose: 2 }, 'Refere dor em panturrilhas.'], ['Não afasta.', {}, 'Nega dor em panturrilhas.'], function (ctx) { return sim(ctx, 'enchente_rato') || amarelo(ctx) || (moido(ctx) && !sim(ctx, 'coriza')); }),
     pergunta('ictericia_urina', 'A urina está escura ou o olho amarelo?', true, 'Bile que não sai ou sangue que se rompe. Com febre, nunca é virose simples.',
-      ['Leptospirose, via biliar, hepatite, malária ou febre amarela.', { leptospirose: 2, febre_amarela: 2, malaria: 1, foco_abdominal: 1, virose_inespecifica: -3, sem_foco: -3 }, 'Refere icterícia ou colúria.'], ['Bom sinal.', { febre_amarela: -1 }, 'Nega icterícia e colúria.'], function (ctx) { return exposto(ctx) || sim(ctx, 'dor_abdominal') || alterado(ctx, 'ictericia') || alterado(ctx, 'figado') || !curta(ctx) && respondida(ctx, 'inicio') || (moido(ctx) && semResfriado(ctx)); }),
+      ['Leptospirose, via biliar, hepatite, malária ou febre amarela.', { leptospirose: 2, febre_amarela: 2, malaria: 1, foco_abdominal: 1, virose_inespecifica: -3, sem_foco: -3 }, 'Refere icterícia ou colúria.'], ['Bom sinal.', { febre_amarela: -1 }, 'Nega icterícia e colúria.'], function (ctx) { return exposto(ctx) || sim(ctx, 'dor_abdominal') || alterado(ctx, 'ictericia') || alterado(ctx, 'figado') || !curta(ctx) && respondida(ctx, 'inicio') || (moido(ctx) && semResfriado(ctx) && !caraDengue(ctx)); }),
     // Sinais de alarme
     escolha('febre_passou', 'A febre já baixou sem remédio?', true, 'Na dengue, o vaso vaza quando a febre vai embora. Melhorar da febre e piorar do resto é o alerta.', [
       ['segue', 'Não, segue com febre', 'A fase crítica ainda pode vir.', {}, 'Mantém febre.'],
@@ -581,6 +583,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     PERGUNTAS.forEach(function (x) { if (SEMPRE.indexOf(x.id) >= 0) { x.sempre = true; } });
   }());
 
+  // Mesmo com choque na tela: sem estas, dengue grave vira sepse e recebe outro soro.
+  PERGUNTAS.forEach(function (p) { if (['inicio', 'corpo_dolorido', 'cefaleia', 'exantema', 'vomito'].indexOf(p.id) >= 0) { p.sempre = true; } });
+
   // ---------- Exame ----------
   function manobra(id, sistema, nome, como, essencial, porque, n, a, se) {
     var m = { id: id, sistema: sistema, manobra: nome, como: como, essencial: essencial, porque: porque, normal: { soap: n[0], efeitos: n[1] || {} }, alterado: { texto: a[0], soap: a[1], efeitos: a[2] || {} } };
@@ -608,19 +613,19 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     manobra('ausculta_pulmonar', 'Respiratório', 'Pulmão (alterado = estertor, sopro ou som abolido num ponto)', 'Costas, bases e axilas. Peça para tossir e ouça de novo. Chiado difuso não conta aqui.', true, 'Estertor que fica depois da tosse é alvéolo cheio. No idoso, pode ser o único sinal.',
       ['Murmúrio vesicular presente, sem ruídos adventícios localizados.', { pneumonia: -2 }], ['Pneumonia. Com galpão ou maculosa na história, pense em plasma no alvéolo.', 'Ruídos adventícios localizados à ausculta pulmonar.', { pneumonia: 4, influenza_covid: -1, virose_inespecifica: -3, sem_foco: -3 }]),
     manobra('ausculta_cardiaca', 'Circulatório', 'Coração (alterado = sopro que não se sabia)', 'Quatro focos. Sopro leve de febre some quando ela passa: ouça de novo.', true, 'Válvula infectada vaza. Febre acelera o sangue e cria sopro inocente.',
-      ['Ritmo regular, sem sopros.', { endocardite: -1 }], ['Repita sem febre. Se fica, ou se há prótese, droga ou petéquia: endocardite.', 'Sopro cardíaco sem registro prévio.', { endocardite: 3 }], function (ctx) { return semCara(ctx) || predisposto(ctx); }),
+      ['Ritmo regular, sem sopros.', { endocardite: -1 }], ['Repita sem febre. Se fica, ou se há prótese, droga ou petéquia: endocardite.', 'Sopro cardíaco sem registro prévio.', { endocardite: 3 }], function (ctx) { return (semCara(ctx) && !caraDengue(ctx)) || predisposto(ctx); }),
     manobra('orofaringe', 'Cabeça', 'Garganta (alterado = placa de pus ou amígdala empurrada para o meio)', 'Luz boa. Vermelhidão sozinha é vírus e conta como normal aqui.', true, 'Úvula torta quer dizer pus atrás da amígdala.',
-      ['Orofaringe sem exsudato ou assimetria.', { faringoamigdalite: -2 }], ['Conte o escore. Úvula desviada: abscesso.', 'Exsudato em amígdalas ou assimetria de orofaringe.', { faringoamigdalite: 3 }], function (ctx) { return sim(ctx, 'dor_garganta') || !focoClaro(ctx); }),
+      ['Orofaringe sem exsudato ou assimetria.', { faringoamigdalite: -2 }], ['Conte o escore. Úvula desviada: abscesso.', 'Exsudato em amígdalas ou assimetria de orofaringe.', { faringoamigdalite: 3 }], function (ctx) { return sim(ctx, 'dor_garganta') || (!focoClaro(ctx) && !caraDengue(ctx)); }),
     manobra('linfonodos', 'Pescoço', 'Ínguas (alterado = aumentadas ou doloridas)', 'Pescoço na frente e atrás, axila e virilha. Atrás e por todo lado sugere mononucleose, HIV ou linfoma.', true, 'O gânglio cresce perto da infecção. No corpo todo, a doença é geral.',
       ['Sem linfonodomegalias.', {}], ['Conta no escore da garganta. Generalizada: HIV, sífilis e mononucleose.', 'Linfonodomegalia palpável.', { faringoamigdalite: 1 }], function (ctx) { return sim(ctx, 'dor_garganta') || (respondida(ctx, 'inicio') && !curta(ctx)); }),
     manobra('abdome', 'Digestivo', 'Barriga (alterado = dor num ponto, defesa ou Murphy)', 'Quatro cantos, por último onde dói. Aperte embaixo da costela direita e peça para inspirar.', true, 'Dor com endereço é órgão inflamado. Dor difusa com barriga mole combina com dengue e vírus.',
-      ['Abdome flácido, sem dor localizada ou defesa.', { foco_abdominal: -2 }], ['Abra o capítulo de dor abdominal.', 'Dor localizada ou defesa à palpação abdominal.', { foco_abdominal: 4, virose_inespecifica: -3, sem_foco: -3 }], function (ctx) { return sim(ctx, 'dor_abdominal') || sim(ctx, 'vomito') || amarelo(ctx) || dengueSuspeita(ctx) || (semCara(ctx) && !pneumonia(ctx)); }),
+      ['Flácido, sem dor localizada ou defesa.', { foco_abdominal: -2 }], ['Abra o capítulo de dor abdominal.', 'Dor localizada ou defesa à palpação abdominal.', { foco_abdominal: 4, virose_inespecifica: -3, sem_foco: -3 }], function (ctx) { return sim(ctx, 'dor_abdominal') || sim(ctx, 'vomito') || amarelo(ctx) || dengueSuspeita(ctx) || (semCara(ctx) && !pneumonia(ctx)); }),
     manobra('figado', 'Digestivo', 'Fígado (alterado = mais de 2 cm abaixo da costela)', 'Suba a mão da crista ilíaca até a costela, na inspiração. O ultrassom ajuda.', true, 'Na dengue, fígado grande é sinal de alarme.',
       ['Fígado não palpável abaixo de 2 cm do rebordo costal.', {}], ['Dengue: grupo C. Com olho amarelo: TGO, TGP e coagulação.', 'Hepatomegalia maior que 2 cm do rebordo costal.', { dengue: 1, malaria: 1, sem_foco: -3 }], function (ctx) { return dengueSuspeita(ctx) || amarelo(ctx) || exposto(ctx); }),
     manobra('ictericia', 'Pele', 'Olho amarelo (alterado = esclera amarela)', 'Luz do dia, pálpebra puxada para baixo. Olho vermelho sem secreção também fala de leptospirose.', true, 'A esclera mostra bilirrubina antes da pele.',
       ['Escleras anictéricas.', { leptospirose: -1, febre_amarela: -1 }], ['Não é virose simples. Transferir.', 'Icterícia.', { leptospirose: 2, febre_amarela: 2, foco_abdominal: 1, malaria: 1, sem_foco: -3, virose_inespecifica: -3 }], semCara),
     manobra('giordano', 'Urinário', 'Giordano (alterado = dor viva ao bater no flanco)', 'Mão espalmada no flanco, soco leve com a outra. Compare os lados.', true, 'O rim inchado dói quando treme dentro da cápsula.',
-      ['Giordano negativo.', { pielonefrite: -1 }], ['Pielonefrite. Pergunte de pedra no rim.', 'Giordano positivo.', { pielonefrite: 4, virose_inespecifica: -3, sem_foco: -3 }], function (ctx) { return sim(ctx, 'disuria') || sim(ctx, 'dor_lombar') || (semCara(ctx) && !pneumonia(ctx)); }),
+      ['Giordano negativo.', { pielonefrite: -1 }], ['Pielonefrite. Pergunte de pedra no rim.', 'Giordano positivo.', { pielonefrite: 4, virose_inespecifica: -3, sem_foco: -3 }], function (ctx) { return sim(ctx, 'disuria') || sim(ctx, 'dor_lombar') || (semCara(ctx) && !pneumonia(ctx) && !caraDengue(ctx)); }),
     manobra('pele_membros', 'Pele', 'Pernas, pés e dobras (alterado = área vermelha e quente)', 'Tire meia e sapato. Olhe entre os dedos, a virilha, a nádega e a região sacra do acamado.', true, 'Erisipela e abscesso escondidos são a febre sem foco que tinha foco.',
       ['Membros sem hiperemia, calor ou edema assimétrico.', { erisipela_celulite: -2 }], ['Marque a borda com caneta. Procure bolha, roxo e estalido.', 'Área de hiperemia, calor e dor em pele.', { erisipela_celulite: 4, virose_inespecifica: -3, sem_foco: -3 }], function (ctx) { return semCara(ctx) || sim(ctx, 'pele_vermelha'); }),
     manobra('pele_necrose', 'Pele', 'Bolha, roxo, estalido ou área dormente (alterado = qualquer um)', 'Aperte em volta da borda. Estalido é gás. Teste a sensibilidade com uma gaze.', true, 'A pele morre porque o vaso da fáscia entupiu. A dormência vem depois da dor.',
@@ -1332,7 +1337,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     });
     var fechados = CRITERIOS.filter(function (k) { return gravidade(k.hipotese) === 'grave' && emAlgumMomento(ctx, k.quando); });
     var urgentes = fechados.filter(function (k) { return CASA_POSSIVEL.indexOf(k.hipotese) < 0; });
-    function saida(d, texto) { return { destino: d, texto: texto, motivos: motivos, faltam: faltam }; }
+    // casa: leptospirose leve e maculosa sem gravidade são hipóteses graves que podem ir, com tratamento feito.
+    function saida(d, texto) { return { destino: d, texto: texto, motivos: motivos, faltam: faltam, casa: d === 'alta' && leveCasa }; }
 
     if (!c) {
       if (transfere || urgentes.length) { return saida('transferencia', 'Transferir: há sinal de alarme, mesmo sem hipótese fechada. Acionar já.'); }

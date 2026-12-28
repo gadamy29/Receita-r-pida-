@@ -233,7 +233,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function paracetamois(dias, ate) {
     return [
       item('paracetamol', 'Paracetamol', '750 mg, comprimido', 4 * dias + ' comprimidos', 'Tomar 1 comprimido a cada 6 horas, ' + ate + ' Não tomar mais de 4 comprimidos por dia nem junto com antigripal ou outro remédio que tenha paracetamol.', true, evitaParacetamol(false), 'paracetamol',
-        fontes('ms_dengue') + ' | ' + DIAS_APP, { nota: 'São 3 g por dia, dentro do limite de febre.js.', atencao: 'Varfarina: controlar o INR.' }),
+        fontes('ms_dengue') + ' | ' + DIAS_APP, { nota: 'São 3 g por dia, dentro do limite diário.', atencao: 'Varfarina: controlar o INR.' }),
       item('paracetamol_figado', 'Paracetamol', '500 mg, comprimido', 3 * dias + ' comprimidos', 'Tomar 1 comprimido a cada 8 horas, ' + ate + ' Não tomar mais de 3 comprimidos por dia nem junto com antigripal ou outro remédio que tenha paracetamol. Não beber álcool.', true, evitaParacetamol(true), 'paracetamol em dose reduzida',
         fontes('ms_dengue') + ' | Limite de 2 g por dia no fígado doente: não confirmado | ' + DIAS_APP, { nota: 'Dose reduzida, para doença do fígado ou álcool.' })
     ];

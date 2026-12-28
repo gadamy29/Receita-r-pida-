@@ -799,7 +799,9 @@ function destinoDe(P) {
   const d = {destino: r.destino, texto: String(r.texto || '').replace(/^Destino a definir\s*[:.]?\s*/i, '').replace(/^./, m => m.toUpperCase()), motivos: lista(r.motivos), faltam: lista(r.faltam).filter(x => !lista(S.q.exame).some(e => e.id === x && ehUS(e)))};
   /* Transferência já decidida: não cobrar item que nem está na tela para responder. */
   if (d.destino === 'transferencia') d.faltam = d.faltam.filter(x => VITAIS.some(v => v[0] === x) || A.perguntas.concat(A.exame).some(p => p.id === x) || !lista(S.q.perguntas).concat(lista(S.q.exame)).some(p => p.id === x));
-  if (d.destino === 'alta' && (A.grave || A.redflags.some(f => f.agora))) { d.destino = 'a_definir'; d.texto = A.grave ? 'Houve critério grave neste atendimento: sem alta por enquanto.' : 'Há red flag em aberto: sem alta por enquanto.'; }
+  /* casa: o capítulo diz que esta hipótese grave pode ir com o tratamento feito (ex.: leptospirose sem alerta). */
+  const presa = A.grave && !(r.casa === true && A.grave.hipotese === P);
+  if (d.destino === 'alta' && (presa || A.redflags.some(f => f.agora))) { d.destino = 'a_definir'; d.texto = presa ? 'Houve critério grave neste atendimento: sem alta por enquanto.' : 'Há red flag em aberto: sem alta por enquanto.'; }
   if (d.destino === 'alta' && A.outros.length) { d.destino = 'a_definir'; d.texto = 'Há alerta em outro capítulo deste paciente: ' + A.outros.map(o => o.nome).join('; ') + '. Sem alta por enquanto.'; }
   if (d.destino === 'transferencia') d.faltam = d.faltam.filter(x => !A.opcionais.some(p => p.id === x));
   return d;
