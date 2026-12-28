@@ -493,7 +493,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     escolha('imagem_combinada', 'E a imagem do crânio?', true, 'Sem data marcada, a dor nova se perde.', [
       ['feita_normal', 'Feita, normal', 'Libera este ponto.', {}, 'Imagem de crânio realizada, sem alterações.'],
       ['marcada', 'Tem data marcada', 'Anote a data no papel.', {}, 'Imagem de crânio agendada com a referência.'],
-      ['nao', 'Ainda não', 'Fale com a referência antes da alta.', {}, 'Imagem de crânio ainda não combinada.']], function (ctx) { return pedeImagem(ctx) || (salvas(ctx) && !habitual(ctx)); }, false),
+      ['nao_feito', 'Ainda não', 'Fale com a referência antes da alta.', {}, 'Imagem de crânio ainda não combinada.']], function (ctx) { return (pedeImagem(ctx) || (salvas(ctx) && !habitual(ctx))) && (respondida(ctx, 'imagem_combinada') || (examinado(ctx, 'consciencia') && examinado(ctx, 'forca_face_fala') && examinado(ctx, 'rigidez_nuca'))); }, false),
     pergunta('triptano_nao_pode', 'Usa IMAO, ou tem doença grave do fígado, má circulação nas pernas ou enxaqueca que paralisa?', true, 'Qualquer um deles veta o triptano: ele aperta artéria e se acumula.',
       ['Sem triptano.', {}, 'Contraindicação a triptano referida.'], ['Uma trava a menos.', {}, 'Nega IMAO, hepatopatia grave, doença arterial periférica e enxaqueca hemiplégica.'], function (ctx) { return salvas(ctx) || (enxaqueca(ctx) && nao(ctx, 'dor_controlada')); }, false),
     pergunta('ergot_triptano_24h', 'Tomou triptano ou ergotamina em 24 horas?', true, 'Sumatriptana, naratriptana ou remédio com ergotamina. Os dois apertam a artéria, e juntos podem fechá-la.',
@@ -722,6 +722,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       .forEach(function (x) { if (tem(ctx, x[0])) { L.push(x[1]); } });
     if (gestante(ctx)) { L.push('gestação'); }
     if (anos(ctx, 65)) { L.push('65 anos ou mais'); }
+    if (sv(ctx, 'pas') === null) { L.push('falta medir a pressão'); }
+    if (!anos(ctx, 0)) { L.push('falta a idade'); }
     if (febreQ(ctx)) { L.push('febre: dengue não afastada'); }
     if (paAlta(ctx)) { L.push('pressão muito alta'); }
     if (malPerfundido(ctx)) { L.push('má perfusão'); }
@@ -1011,7 +1013,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         passo(2, 'notificar_dengue', 'Suspeita de dengue: notificar. Não esperar o exame.', 'Notificar suspeita', null, 'A vigilância precisa saber onde está o mosquito.', 'ms_dengue', dengue),
         metoclopramida(2),
         passo(3, 'reexame', 'Repetir nuca, pele e consciência antes de sair.', 'Nuca e pele antes da alta', null, 'A meningite do começo parece virose. Duas olhadas separam melhor que uma.', 'raciocinio'),
-        passo(4, 'casa', 'Explicar o retorno por escrito.', 'Retorno explicado', 'Voltar se: confusão, vômito que não para, dor forte na barriga, sangramento, mancha roxa, pescoço duro, tontura ao levantar. Atenção ao dia em que a febre baixa. Dengue: volta para reavaliar em 24 a 48 horas (prazo não confirmado).', 'Na dengue, a fase perigosa começa quando a febre vai embora.', 'ms_dengue')),
+        passo(4, 'casa', 'Explicar o retorno por escrito.', 'Retorno explicado', 'Voltar se: confusão, vômito que não para, dor forte na barriga, sangramento, mancha roxa, pescoço duro, tontura ao levantar. Atenção ao dia em que a febre baixa. Dengue: volta no dia em que a febre baixar ou no 5º dia; com fator de risco, todo dia.', 'Na dengue, a fase perigosa começa quando a febre vai embora.', 'ms_dengue', function (ctx) { return !dengueAlarme(ctx).length; })),
       seNaoResponder: [rever('Dor forte que não cede com a febre baixa: pense em meningite de novo.', 'A dor da virose melhora quando a febre cai.')],
       evitar: [evitar('Anti-inflamatório e AAS.', 'Se for dengue, a plaqueta já está baixa.', 'ms_dengue'), evitar('Antibiótico "para garantir".', 'Meia dose esconde a meningite e atrapalha a cultura.', 'raciocinio')],
       criteriosAlta: ['Alerta, nuca livre, sem mancha roxa', 'Nenhum sinal de alarme da dengue', 'Bebe líquido', 'Dor e febre cederam', 'Alguém em casa para observar'],
@@ -1240,7 +1242,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     // O que trava a conclusão, na ordem: sem exame neurológico não há conclusão benigna. No grave que já tem tratamento definido, nada trava.
     antesDeConcluir: function (ctx) {
       if (graveFechado(ctx)) { return []; }
-      return ['consciencia', 'forca_face_fala', 'pupilas', 'rigidez_nuca', 'marcha_equilibrio'].filter(function (id) { return !examinado(ctx, id); });
+      var L = ['consciencia', 'forca_face_fala', 'pupilas', 'rigidez_nuca', 'marcha_equilibrio'].filter(function (id) { return !examinado(ctx, id); });
+      // Depois do exame: é aqui, falando com a referência, que se responde sobre a imagem.
+      if (!L.length && (pedeImagem(ctx) || (salvas(ctx) && !habitual(ctx))) && !imagemResolvida(ctx) && !op(ctx, 'imagem_combinada', 'marcada')) { L.push('imagem_combinada'); }
+      return L;
     },
     comum: true,   // queixa do dia a dia: aparece primeiro na entrada
     hipoteses: HIPOTESES,

@@ -178,7 +178,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'ecg', nome: 'ECG de 12 derivações', prioridade: 'pedir',
       se: function (ctx) { return !feito(ctx, 'ecg_co') && !r(ctx, 'ecg_resultado') && quadroUm(ctx, ['intoxicacao_co', 'hsa']); },
-      motivo: 'O monóxido tira oxigênio do coração. A hemorragia no cérebro solta adrenalina, que também machuca o coração e muda o ST.',
+      motivo: function (ctx) { return quadro(ctx, 'intoxicacao_co') ? 'O monóxido tira oxigênio do coração.' : 'A hemorragia no cérebro solta adrenalina, que machuca o coração e muda o ST.'; },
       muda: 'No monóxido, isquemia ou arritmia pesa para câmara hiperbárica. Na hemorragia, ST alterado não é ordem de AAS: antiagregante ou heparina aqui pode matar. Primeiro a tomografia.',
       seNormal: 'Não afasta nenhuma das duas.',
       quando: 'Na chegada, enquanto a vaga é acionada. Repetir se houver dor no peito ou mudança no monitor.',
@@ -294,7 +294,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'hemograma', nome: 'Hemograma com plaquetas e hematócrito', prioridade: 'pedir',
       se: function (ctx) { return !(lab(ctx, 'plaquetas') !== null && lab(ctx, 'hematocrito') !== null) && !feito(ctx, 'hemograma_dengue') && precisaPlaquetas(ctx); },
-      motivo: 'Na dengue, hematócrito que sobe é plasma saindo do vaso, e plaqueta que cai acompanha. Na gestante com pressão alta, plaqueta baixa levanta HELLP. Na febre com pontos roxos, mede o tamanho do problema.',
+      motivo: function (ctx) { return quadro(ctx, 'pre_eclampsia') ? 'Na gestante com pressão alta, plaqueta baixa levanta HELLP.' : quadro(ctx, 'meningite') ? 'Mede o tamanho da infecção e a plaqueta antes da punção.' : 'Na dengue, hematócrito que sobe é plasma saindo do vaso, e a plaqueta que cai acompanha.'; },
       muda: 'Dengue com hematócrito alto ou subindo: passa a ser conduzida como grupo C, com soro na veia e internação. Plaqueta baixa na gestante: maternidade já. Na meningite, não muda a primeira dose.',
       seNormal: 'Leucócito normal não afasta meningite. Dengue no começo pode vir normal: o que vale é a comparação com o próximo.',
       quando: 'Dengue com doença de base, gestação, idade, pele que sangra ou alarme: hoje, com o resultado antes da alta. Grupo B sem alteração: reavaliar todo dia até 48 horas depois de a febre cair. Grupo C: hematócrito de novo em 2 horas.',
@@ -332,7 +332,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       fonte: fontes(F.msMening, F.einstein, RAC)
     },
     {
-      id: 'vhs', nome: 'VHS', prioridade: 'pedir',
+      id: 'vhs', nome: 'VHS', paraCasa: true, prioridade: 'pedir',
       se: function (ctx) { return lab(ctx, 'vhs') === null && pedeVhs(ctx); },
       motivo: 'Depois dos 50, dor nova pode ser arterite temporal. A inflamação enche o sangue de proteína, as hemácias grudam e descem mais rápido no tubo.',
       muda: 'Alta com mandíbula que cansa, artéria dolorida ou visão ruim: apoia arterite, e o corticoide já deve ter sido dado. Alta sem nenhum desses: palpar de novo e avaliar com especialista em dias.',
@@ -342,7 +342,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       fonte: fontes(F.vhs, F.bsr, RAC)
     },
     {
-      id: 'pcr', nome: 'PCR', prioridade: 'pedir',
+      id: 'pcr', nome: 'PCR', paraCasa: true, prioridade: 'pedir',
       se: function (ctx) { return lab(ctx, 'pcr') === null && pedeVhs(ctx); },
       motivo: 'Faz par com a VHS. Sobe e desce mais rápido e sofre menos com anemia e idade.',
       muda: 'Uma das duas alta já mantém a suspeita. As duas normais, sem sinal clínico, deixam arterite pouco provável.',
@@ -356,7 +356,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       se: function (ctx) {
         return lab(ctx, 'creatinina') === null && (quadroUm(ctx, ['pre_eclampsia', 'emergencia_hipertensiva', 'meningite', 'hipertensao_intracraniana']) || dengueAlarme(ctx) || (tem(ctx, 'drc') && (grave(ctx) || dengue(ctx))));
       },
-      motivo: 'Mostra se a pressão alta feriu o rim, na gestante e fora dela. Decide a dose de magnésio e o contraste da imagem.',
+      motivo: function (ctx) { return quadro(ctx, 'pre_eclampsia') ? 'Mostra se a pressão feriu o rim. Decide a manutenção do magnésio.' : quadro(ctx, 'meningite') ? 'O rim decide o intervalo do aciclovir e do antibiótico.' : dengueAlarme(ctx) ? 'Sem plasma no vaso, o rim sofre primeiro.' : 'Mostra se a pressão alta feriu o rim e se cabe contraste na imagem.'; },
       muda: 'Alta na gestante: sinal de gravidade, e o magnésio se acumula: combinar a dose. Alta com pressão muito alta: o rim também está sofrendo.',
       seNormal: 'Demora horas para subir. Na gestante, valor "normal" de adulto já pode ser alto.',
       quando: 'Na chegada, sem atrasar magnésio, antibiótico ou vaga.',
@@ -366,7 +366,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     {
       id: 'tgo_tgp', nome: 'TGO e TGP', prioridade: 'pedir',
       se: function (ctx) { return !feito(ctx, 'exames_pe') && !(lab(ctx, 'tgo') !== null && lab(ctx, 'tgp') !== null) && (quadro(ctx, 'pre_eclampsia') || dengueAlarme(ctx)); },
-      motivo: 'Na pré-eclâmpsia, o vaso do fígado fecha e a célula rompe. Com plaqueta baixa, é HELLP. Na dengue com alarme, o protocolo pede transaminases e albumina junto do hemograma.',
+      motivo: function (ctx) { return quadro(ctx, 'pre_eclampsia') ? 'Na pré-eclâmpsia, o vaso do fígado fecha e a célula rompe. Com plaqueta baixa, é HELLP.' : 'Na dengue com alarme, o fígado pode ser atingido: o protocolo pede transaminases e albumina.'; },
       muda: 'Alta na gestante: gravidade, magnésio e maternidade já, mesmo com pressão pouco alta. Na dengue, fígado atingido: rever paracetamol.',
       seNormal: 'Não afasta pré-eclâmpsia. Se a dor na barriga aparecer depois, repetir.',
       quando: 'Na chegada. Repetir na maternidade.',

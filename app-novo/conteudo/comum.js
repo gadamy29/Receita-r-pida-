@@ -1,0 +1,51 @@
+/* Segurança que vale para qualquer queixa: saturação baixa e glicemia baixa sempre têm conduta.
+   Entra depois dos capítulos e só completa o que o capítulo não trata. Capítulos com regra própria ficam de fora. */
+window.RR = window.RR || {};
+(function () {
+  'use strict';
+  var FORA = { oxigenio: ['choque', 'reacao-alergica', 'dispneia'], glicose: ['choque', 'reacao-alergica'] };
+  var ACAO = 'Corrija agora: glicose 50%, 50 a 100 mL EV em bolus. Examine de novo antes de concluir.';
+  function n(ctx, k) { var v = ctx && ctx.sv ? ctx.sv[k] : null; return typeof v === 'number' && isFinite(v) ? v : null; }
+  function satBaixa(ctx) { var s = n(ctx, 'spo2'); return s !== null && s < 94; }
+  function satGrave(ctx) { var s = n(ctx, 'spo2'); return s !== null && s < 90; }
+  function hipo(ctx) { var g = n(ctx, 'hgt'); return g !== null && g < 70; }
+  function visivel(p, ctx) { try { return !p.se || !!p.se(ctx); } catch (e) { return false; } }
+  // Só aparece se nenhum outro passo visível já faz o mesmo.
+  function semOutro(passos, eu, re, quando) {
+    return function (ctx) { return quando(ctx) && !passos.some(function (p) { return p && p !== eu && re.test(String(p.id)) && visivel(p, ctx); }); };
+  }
+  Object.keys(RR.queixas || {}).forEach(function (id) {
+    var q = RR.queixas[id];
+    if (!q || !q.condutas || !Array.isArray(q.redflags)) { return; }
+    var ox = FORA.oxigenio.indexOf(id) < 0, gl = FORA.glicose.indexOf(id) < 0;
+    q.fontes = q.fontes || {};
+    q.fontes.comum_o2 = { texto: 'Alvo de saturação: British Thoracic Society, oxigênio em adultos (lida em parte no capítulo de dispneia)', ano: 2017, url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5531304' };
+    q.fontes.comum_hipo = { texto: 'Manual MSD, versão profissional: hipoglicemia (glicose 50%, 50 a 100 mL EV)', ano: 'não confirmado', url: 'https://www.msdmanuals.com/pt/profissional/endocrinologia/diabetes-melito-e-hipoglicemia/hipoglicemia' };
+    q.fontes.comum_regra = { texto: 'Regra do app, sem fonte aberta', ano: 'não confirmado', url: '' };
+    Object.keys(q.condutas).forEach(function (h) {
+      var passos = q.condutas[h].passos;
+      if (!Array.isArray(passos)) { return; }
+      if (gl) {
+        var g = { ordem: -2, id: 'glicose_comum', texto: 'Glicemia baixa: corrigir agora e examinar de novo.', doseCurta: function () { return 'Glicemia baixa: glicose 50% EV'; },
+          dose: function () { return 'Glicose 50%, 50 a 100 mL EV em bolus, em veia calibrosa. Acordado e engolindo bem: açúcar ou suco por boca. Repetir a glicemia em 15 min (intervalo não confirmado).'; },
+          porque: 'O cérebro vive de açúcar. A falta dele imita AVC, ansiedade e quase tudo.', fonte: 'comum_hipo', conferir: true };
+        g.se = semOutro(passos, g, /hipoglic|glicose/, hipo); passos.unshift(g);
+      }
+      if (ox) {
+        var o = { ordem: -1, id: 'oxigenio_comum', texto: 'Saturação baixa: oxigênio agora e procurar a causa.', doseCurta: function () { return 'Oxigênio: alvo de 94 a 98% (DPOC: 88 a 92%)'; },
+          dose: function () { return 'Titular pelo oxímetro: 94 a 98%. Em quem tem DPOC, 88 a 92%, porque pode reter gás carbônico. Muito baixa: máscara com reservatório.'; },
+          porque: 'Esta queixa sozinha não baixa a saturação. Confira o oxímetro, ausculte e abra o capítulo de dispneia.', fonte: 'comum_o2', conferir: true };
+        o.se = semOutro(passos, o, /oxig|^o2/, satBaixa); passos.unshift(o);
+      }
+    });
+    function tem(f) { return q.redflags.some(function (x) { return x.id === f; }); }
+    if (ox) {
+      q.redflags.push({ id: 'rf_spo2_comum', quando: function (ctx) { return satGrave(ctx); }, texto: 'Saturação muito baixa.', acao: 'Oxigênio agora, alvo de 94 a 98% (DPOC: 88 a 92%). Procure a causa: abra o capítulo de dispneia.', fonte: 'comum_regra', duvida: true, guarda: true });
+    }
+    if (gl) {
+      var ex = q.redflags.filter(function (x) { return x.id === 'rf_hipoglicemia'; })[0];
+      if (ex) { ex.faixa = true; ex.acao = ACAO; }
+      else { q.redflags.push({ id: 'rf_hipoglicemia', quando: hipo, texto: 'Glicemia baixa.', acao: ACAO, fonte: 'comum_hipo', duvida: true, faixa: true }); }
+    }
+  });
+})();

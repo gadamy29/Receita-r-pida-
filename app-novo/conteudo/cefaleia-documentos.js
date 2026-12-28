@@ -331,7 +331,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   // Soro nasal e antibiótico têm frase própria no plano; nos outros, o id é o nome do remédio
   function paraCasa(ctx, hip) {
-    var l = (receita[hip] || []).map(function (i) { return i.id; }).filter(function (id) { return !em(id, ['soro_nasal', 'amoxiclav']) && naReceita(ctx, hip, id); });
+    var l = (receita[hip] || []).map(function (i) { return i.id; }).filter(function (id) { return !em(id, ['soro_nasal', 'amoxiclav', 'amoxicilina']) && naReceita(ctx, hip, id); });
     return l.length ? 'Para casa: ' + l.join(', ') + ', conforme receita' : 'Analgésico para casa a definir antes da saída';
   }
 
@@ -342,7 +342,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     hipertensao_intracraniana: 'trombose venosa cerebral, hematoma subdural', trombose_venosa: 'enxaqueca, tumor, pré-eclâmpsia', disseccao_cervical: 'cervicalgia muscular, cefaleia em salvas, AVC de outra causa',
     arterite_temporal: 'glaucoma agudo, cefaleia tensional, neuralgia do trigêmeo', glaucoma_agudo: 'uveíte, cefaleia em salvas, enxaqueca', intoxicacao_co: 'síndrome gripal, enxaqueca', emergencia_hipertensiva: 'AVC hemorrágico, trombose venosa cerebral, encefalite',
     pre_eclampsia: 'enxaqueca, trombose venosa cerebral, hipertensão crônica', trauma_craniano: 'hematoma subdural, hematoma extradural, lesão cervical', enxaqueca: 'cefaleia tensional, hemorragia subaracnóidea', salvas: 'glaucoma agudo, dissecção de carótida, neuralgia do trigêmeo',
-    virose_dengue: 'dengue, meningite, influenza', tensional: 'enxaqueca, uso excessivo de analgésico', sinusite: 'enxaqueca, cefaleia tensional, dor dentária', abuso_analgesico: 'enxaqueca crônica, hipertensão intracraniana', neuralgia: 'herpes-zóster, dor dentária, cefaleia em salvas', inespecifica: 'enxaqueca, cefaleia tensional'
+    virose_dengue: 'influenza, covid-19, meningite', tensional: 'enxaqueca, uso excessivo de analgésico', sinusite: 'enxaqueca, cefaleia tensional, dor dentária', abuso_analgesico: 'enxaqueca crônica, hipertensão intracraniana', neuralgia: 'herpes-zóster, dor dentária, cefaleia em salvas', inespecifica: 'enxaqueca, cefaleia tensional'
   };
   var hipoteses = {};
   Object.keys(DD).forEach(function (id) { hipoteses[id] = { dd: DD[id] }; });
@@ -649,7 +649,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       case 'sinusite':
         if (alertaEm(ctx, 'rf_sinusite')) return ['Antimicrobiano EV a combinar com a referência, por possível extensão para a órbita', 'Tomografia com contraste na referência, hoje', analgesia(ctx, hip), monitor];
         return [transf ? REVER : '', alta ? paraCasa(ctx, hip) : analgesia(ctx, hip), alta ? '' : aine(ctx, hip), 'Lavagem nasal com SF 0,9%',
-          liberado(ctx, hip, 'sem_antibiotico') ? 'Sem antimicrobiano: provável causa viral' : liberado(ctx, hip, 'antibiotico_sinusite') ? (naReceita(ctx, hip, 'amoxiclav') ? 'Amoxicilina com clavulanato por 7 dias, conforme receita' : 'Antimicrobiano oral indicado: definir nome, dose e duração antes da saída') : 'Definir a duração dos sintomas nasais para decidir o antimicrobiano',
+          liberado(ctx, hip, 'sem_antibiotico') ? 'Sem antimicrobiano: provável causa viral' : liberado(ctx, hip, 'antibiotico_sinusite') ? (naReceita(ctx, hip, 'amoxicilina') ? 'Amoxicilina por 7 dias, conforme receita' : naReceita(ctx, hip, 'amoxiclav') ? 'Amoxicilina com clavulanato por 7 dias, conforme receita' : 'Antimicrobiano oral indicado: definir nome, dose e duração antes da saída') : 'Definir a duração dos sintomas nasais para decidir o antimicrobiano',
           'Sem radiografia de seios da face', monitor];
       case 'abuso_analgesico':
         return [transf ? REVER : '', 'Suspender o analgésico usado em excesso: nome ' + VAZIO, 'Opioide, barbitúrico ou calmante de uso diário: retirada gradual, com acompanhamento', alta ? (naReceita(ctx, hip, 'metoclopramida') ? 'Metoclopramida se náusea, conforme receita' : '') : antiemetico(ctx, hip),
@@ -839,6 +839,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       antesDoFim('Volte na hora se tiver dor forte na barriga, vômito que não para, sangramento, tontura ao levantar, muito sono ou pouca urina.');
     }
     if (hip === 'enxaqueca' && tem(ctx, 'estrogenio') && op(ctx, 'aura') === 'sim') antesDoFim('Você tem enxaqueca com aura e usa hormônio com estrogênio. Os dois juntos aumentam o risco de AVC: converse sobre trocar o método. Não fique sem proteção até a consulta.');
+    if (hip === 'sinusite' && op(ctx, 'sinusite_10dias') === 'sim') {
+      l = l.map(function (x) {
+        if (/Quase sempre é vírus/.test(x)) { return 'O nariz inchado prende a secreção, e a pressão dói no rosto. Depois de 10 dias, costuma haver bactéria: por isso o antibiótico.'; }
+        return /Marque retorno se passar de 10 dias/.test(x) ? 'Volte se não melhorar em 3 dias de antibiótico.' : x;
+      });
+    }
+    if (op(ctx, 'imagem_combinada') === 'marcada') antesDoFim('Sua tomografia da cabeça está marcada para ' + VAZIO + ', em ' + VAZIO + '. Não falte, mesmo sem dor.');
     if (hip === 'tensional' && liberado(ctx, hip, 'vhs') && lab(ctx, 'vhs') === null) antesDoFim('Faça os exames de sangue pedidos nesta semana.');
     if (hip === 'sinusite' && naReceita(ctx, hip, 'amoxiclav')) antesDoFim('Tome o antibiótico até o fim, mesmo que melhore antes.');
     if (emCasa(hip) && paAlta(ctx)) antesDoFim('Sua pressão estava alta. Meça de novo na unidade de saúde nos próximos dias e não pare os remédios da pressão.');
@@ -976,7 +983,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     frases: frases,
     sintomas: { confusao: 'confusão mental', vomito_persistente: 'vômitos persistentes' },
     // Só pergunta que não é essencial pode vir pronta
-    tipico: { enxaqueca: { aura: 'nao' } },
+    tipico: {},
     contradizTipico: function (ctx, hip, id) { return id === 'aura' && tem(ctx, 'estrogenio'); },   // com estrogênio, a aura muda a conduta: perguntar
     ajustarHipotese: function (ctx, hip) { return ajustar(ctx, hip); },
     alergias: { alergia_aas_marcada: { sim: 'AAS, dipirona ou anti-inflamatório, substância ' + VAZIO }, alergia_betalactamico: { sim: 'betalactâmico, com reação grave', nao: 'nega reação grave a betalactâmico' } },
@@ -1020,7 +1027,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       switch (hip) {
         case 'enxaqueca': return 'Retorno se a dor não ceder com a receita ou mudar de padrão; imediato se houver ' + comum;
         case 'virose_dengue': return (dengue(ctx) ? (calcular('dengueB', ctx) === true ? 'Retorno diário até 48 horas após o fim da febre' : 'Retorno no dia da queda da febre ou no 5º dia') + '; imediato se houver dor abdominal intensa, vômitos persistentes, sangramento, tontura ao levantar, ' : 'Retorno imediato se houver vômitos persistentes, petéquias, ') + comum;
-        case 'sinusite': return 'Retorno se passar de 10 dias ou piorar após melhora; imediato se houver edema periorbitário, diplopia, edema frontal, ' + comum;
+        case 'sinusite': return (op(ctx, 'sinusite_10dias') === 'sim' ? 'Retorno se não melhorar em 3 dias de antimicrobiano (prazo: regra do app); imediato' : 'Retorno se passar de 10 dias ou piorar após melhora; imediato') + ' se houver edema periorbitário, diplopia, edema frontal, ' + comum;
         case 'trauma_craniano': return 'Retorno imediato nas primeiras 24 horas ou depois, se houver vômitos repetidos, sonolência, cefaleia progressiva, déficit neurológico, convulsão ou saída de líquido pelo nariz ou ouvido';
         case 'inespecifica': return 'Consulta em até 1 semana; retorno imediato se houver ' + comum;
         default: return 'Retorno imediato se houver ' + comum;

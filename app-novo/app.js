@@ -37,7 +37,7 @@ const VITAIS = [
   ['pas', 'PA sistólica', 'mmHg', 30, 300], ['pad', 'PA diastólica', 'mmHg', 10, 200], ['pasHabitual', 'PAS habitual', 'mmHg', 30, 300],
   ['fc', 'FC', 'bpm', 10, 300], ['fr', 'FR', 'irpm', 2, 90],
   ['spo2', 'SpO₂', '%', 30, 100], ['tax', 'Temp. axilar', '°C', 25, 45],
-  ['glasgow', 'Glasgow', '3 a 15', 3, 15], ['hgt', 'HGT', 'mg/dL', 5, 1200]
+  ['glasgow', 'Glasgow', '3 a 15', 3, 15], ['hgt', 'HGT', 'mg/dL', 10, 1200]
 ];
 const LIM_PAC = {idade: ['Idade', 0, 120], peso: ['Peso', 2, 400], igSemanas: ['Semanas de gestação', 1, 44]};
 const LIM_LAB = [
@@ -737,7 +737,8 @@ function pintarExame() {
 }
 
 function pedidos() {
-  return lista((RR.exames[S.q.id] || {}).pedir).filter(x => visivel(x, 'Exame'));
+  /* motivo pode ser função: o porquê é o do caso, não o de todas as doenças. */
+  return lista((RR.exames[S.q.id] || {}).pedir).filter(x => visivel(x, 'Exame')).map(x => typeof x.motivo === 'function' ? Object.assign({}, x, {motivo: tentar('Exame ' + x.id, () => x.motivo(S.ctx), '')}) : x);
 }
 /* Exame que a conversa já respondeu não vem marcado. "Ainda não fiz" não conta como feito. */
 const tem2 = (id, vs) => vs.indexOf(S.ctx.r[id]) >= 0, ECG_LIDO = ['normal', 'isquemia'];
@@ -1344,7 +1345,7 @@ function textoPasso(x) {
 }
 function pintarFaixaProf() {
   const f = $('#faixa'), g = A.grave, outra = faixaOutra();
-  const alm = A.alarme.concat(A.redflags.filter(x => x.duvida && x.guarda));
+  const alm = A.alarme.concat(A.redflags.filter(x => x.duvida && (x.guarda || x.faixa)));
   if (!g && alm.length) {   // alarme sem critério grave fechado: fica à vista, com os primeiros passos da hipótese mais provável
     const r = alm[0], d = destinoDe(A.principal && !A.aberta ? A.principal : null), n = alm.length - 1, P = A.principal && !A.aberta ? A.principal : null;
     const ps = !P || menor() || S.etapa === 'conclusao' ? [] : passosDe((S.q.condutas || {})[P], P, 'p').filter(x => visivel(x.p, 'Passo') && !passoFeito(x, P)).slice(0, 3);
@@ -1439,7 +1440,7 @@ function sugeridos() {
   if (!A || menor() || !A.principal && !semLider() && !A.alarme.length) return [];
   const d = destinoDe(A.principal).destino, ped = pedidos().some(x => x.prioridade !== 'nao_pedir' && pedido(x)) ? ['pedido'] : [];
   if (d === 'transferencia') return ['soap', 'encaminhamento', 'clm'];
-  if (d === 'alta') return ['soap'].concat(textoDoc('receita').trim() ? ['receita'] : [], sugestaoAt() && sugestaoAt().dias > 0 ? ['atestado'] : []);
+  if (d === 'alta') return ['soap'].concat(textoDoc('receita').trim() ? ['receita'] : [], sugestaoAt() && sugestaoAt().dias > 0 ? ['atestado'] : [], pedidos().some(x => x.paraCasa && pedido(x)) ? ['pedido'] : []);
   return ['soap'].concat(ped);
 }
 function pintarDocs() {

@@ -43,3 +43,11 @@ Cada queixa tem, além das hipóteses que conduzem o raciocínio, a lista de tod
 23. Red flag de crise grave que não transfere leva `guarda = true` para não ser esquecida quando os vitais melhoram.
 24. Laboratório digitado também barra a alta. Observação diz qual dado impede.
 25. Dois achados diferentes não dividem a mesma manobra se mudam remédios diferentes.
+
+## Lições da cefaleia
+- O motivo do exame pode ser função de `ctx`: escrever o motivo da doença daquele paciente.
+- Exame com `paraCasa: true` sai marcado no pedido na alta.
+- Pergunta que depende da referência entra em `antesDeConcluir`, depois do exame físico.
+- O texto do paciente muda junto com a receita (com e sem antibiótico).
+- O SOAP só nega o que foi perguntado.
+- Saturação e glicemia baixas já vêm do `comum.js`.
