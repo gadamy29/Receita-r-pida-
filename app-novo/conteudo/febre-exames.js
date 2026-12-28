@@ -745,7 +745,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       baixo: 'Anemia ou sangramento. Na dengue, se cai e ele piora, está sangrando. Na malária, hemácia rompida. Na febre longa: endocardite, linfoma ou tuberculose. Na gestante, parte é diluição.',
       falseia: 'Normal pode esconder vazamento em quem era anêmico ou está grávida: comparar com exame antigo e com o próximo. Média do Ministério: 42 na mulher e 46 no homem, com variação de 6 a 7. Soro dilui. Garrote demorado concentra.',
       critico: { abaixo: 19, acima: 61, fonte: F.critico },
-      fonte: fontes(F.hemograma, F.dengue, F.hanta, F.gestacao, RAC, 'Corte na dengue de 50 e 44: regra do app. O manual não dá percentual de hemoconcentração no trecho lido; o de hantavirose usa acima de 45')
+      fonte: fontes(F.hemograma, F.dengue, F.hanta, F.gestacao, RAC, 'Na dengue, acima de 50 e 44 é limite para repetir em 2 horas; acima de 53 e 48 (topo da faixa do Ministério) é sinal de alarme. Uso dos cortes: regra do app. O manual não dá percentual de hemoconcentração no trecho lido; o de hantavirose usa acima de 45')
     },
     {
       id: 'plaquetas', nome: 'Plaquetas', unidade: '/mm³', passo: 1000,
