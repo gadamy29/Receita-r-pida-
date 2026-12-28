@@ -47,7 +47,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function medidas(ctx) { return ctx && Array.isArray(ctx.medidas) ? ctx.medidas.filter(Boolean) : []; }
   function momentos(ctx) {
     var agora = parte(ctx, 'r'), fixas = {};
-    if (agora.glasgow_habitual) { fixas.glasgow_habitual = agora.glasgow_habitual; }
+    // Resposta que vale para o caso todo: exame que saiu depois, vacina lembrada depois.
+    ['glasgow_habitual', 'teste_malaria', 'tomou_vacina_amarela'].forEach(function (k) { if (agora[k]) { fixas[k] = agora[k]; } });
     return [ctx || {}].concat(medidas(ctx).map(function (m) {
       return Object.assign({}, ctx, { sv: m.sv || {}, e: m.e || {}, r: Object.assign({}, m.r || agora, fixas), c: m.c || parte(ctx, 'c') });
     }));
@@ -184,6 +185,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     i(sim(ctx, 'vomito_persistente'), 'vômitos frequentes');
     i(amarelo(ctx), 'icterícia');
     i(labAbaixo(ctx, 'plaquetas', 100000), 'plaquetas abaixo de 100.000 (corte: regra do app)');
+    i(labAbaixo(ctx, 'leucocitos', 4000) || labAcima(ctx, 'leucocitos', 10000), 'leucócitos abaixo de 4.000 ou acima de 10.000');
     return L;
   }
   function maculosa(ctx) {
@@ -196,7 +198,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function vacinado(ctx) { return tem(ctx, 'vacina_amarela') || sim(ctx, 'tomou_vacina_amarela'); }
   function riscoAmarela(ctx) { return curta(ctx) && (sim(ctx, 'carrapato_mata') || sim(ctx, 'viagem_malaria')); }
-  function amarela(ctx) { return riscoAmarela(ctx) && (amarelo(ctx) || (sim(ctx, 'sangramento') && !vacinado(ctx)) || (labAcima(ctx, 'tgo', 499) && !vacinado(ctx))); }
+  function amarela(ctx) { return riscoAmarela(ctx) && (amarelo(ctx) || (sim(ctx, 'sangramento') && !vacinado(ctx)) || ((labAcima(ctx, 'tgo', 499) || labAcima(ctx, 'tgp', 499)) && !vacinado(ctx))); }
   function malaria(ctx) { return sim(ctx, 'viagem_malaria') && !op(ctx, 'teste_malaria', 'negativo'); }
   function malariaGrave(ctx) { return malaria(ctx) && (consciencia(ctx) || malPerfundido(ctx) || respira(ctx) || amarelo(ctx) || sim(ctx, 'dor_abdominal') || sim(ctx, 'vomito_persistente') || sim(ctx, 'urina_pouca') || sim(ctx, 'sangramento') || abaixo(ctx, 'hgt', 70)); }
   // Exposição rural sozinha é comum aqui: só fecha com sinal de pulmão ou de sangue.
@@ -207,7 +209,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Ponto roxo em quem está bem e parece dengue não é meningococo. Com choque, nuca ou sonolência, é até afastar.
   function purpura(ctx) { return alterado(ctx, 'petequias') && (malPerfundido(ctx) || alterado(ctx, 'rigidez_nuca') || consciencia(ctx) || (alterado(ctx, 'estado_geral') && !dengueSuspeita(ctx) && !maculosa(ctx))); }
   function meningite(ctx) { return alterado(ctx, 'rigidez_nuca') || purpura(ctx) || (consciencia(ctx) && (cabeca(ctx) || (!focoClaro(ctx) && !malPerfundido(ctx) && !respira(ctx)))); }
-  function neutropenia(ctx) { var n = lab(ctx, 'neutrofilos'); return (quimio(ctx) && !(n !== null && n >= 1000)) || (n !== null && n < 500); }
+  function neutropenia(ctx) { var n = lab(ctx, 'neutrofilos'); return (quimio(ctx) && !(n !== null && n >= 1000)) || (n !== null && n < 500 && n > 100); }   // até 100 sem quimioterapia pode ser porcentagem: só barra a alta
   function predisposto(ctx) { return algumDe(ctx, ['protese_valvar', 'droga_injetavel']) || tem(ctx, 'cateter'); }
   function endocardite(ctx) {
     var sopro = alterado(ctx, 'ausculta_cardiaca');
@@ -227,7 +229,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     i(labAcima(ctx, 'creatinina', 2) && !algumDe(ctx, ['drc', 'dialise']), 'creatinina acima de 2,0');
     i(labAcima(ctx, 'bilirrubina_total', 2) && !tem(ctx, 'hepatopatia'), 'bilirrubina acima de 2,0');
     i(labAbaixo(ctx, 'plaquetas', 100000) && !dengueSuspeita(ctx) && !tem(ctx, 'doenca_hematologica'), 'plaquetas abaixo de 100.000');
-    i(labAcima(ctx, 'lactato', 2), 'lactato acima de 2');
+    i(labAcima(ctx, 'lactato', 2) && !labAcima(ctx, 'lactato', 20), 'lactato acima de 2');   // acima de 20 deve ser mg/dL: só barra a alta
     return L;
   }
   function sepse(ctx) { return (disfuncoes(ctx).length > 0 && !dengue(ctx)) || tem(ctx, 'esplenectomia'); }
@@ -446,7 +448,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Teste de malária hoje, em qualquer horário.', { malaria: 5, febre_amarela: 1 }, 'Viagem a área de transmissão de malária.'], ['Malária sai.', { malaria: -5 }, 'Nega viagem a área de transmissão de malária.']),
     escolha('teste_malaria', 'E o teste de malária?', true, 'Gota espessa ou teste rápido. Um negativo não encerra: repita se a febre continuar.', [
       ['positivo', 'Positivo', 'Tratar conforme a espécie, com a vigilância.', { malaria: 3 }, 'Teste de malária positivo.'],
-      ['negativo', 'Negativo', 'Malária desce. Repita em 1 a 2 dias se a febre seguir (intervalo não confirmado).', { malaria: -6 }, 'Teste de malária negativo.'],
+      ['negativo', 'Negativo', 'Malária desce. Repita em 24 a 48 horas se a febre seguir.', { malaria: -6 }, 'Teste de malária negativo.'],
       ['nao_feito', 'Não há aqui', 'A vigilância diz onde colher hoje. Transfira ou encaminhe para isso.', {}, 'Teste de malária não disponível na unidade.']], function (ctx) { return sim(ctx, 'viagem_malaria'); }),
     pergunta('galpao_rato_silvestre', 'Limpou ou dormiu em galpão, paiol ou casa fechada em 60 dias?', true, 'O pó com urina seca de rato do mato sobe ao varrer, e ele respira. É doença do campo do Sul.',
       ['Saturação e hemograma. Pouco soro se faltar ar.', { hantavirose: 2 }, 'Exposição a galpão, paiol ou local fechado com roedores nos últimos 60 dias.'], ['Hantavirose desce.', { hantavirose: -3 }, 'Nega exposição a galpão, paiol ou local fechado com roedores.'],
@@ -659,6 +661,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var REDFLAGS = [
     flag('rf_choque', function (ctx) { return malPerfundido(ctx) && !dengue(ctx) && !hanta(ctx); }, 'Febre com má perfusão.', 'Dois acessos, volume, antibiótico em até 1 hora. Pressão que não sobe: capítulo de hipotensão e choque.', 'ssc2026'),
     flag('rf_dengue_choque', function (ctx) { return dengueGrave(ctx).length > 0; }, 'Dengue grave.', 'Soro fisiológico 20 mL/kg em até 20 minutos e reavaliar. Transferir para terapia intensiva.', 'ms_dengue'),
+    flag('rf_dengue_plaquetas', function (ctx) { return dengue(ctx) && labAbaixo(ctx, 'plaquetas', 20000); }, 'Dengue com plaquetas abaixo de 20.000.', 'Internar, mesmo sem sangramento. Sem injeção no músculo. Plaqueta não se transfunde só pelo número.', 'ms_dengue'),
     flag('rf_dengue_alarme', function (ctx) { return dengueAlarme(ctx).length > 0 && !dengueGrave(ctx).length; }, 'Dengue com sinal de alarme.', 'Soro fisiológico 10 mL/kg na primeira hora, hematócrito e internação.', 'ms_dengue'),
     flag('rf_meningite', meningite, 'Meningite ou doença meningocócica.', 'Dexametasona e ceftriaxona agora. Máscara, notificação e transferência.', 'einstein_mening'),
     flag('rf_sepse', function (ctx) { return sepse(ctx) && !malPerfundido(ctx); }, 'Infecção com disfunção de órgão, ou paciente sem baço.', 'Antibiótico em até 1 hora. Hemocultura antes, só se não atrasar.', 'ssc2026'),
@@ -723,6 +726,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Antitérmico para conforto. Dose por boca: Ministério da Saúde.
   function antitermico(ordem) {
     return [
+      passo(ordem, 'metoclopramida', 'Vômito: metoclopramida na veia, devagar.', 'Metoclopramida 10 mg EV lenta', function (ctx) {
+        return 'Metoclopramida 10 mg EV, lenta, diluída (tempo de infusão não confirmado; correr rápido dá agitação). Parkinson ou epilepsia: não usar.' + (anos(ctx, 65) ? ' Idoso: mais risco de sonolência e tremor.' : '') + alergia(ctx);
+      }, 'Sem vômito ele se hidrata pela boca, e pode ir para casa.', 'consenso_enx', function (ctx) { return sim(ctx, 'vomito') && !consciencia(ctx); }),
+      passo(ordem, 'soro_vomito', 'Não segura líquido: soro na veia e tentar a boca de novo.', 'SF 0,9% em etapas', function (ctx) {
+        return (algumDe(ctx, ['cardiopatia', 'drc', 'dialise']) ? 'SF 0,9% 250 mL' : 'SF 0,9% 500 mL') + ' e reavaliar pulso, mucosa e ausculta (volume: regra do app). Depois, goles a cada poucos minutos.';
+      }, 'Repõe o que saiu até o estômago aceitar.', 'raciocinio', function (ctx) { return semOral(ctx) && !dengue(ctx) && !malPerfundido(ctx); }),
       passo(ordem, 'dipirona', 'Febre ou dor: dipirona.', 'Dipirona 500 mg a 1 g', function (ctx) { return (semOral(ctx) ? 'Dipirona 1 g EV lenta, no máximo 1 mL por minuto.' : 'Dipirona 500 mg a 1 g por boca a cada 6 h. EV: 1 g lenta, no máximo 1 mL por minuto.') + ' O manual da dengue usa 500 mg; o da chikungunya, 1 g.' + alergia(ctx); },
         'Baixa o termostato e a dor. Alivia, e deixa ver se o pulso alto era só da febre. Correr rápido derruba a pressão.', 'ms_chik', podeDipirona),
       passo(ordem, 'paracetamol', 'Febre ou dor: paracetamol.', function (ctx) { return figado(ctx) ? 'Paracetamol 500 mg, dose reduzida' : 'Paracetamol 500 a 750 mg por boca'; }, function (ctx) {
@@ -1084,7 +1093,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   });
   CONDUTAS.dengue.passos.push(passo(5, 'casa', 'Explicar os sinais de alarme e entregar por escrito.', 'Retorno explicado', function (ctx) {
     return VOLTAR + (grupoDengue(ctx) === 'B' ? ' Retorno todo dia, com hemograma, até 48 horas sem febre.' : ' Retorno no dia em que a febre baixar, ou no 5º dia da doença.') + ' Melhorar da febre não é estar curado.';
-  }, 'A fase perigosa começa quando a febre vai embora.', 'ms_dengue', function (ctx) { return !dengueGrave(ctx).length && !dengueAlarme(ctx).length; }));
+  }, 'A fase perigosa começa quando a febre vai embora.', 'ms_dengue', function (ctx) { return !dengueGrave(ctx).length && !dengueAlarme(ctx).length && !labAbaixo(ctx, 'plaquetas', 20000); }));
 
   // Dias de atestado: regra do app, o médico decide. Zero = quem define é o hospital que recebe.
   function at(dias, porque) { return { dias: dias, porque: porque }; }
@@ -1107,6 +1116,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var NC = 'não confirmado';
   var FONTES = {
     raciocinio: fonte('Raciocínio clínico do app, sem fonte aberta nesta rodada. A conferir', NC, ''),
+    consenso_enx: fonte('Academia Brasileira de Neurologia e Sociedade Brasileira de Cefaleia. Tratamento das crises de enxaqueca: consenso brasileiro (dipirona, paracetamol, sumatriptana, metoclopramida, contraindicações, opioide)', 2016, 'https://www.e-lactancia.org/media/papers/CefaleaBF-ArqNeurops2016.pdf'),
     ms_dengue: fonte('Ministério da Saúde. Dengue: diagnóstico e manejo clínico, adulto e criança, 6ª edição; e fluxograma atualizado em 11/10/2024, na versão da Secretaria de Saúde de Santa Catarina (grupos, alarme, volumes, plaquetas e antitrombóticos). Lidos por extrato', 2024, 'https://portaldeboaspraticas.iff.fiocruz.br/wp-content/uploads/2024/02/dengue-manejo-clinico.pdf'),
     ms_chik: fonte('Ministério da Saúde. Chikungunya: manejo clínico, 1ª edição (gravidade, dipirona, paracetamol, anti-inflamatório e corticoide proibidos na fase aguda)', 2017, 'https://www.saude.mg.gov.br/wp-content/uploads/2025/01/chikungunya_manejo_clinico.pdf'),
     ms_lepto: fonte('Ministério da Saúde. Leptospirose: diagnóstico e manejo clínico (2014) e nota técnica 16 (2024): sinais de alerta, antibiótico, soro e retorno', 2024, 'https://www.gov.br/saude/pt-br/assuntos/noticias/2024/marco/saude-reforca-recomendacoes-de-conduta-clinica-para-a-leptospirose/nota16_2024.pdf'),
