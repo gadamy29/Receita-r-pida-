@@ -39,7 +39,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function gestante(ctx) { return (parte(ctx, 'pac').gestante === true || op(ctx, 'teste_gravidez', 'positivo')) && !homem(ctx); }
   // Teste de gravidez só quando muda o remédio (ciprofloxacino, doxiciclina, antimalárico).
   function precisaTesteGravidez(ctx) { return mulher(ctx) && parte(ctx, 'pac').gestante !== true && !tem(ctx, 'puerperio') && anos(ctx, 12) && !anos(ctx, 51) && (rim(ctx) || maculosa(ctx) || lepto(ctx) || malaria(ctx)); }
-  function fez(ctx, ids) { return (ctx.feitos || []).some(function (f) { return ids.indexOf(f.id) >= 0; }); }
+  function fez(ctx, ids) { return (ctx.feitos || []).some(function (f) { return f && ids.indexOf(String(f.id || '').replace(/^dado_/, '')) >= 0; }); }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
   function puerpera(ctx) { return (tem(ctx, 'puerperio') || sim(ctx, 'parto_6sem')) && !homem(ctx); }
   function peso(ctx) { var p = numero(parte(ctx, 'pac').peso); return p !== null && p > 0 && p <= 300 ? p : null; }
@@ -454,6 +454,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       function (ctx) { return emAlgumMomento(ctx, function (m) { return abaixo(m, 'glasgow', 15) || sim(m, 'confusao') || alterado(m, 'consciencia'); }); }),
     pergunta('falta_ar', 'Está com falta de ar?', true, 'A febre acelera um pouco a respiração. Falta de ar é outra coisa: alvéolo com pus, com água ou com vírus.',
       ['Saturação e ausculta agora.', { pneumonia: 1, hantavirose: 1, virose_inespecifica: -3, sem_foco: -3 }, 'Refere dispneia.'], ['Bom sinal.', { hantavirose: -2 }, 'Nega dispneia.']),
+    pergunta('sat_habitual', 'Essa saturação é a de sempre dele?', true, 'No DPOC, 88 a 92% pode ser o normal da casa. Queda em relação ao habitual é piora.',
+      ['Mantém o alvo de 88 a 92%.', {}, 'Saturação referida como habitual.'], ['É queda: trate e abra o capítulo de dispneia.', { pneumonia: 1, sem_foco: -2 }, 'Saturação abaixo da habitual.'], function (ctx) { return tem(ctx, 'dpoc') && abaixo(ctx, 'spo2', 94); }),
     pergunta('fez_quimio', 'Fez quimioterapia nas últimas 6 semanas?', true, 'O neutrófilo cai dias depois da dose. Sem ele, a febre é o único aviso.',
       ['Antibiótico na primeira hora, antes do hemograma.', { neutropenia_febril: 5 }, 'Quimioterapia nas últimas 6 semanas.'], ['Neutropenia por quimioterapia fica improvável.', { neutropenia_febril: -2 }, 'Nega quimioterapia nas últimas 6 semanas.'], function (ctx) { return algumDe(ctx, ['cancer_ativo', 'doenca_hematologica']) && !tem(ctx, 'quimio_recente'); }),
     pergunta('parto_6sem', 'Teve parto ou aborto nas últimas 6 semanas?', true, 'O útero recente é uma ferida aberta. Aborto muitas vezes não é contado sem perguntar: pergunte a sós.',
@@ -573,6 +575,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Explique o retorno para os dois.', {}, 'Tem acompanhante no domicílio e consegue retornar.'], ['Não mande para casa sem um plano.', {}, 'Sem acompanhante no domicílio ou com dificuldade de retorno.']),
     pergunta('falou_obstetricia', 'Já conversou com a obstetrícia?', true, 'Na gestação e no pós-parto, a infecção anda mais rápido e o remédio muda.',
       ['Anote o nome e a orientação.', {}, 'Caso discutido com a obstetrícia.'], ['Ligue antes da alta.', {}, 'Caso ainda não discutido com a obstetrícia.'], function (ctx) { return gestante(ctx) || puerpera(ctx); }),
+    pergunta('perda_peso', 'Perdeu peso sem querer?', true, 'Febre longa com perda de peso: tuberculose, linfoma, HIV e endocardite sobem.',
+      ['Investigar com pressa. Se está abatido, internado.', { endocardite: 1 }, 'Refere perda ponderal não intencional.'], ['Menos urgente.', {}, 'Nega perda ponderal.'], function (ctx) { return respondida(ctx, 'inicio') && !curta(ctx); }),
+    pergunta('suor_noite', 'Acorda com a roupa molhada de suor?', true, 'Suor que obriga a trocar de roupa pesa para tuberculose e linfoma.',
+      ['Máscara e escarro se tosse. Palpe gânglios.', {}, 'Refere sudorese noturna profusa.'], ['Pesa contra, não afasta.', {}, 'Nega sudorese noturna.'], function (ctx) { return respondida(ctx, 'inicio') && !curta(ctx); }),
     pergunta('investigacao_marcada', 'A investigação já tem data marcada?', true, 'Febre longa sem data de retorno se perde.',
       ['Anote no papel.', {}, 'Investigação ambulatorial agendada.'], ['Combine antes da alta.', {}, 'Investigação ainda não agendada.'], function (ctx) { return respondida(ctx, 'inicio') && !curta(ctx) && !focoClaro(ctx) && !graveFechado(ctx); }),
     pergunta('melhorou_tratamento', 'Melhorou com o que você fez?', true, 'Pulso e respiração caem junto com a febre. Se a febre cedeu e o pulso não, falta volume ou há infecção maior.',
@@ -609,11 +615,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     manobra('mucosas_hidratacao', 'Geral', 'Hidratação (alterado = boca seca, olho fundo)', 'Olhe língua, saliva e olhos.', true, 'Febre evapora água. Seco, o pulso sobe sem ser sepse.',
       ['Mucosas úmidas.', {}], ['Hidrate e meça o pulso de novo.', 'Mucosas secas.', {}]),
     manobra('esforco_resp', 'Respiratório', 'Esforço para respirar (alterado = usa pescoço, costela ou barriga)', 'Conte um minuto inteiro, sem avisar.', true, 'A respiração é o vital mais mal medido e o que mais cedo muda.',
-      ['Eupneico, sem uso de musculatura acessória.', {}], ['Oxigênio se a saturação está baixa e ausculta já.', 'Esforço respiratório aumentado.', { pneumonia: 1, hantavirose: 1, sem_foco: -3, virose_inespecifica: -3 }]),
+      ['Respiração sem esforço, sem uso de musculatura acessória.', {}], ['Oxigênio se a saturação está baixa e ausculta já.', 'Esforço respiratório aumentado.', { pneumonia: 1, hantavirose: 1, sem_foco: -3, virose_inespecifica: -3 }]),
     manobra('ausculta_pulmonar', 'Respiratório', 'Pulmão (alterado = estertor, sopro ou som abolido num ponto)', 'Costas, bases e axilas. Peça para tossir e ouça de novo. Chiado difuso não conta aqui.', true, 'Estertor que fica depois da tosse é alvéolo cheio. No idoso, pode ser o único sinal.',
       ['Murmúrio vesicular presente, sem ruídos adventícios localizados.', { pneumonia: -2 }], ['Pneumonia. Com galpão ou maculosa na história, pense em plasma no alvéolo.', 'Ruídos adventícios localizados à ausculta pulmonar.', { pneumonia: 4, influenza_covid: -1, virose_inespecifica: -3, sem_foco: -3 }]),
     manobra('ausculta_cardiaca', 'Circulatório', 'Coração (alterado = sopro que não se sabia)', 'Quatro focos. Sopro leve de febre some quando ela passa: ouça de novo.', true, 'Válvula infectada vaza. Febre acelera o sangue e cria sopro inocente.',
-      ['Ritmo regular, sem sopros.', { endocardite: -1 }], ['Repita sem febre. Se fica, ou se há prótese, droga ou petéquia: endocardite.', 'Sopro cardíaco sem registro prévio.', { endocardite: 3 }], function (ctx) { return (semCara(ctx) && !caraDengue(ctx)) || predisposto(ctx); }),
+      ['Sem sopros à ausculta.', { endocardite: -1 }], ['Repita sem febre. Se fica, ou se há prótese, droga ou petéquia: endocardite.', 'Sopro cardíaco sem registro prévio.', { endocardite: 3 }], function (ctx) { return (semCara(ctx) && !caraDengue(ctx)) || predisposto(ctx); }),
     manobra('orofaringe', 'Cabeça', 'Garganta (alterado = placa de pus ou amígdala empurrada para o meio)', 'Luz boa. Vermelhidão sozinha é vírus e conta como normal aqui.', true, 'Úvula torta quer dizer pus atrás da amígdala.',
       ['Orofaringe sem exsudato ou assimetria.', { faringoamigdalite: -2 }], ['Conte o escore. Úvula desviada: abscesso.', 'Exsudato em amígdalas ou assimetria de orofaringe.', { faringoamigdalite: 3 }], function (ctx) { return sim(ctx, 'dor_garganta') || (!focoClaro(ctx) && !caraDengue(ctx)); }),
     manobra('linfonodos', 'Pescoço', 'Ínguas (alterado = aumentadas ou doloridas)', 'Pescoço na frente e atrás, axila e virilha. Atrás e por todo lado sugere mononucleose, HIV ou linfoma.', true, 'O gânglio cresce perto da infecção. No corpo todo, a doença é geral.',
@@ -712,11 +718,11 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     criterio('necrotizante_app', 'erisipela_celulite', 'Infecção de pele com sinal de necrose (regra do app)', necrotizante,
       'Dor fora de proporção, bolha, roxo, estalido ou dormência. O antibiótico não chega onde não há sangue: precisa de cirurgia.', 'anvisa_aps'),
     criterio('dengue_alarme_app', 'dengue', 'Suspeita de dengue com sinal de alarme ou choque', function (ctx) { return (dengueGrave(ctx).length || dengueAlarme(ctx).length) && dengue(ctx); },
-      function (ctx) { return 'Grupo ' + grupoDengue(ctx) + ': ' + dengueGrave(ctx).concat(dengueAlarme(ctx)).join('; ') + '. Soro na veia agora, pelo peso.'; }, 'ms_dengue'),
+      function (ctx) { return (grupoDengue(ctx) !== 'D' && emAlgumMomento(ctx, function (m) { return dengueGrave(m).length > 0; }) ? 'Foi grupo D; agora em fase de manutenção. ' : '') + 'Grupo ' + grupoDengue(ctx) + ': ' + dengueGrave(ctx).concat(dengueAlarme(ctx)).join('; ') + '. Soro na veia agora, pelo peso.'; }, 'ms_dengue'),
     criterio('pneumonia_app', 'pneumonia', 'Febre com alteração localizada no pulmão', pneumonia,
       function (ctx) { return 'CRB-65 de ' + crb65(ctx) + '.' + (abaixo(ctx, 'spo2', 92) ? ' Saturação abaixo de 92%: internar.' : '') + ' Tuberculose, se tosse há 3 semanas ou mais.'; }, 'sbpt2018'),
     criterio('pielo_app', 'pielonefrite', 'Febre com ardor para urinar ou Giordano positivo (regra do app)', rim,
-      function (ctx) { return 'O rim ou a próstata entrou.' + (homem(ctx) ? ' No homem, pense em próstata e obstrução.' : '') + ' Pedra com febre é urgência de urologia.'; }, 'anvisa_aps'),
+      function (ctx) { return (homem(ctx) ? 'O rim ou a próstata entrou. Pense em obstrução.' : 'A infecção chegou ao rim.') + ' Pedra com febre é urgência de urologia.'; }, 'anvisa_aps'),
     criterio('pele_app', 'erisipela_celulite', 'Área de pele vermelha, quente e dolorida com febre', function (ctx) { return pele(ctx) && !necrotizante(ctx); },
       'Sem sinal de necrose até aqui. Marque a borda e reveja em 24 a 48 horas (prazo: regra do app).', 'anvisa_aps'),
     criterio('chik_app', 'chikungunya', 'Febre com juntas inchadas dos dois lados', chik,
@@ -742,8 +748,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var REDFLAGS = [
     flag('rf_choque', function (ctx) { return malPerfundido(ctx) && !dengue(ctx) && !hanta(ctx); }, 'Febre com má perfusão.', 'Dois acessos, volume, antibiótico em até 1 hora. Pressão que não sobe: capítulo de hipotensão e choque.', 'ssc2026'),
     flag('rf_dengue_orgao', function (ctx) { return dengueGrave(ctx).length > 0 && !dengueChoque(ctx); }, 'Dengue grave: órgão afetado, sem choque agora.', 'Soro em etapas de 10 mL/kg, com ausculta. Antibiótico junto, porque pode ser sepse. Terapia intensiva.', 'ms_dengue'),
-    flag('rf_dengue_choque', dengueChoque, 'Dengue grave, com choque ou sangramento grande.', 'Soro fisiológico 20 mL/kg em até 20 minutos e reavaliar. Transferir para terapia intensiva.', 'ms_dengue'),
+    flag('rf_dengue_choque', dengueChoque, 'Dengue grave, com choque ou sangramento grande.', 'Enquanto houver choque: soro fisiológico 20 mL/kg em até 20 minutos e reavaliar. Melhorou: seguir como grupo C. Transferir para terapia intensiva.', 'ms_dengue'),
     flag('rf_dengue_plaquetas', function (ctx) { return dengue(ctx) && labAbaixo(ctx, 'plaquetas', 20000); }, 'Dengue com plaquetas abaixo de 20.000.', 'Internar, mesmo sem sangramento (regra do app: o manual não traz este corte). Sem injeção no músculo. Plaqueta não se transfunde só pelo número.', 'raciocinio'),
+    flag('rf_dengue_antitrombotico', function (ctx) { return dengue(ctx) && algumDe(ctx, ['antiagregante', 'anticoagulante']) && labAbaixo(ctx, 'plaquetas', 50000); }, 'Dengue com plaquetas abaixo de 50.000 em quem usa antitrombótico.', 'Internar. Manter, trocar ou suspender: ver o passo do antitrombótico.', 'ms_dengue'),
+    flag('rf_pielo_gestante', function (ctx) { return gestante(ctx) && rim(ctx); }, 'Gestante com infecção urinária e febre.', 'Antibiótico na veia e internação em maternidade.', 'anvisa_aps'),
     flag('rf_dengue_alarme', function (ctx) { return dengueAlarme(ctx).length > 0 && !dengueGrave(ctx).length; }, 'Dengue com sinal de alarme.', 'Soro fisiológico 10 mL/kg na primeira hora, hematócrito e internação.', 'ms_dengue'),
     flag('rf_meningite', meningite, 'Meningite ou doença meningocócica.', 'Dexametasona e ceftriaxona agora. Máscara, notificação e transferência.', 'einstein_mening'),
     flag('rf_sepse', function (ctx) { return sepse(ctx) && !malPerfundido(ctx); }, 'Infecção com disfunção de órgão, ou paciente sem baço.', 'Antibiótico em até 1 hora. Hemocultura antes, só se não atrasar.', 'ssc2026'),
@@ -791,7 +799,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_protese', function (ctx) { return algumDe(ctx, ['protese_valvar', 'droga_injetavel', 'cateter']) && !endocardite(ctx) && !cateterFebre(ctx) && !sim(ctx, 'hemocultura_colhida'); }, 'Prótese, cateter ou droga injetável, mesmo com outra causa provável.', 'Hemoculturas antes de qualquer antibiótico e retorno em 48 horas (prazo: regra do app).', 'raciocinio', true),
     flag('rf_obstetrica', function (ctx) { return (gestante(ctx) || puerpera(ctx)) && !puerperal(ctx) && !(gestante(ctx) && gripal(ctx) && !srag(ctx) && nao(ctx, 'queixa_obstetrica')) && !sim(ctx, 'falou_obstetricia'); }, 'Gestante ou puérpera com febre.', 'Fale com a obstetrícia antes da alta. Olhe útero, mamas, corte, urina e panturrilha.', 'huab_obst', true),
     flag('rf_prolongada', function (ctx) { return respondida(ctx, 'inicio') && !curta(ctx) && !focoClaro(ctx) && !graveFechado(ctx) && !sim(ctx, 'investigacao_marcada'); }, 'Febre há mais de uma semana, sem explicação.', 'Hemograma, urina, radiografia, HIV, sífilis e hemocultura, com data de retorno. Sem antibiótico às cegas.', 'raciocinio', true),
-    flag('rf_news2', function (ctx) { var n = news2(ctx); return n !== null && n >= 5; }, 'NEWS2 de 5 ou mais agora.', 'Trate febre e sede, meça de novo em cerca de 1 hora. Se não cair, conduza como sepse possível: antibiótico em até 3 horas (Surviving Sepsis 2026).', 'news2', true)
+    flag('rf_news2', function (ctx) { var n = news2(ctx); return n !== null && n >= 5 && !sepse(ctx) && !dengueGrave(ctx).length && !meningite(ctx); }, 'NEWS2 de 5 ou mais agora.', 'Trate febre e sede, meça de novo em cerca de 1 hora. Se não cair, conduza como sepse possível: antibiótico em até 3 horas (Surviving Sepsis 2026).', 'news2', true)
   ];
   REDFLAGS.forEach(function (f) { if (['rf_petequias', 'rf_meningite_aberta', 'rf_hanta_aberta', 'rf_amarela_aberta'].indexOf(f.id) >= 0) { f.guarda = true; } });
 
@@ -899,9 +907,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var DENGUE_PASSOS = [
     passo(1, 'dengue_d', 'Dengue grave: expansão rápida agora.', function (ctx) { return coracaoRim(ctx) ? 'SF 0,9%: volume reduzido, com ausculta' : 'SF 0,9% ' + ml(ctx, 20) + ' em até 20 min'; }, function (ctx) {
       if (coracaoRim(ctx)) { return doseCuidado(ctx) + ' Está em choque: ligar já para a terapia intensiva e pensar em vasopressor cedo.'; }
-      return 'SF 0,9% ' + ml(ctx, 20) + ' em até 20 minutos, por dois acessos. Reavaliar a cada 15 a 30 min. Repetir até 3 vezes. Hematócrito 2 horas depois. Melhorou: seguir como grupo C.' + cuidadoVolume(ctx) + semPeso(ctx);
+      return 'SF 0,9% ' + ml(ctx, 20) + ' em até 20 minutos, por dois acessos. Reavaliar a cada 15 a 30 min. Repetir até 3 vezes. Hematócrito 2 horas depois. Melhorou: seguir como grupo C.' + ((ctx.feitos || []).filter(function (f) { return f && String(f.id).replace(/^dado_/, '') === 'dengue_d'; }).length >= 3 ? ' ATENÇÃO: já foram 3 etapas. Não repita às cegas: ausculte, repita o hematócrito, pense em sangramento e ligue para a terapia intensiva sobre vasopressor.' : '') + cuidadoVolume(ctx) + semPeso(ctx);
     }, 'O plasma saiu do vaso. Só devolvendo volume a pressão volta.', 'ms_dengue', dengueChoque),
-    ceftriaxonaUma(1, 'dengue_atb', 'Não dá para separar de sepse: antibiótico junto.', 'Ceftriaxona 2 g EV, dose única até reavaliar no hospital.', 'Dengue grave e sepse têm a mesma cara nas primeiras horas. Uma dose não atrapalha.', 'hcuftm2026', function (ctx) { return dengueGrave(ctx).length > 0; }),
+    ceftriaxonaUma(1, 'dengue_atb', 'Não dá para separar de sepse: antibiótico junto.', 'Ceftriaxona 2 g EV, dose única até reavaliar no hospital.', 'Dengue grave e sepse têm a mesma cara nas primeiras horas. Uma dose não atrapalha.', 'hcuftm2026', function (ctx) { return emAlgumMomento(ctx, function (m) { return dengueGrave(m).length > 0; }); }),
     passo(1, 'dengue_c', 'Sinal de alarme: soro na veia agora.', function (ctx) { return coracaoRim(ctx) ? 'SF 0,9%: volume reduzido, com ausculta' : 'SF 0,9% ' + ml(ctx, 10) + ' na 1ª hora'; }, function (ctx) {
       if (coracaoRim(ctx)) { return doseCuidado(ctx); }
       return 'SF 0,9% ' + ml(ctx, 10) + ' na 1ª hora e o mesmo na 2ª. Hematócrito em 2 horas. Não melhorou: repetir a fase, até 3 vezes. Melhorou: ' + ml(ctx, 25) + ' em 6 h, depois ' + ml(ctx, 25) + ' em 8 h.' + cuidadoVolume(ctx) + semPeso(ctx);
@@ -913,7 +921,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       return (p === null ? '60 mL/kg por dia, um terço em soro de reidratação. Informe o peso.' : br(p * 0.06, 1) + ' L por dia (60 mL/kg): ' + br(p * 0.02, 1) + ' L de soro de reidratação e o resto em água, suco e chá.') + ' Manter durante a febre e por 24 a 48 horas depois que ela passar.';
     }, 'O vaso perde água para fora. Repor cedo por boca evita a veia depois.', 'ms_dengue', function (ctx) { return !dengueGrave(ctx).length && !dengueAlarme(ctx).length && !sim(ctx, 'vomito_persistente'); }),
     passo(1, 'hematocrito_limite', 'Hematócrito no limite: hidratar e repetir em 2 horas.', 'Repetir hematócrito em 2 horas', 'Compare com exame antigo, se houver: subida conta mesmo dentro do normal. Subiu: grupo C, soro na veia e internação. Caiu ou ficou igual, e ele está bem: segue como grupo B.', 'O que mostra vazamento é a subida, não um número solto.', 'ms_dengue', function (ctx) { return dengue(ctx) && hematocritoLimite(ctx) && !dengueAlarme(ctx).length && !dengueGrave(ctx).length; }),
-    passo(2, 'hemograma_dengue', 'Grupo B: hemograma hoje, antes da alta.', 'Hemograma hoje', function (ctx) { return (op(ctx, 'hemograma_hoje', 'nao_tenho') ? 'Não há aqui: colher hoje na referência. ' : '') + 'Hematócrito alto: conduzir como grupo C. Referência do Ministério: mulher 42 (mais ou menos 6), homem 46 (mais ou menos 7).'; }, 'O hematócrito que sobe é sangue mais grosso: o plasma saiu.', 'ms_dengue', function (ctx) { return grupoDengue(ctx) === 'B'; }),
+    passo(2, 'hemograma_dengue', 'Grupo B: hemograma hoje, antes da alta.', 'Hemograma hoje', function (ctx) { return (op(ctx, 'hemograma_hoje', 'nao_tenho') ? 'Não há aqui: colher hoje na referência. ' : '') + 'Hematócrito alto: conduzir como grupo C. Referência do Ministério: mulher 42 (mais ou menos 6), homem 46 (mais ou menos 7).'; }, 'O hematócrito que sobe é sangue mais grosso: o plasma saiu.', 'ms_dengue', function (ctx) { return grupoDengue(ctx) === 'B' && !hemogramaVisto(ctx); }),
     passo(2, 'hipertenso_dengue', 'Hipertenso: rever os remédios da pressão.', 'Rever remédios da pressão', function (ctx) { return dengueGrave(ctx).length || dengueAlarme(ctx).length ? 'Suspender diurético e vasodilatador durante a expansão. Betabloqueador e clonidina: pesar, porque parar de repente dá rebote.' : 'Meça a pressão a cada retorno. Queda de 40% da pressão habitual pode já ser hipotensão.'; }, 'PA normal num hipertenso pode ser choque.', 'ms_dengue', function (ctx) { return tem(ctx, 'has'); }),
     passo(3, 'antitrombotico_dengue', 'Usa AAS, clopidogrel ou anticoagulante: a plaqueta decide.', 'Antitrombótico: ver plaquetas', function (ctx) {
       var L = [];
@@ -986,7 +994,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       seNaoResponder: [rever('Não melhorou depois de três etapas: sangramento escondido, coração cansado ou não é só dengue.', 'Hematócrito que cai com ele pior é sangue perdido.')],
       evitar: [SEM_AINE, evitar('Corticoide e injeção no músculo.', 'Corticoide não ajuda. Injeção pode fazer hematoma.', 'ms_dengue'), evitar('Transfundir plaqueta só pelo número.', 'Ela é consumida em horas. O que mata é o plasma que vaza.', 'raciocinio')],
       criteriosAlta: ['Nenhum sinal de alarme', 'Bebe líquido', 'Vitais completos e normais', 'Grupo B: hemograma visto, com hematócrito normal', 'Alguém em casa e retorno marcado', 'Internado: 48 h estável, 24 h sem febre, hematócrito normal por 24 h e plaquetas subindo (Ministério da Saúde)'],
-      observacao: observar(function (ctx) { var g = grupoDengue(ctx); return g === 'C' || g === 'D' ? 'Internação de pelo menos 48 horas.' : 'Grupo B: até o resultado do hemograma.'; }, 'É o hematócrito que mostra o vazamento.', 'ms_dengue'),
+      observacao: observar(function (ctx) { var g = grupoDengue(ctx); return g === 'C' || g === 'D' ? 'Internação de pelo menos 48 horas.' : g === 'B' && !hemogramaVisto(ctx) ? 'Grupo B: até o resultado do hemograma.' : hematocritoLimite(ctx) ? 'Até repetir o hematócrito, em 2 horas.' : 'Até resolver o que impede a alta.'; }, 'É o hematócrito que mostra o vazamento.', 'ms_dengue'),
       transferirSe: ['Qualquer sinal de alarme', 'Pressão baixa ou perfusão lenta', 'Hematócrito alto', 'Não consegue beber'] },
 
     chikungunya: { destino: 'alta', destinoTexto: 'Casa com analgésico em horário fixo, líquido e retorno. Risco ou sinal de gravidade: observação.',
@@ -1183,7 +1191,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         casa(3, VOLTAR + ' Anotar a temperatura duas vezes por dia.')),
       seNaoResponder: [rever('Piorou ou o pulso não caiu: recomece por nuca, pele, urina, pulmão, sopro e exposição.', 'O foco que aparece no segundo exame é o que faltava no primeiro.')],
       evitar: [SEM_ATB, SEM_AINE], criteriosAlta: ['Vitais completos, normais depois do antitérmico', 'Exame completo sem foco', 'Bebe líquido', 'Alguém em casa', 'Retorno marcado'],
-      observacao: observar('Até a febre baixar uma vez e o pulso acompanhar.', 'É o teste mais barato para sepse.', 'raciocinio'), transferirSe: ['Qualquer disfunção', 'Defesa baixa sem explicação', 'Petéquia ou sopro novo'] }
+      observacao: observar(function (ctx) { return sepseDiscreta(ctx).length >= 2 ? 'Até a nova medida em 1 hora, com perfusão, urina e creatinina vistas. Pulso e febre enganam nele.' : 'Até a febre baixar uma vez e o pulso acompanhar.'; }, 'É o teste mais barato para sepse.', 'raciocinio'), transferirSe: ['Qualquer disfunção', 'Defesa baixa sem explicação', 'Petéquia ou sopro novo'] }
   };
 
   // Alerta e raciocínio não são ação: sem botão "Feito".
@@ -1282,6 +1290,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     PERGUNTAS.forEach(function (p) { if (p.essencial && visivel(p, ctx) && !respondida(ctx, p.id)) { f.push(p.id); } });
     EXAME.forEach(function (x) { if (x.essencial && x.sistema !== US && visivel(x, ctx) && !examinado(ctx, x.id)) { f.push(x.id); } });
     if ((id === 'dengue' || id === 'chikungunya') && condicaoB(ctx).length && !hemogramaVisto(ctx)) { f.push('Hemograma com hematócrito e plaquetas'); }
+    if (op(ctx, 'hemograma_hoje', 'tenho') && !hemogramaVisto(ctx) && f.indexOf('Hemograma com hematócrito e plaquetas') < 0) { f.push('Hematócrito e plaquetas: digitar o resultado'); }
+    if (tem(ctx, 'dpoc') && abaixo(ctx, 'spo2', 94) && !respondida(ctx, 'sat_habitual')) { f.push('sat_habitual'); }
     if (id === 'chikungunya' && condicaoB(ctx).length && lab(ctx, 'creatinina') === null) { f.push('Creatinina'); }
     if (id === 'febre_maculosa' && (lab(ctx, 'plaquetas') === null || lab(ctx, 'creatinina') === null)) { f.push('Plaquetas e creatinina'); }
     if (id === 'leptospirose' && op(ctx, 'hemograma_hoje', 'tenho') && (lab(ctx, 'plaquetas') === null || lab(ctx, 'creatinina') === null)) { f.push('Plaquetas e creatinina'); }
@@ -1289,12 +1299,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   // Cortes de vitais: regra do app. Vitais usam a medida atual; exame, o pior momento.
   function barreirasAlta(ctx, id) {
-    var L = [], ok = ESPERADO[id] || [], alvo = tem(ctx, 'dpoc') ? 88 : id === 'influenza_covid' ? 95 : 94;
+    var L = [], ok = ESPERADO[id] || [], alvo = tem(ctx, 'dpoc') && !nao(ctx, 'sat_habitual') ? 88 : id === 'influenza_covid' ? 95 : 94;
     function barra(cond, t) { if (cond) { L.push(t); } }
     barra(acima(ctx, 'fc', 110), 'FC acima de 110 bpm: baixar a febre, hidratar e medir de novo.');
     barra(abaixo(ctx, 'fc', 50), 'FC abaixo de 50 bpm.');
     barra(acima(ctx, 'fr', 24), 'FR acima de 24 irpm.');
     barra(abaixo(ctx, 'fr', 10), 'FR abaixo de 10 irpm.');
+    barra(tem(ctx, 'dpoc') && abaixo(ctx, 'spo2', 94) && nao(ctx, 'sat_habitual'), 'Saturação abaixo da habitual no DPOC.');
     barra(abaixo(ctx, 'spo2', alvo), 'SpO2 abaixo de ' + alvo + '%.');
     barra(emAlgumMomento(ctx, hipotenso), 'Teve pressão baixa.');
     barra(!hipotenso(ctx) && abaixo(ctx, 'pas', 100) && (tem(ctx, 'has') || anos(ctx, 65)), 'PAS abaixo de 100 em quem costuma ter mais.');
@@ -1438,6 +1449,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     dengueAlarme: dengueAlarme,
     dengueGrave: dengueGrave,
     dengueChoque: dengueChoque,
+    hematocritoLimite: hematocritoLimite,
+    hematocritoAlto: hematocritoAlto,
     sepseDiscreta: sepseDiscreta,
     condicaoB: condicaoB,
     grupoDengue: grupoDengue,

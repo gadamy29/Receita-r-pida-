@@ -195,7 +195,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     ['hemostasia', /compress[ãa]o|comprimir|torniquete|sangramento/i, fixo('controle do sangramento externo, método ' + VAZIO)],
     ['coluna', /colar cervical|coluna|restri[çc][ãa]o de movimento/i, fixo('restrição de movimento da coluna')],
     ['diurese', /sonda vesical|sondagem|diurese/i, fixo('controle de diurese, volume ' + VAZIO + ' mL')],
-    ['glicose', /glicose|hipoglicemia/i, fixo('glicose EV, dose ' + VAZIO)],
+    ['glicose', /glicose|hipoglicemia/i, function (t, f) { return (/glicose comum/i.test(String(t) + ' ' + String(obj(f).id || '').replace(/_/g, ' ')) ? 'glicose, via ' + VAZIO + ', dose ' : 'glicose EV, dose ') + VAZIO; }],
     ['volume', /cristal[oó]ide|ringer|soro|salina|volume|bolus|alíquota/i, function (t, f, ml) { return 'cristaloide EV ' + (ml === null ? VAZIO : ml) + ' mL'; }],
     ['acesso', /acesso/i, fixo('acesso venoso, local e calibre ' + VAZIO)],
     ['oxigenio', /oxig[êe]nio|\bo2\b|m[áa]scara/i, fixo('oxigênio suplementar, fluxo ' + VAZIO + ' L/min')],
@@ -481,6 +481,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         return x && c[x.id] === true && x.grupo === grupo && x.id !== 'alergia_conhecida' && !EPISODIO[x.id];
       }).map(function (x) { return semPonto(x.rotulo); }).filter(Boolean);
     }
+    // Capítulo sem "tempos": o começo está na resposta da pergunta "inicio"
+    function inicioRespondido(ctx) { var p = obj(porId(queixa().perguntas, 'inicio')), v = obj(obj(ctx).r).inicio; return v && p.opcoes ? minuscula(semPonto(obj(porId(p.opcoes, v)).soap)) : ''; }
     function tempoInicio(ctx) { return minuscula(semPonto(obj(porId(queixa().tempos, obj(ctx).tempo)).rotulo)); }
 
     // confirmado = true: só o que foi marcado (encaminhamento)
@@ -691,6 +693,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       // Conteúdo pediátrico ainda não existe: não se escreve plano de adulto
       if (menor(ctx)) return T.por('Conduta: ' + VAZIO, 'Menor de 18 anos: escrever o plano pela referência pediátrica');
       var l = lista(usar('plano', [], ctx, hip, u)).filter(Boolean);
+      // Saturação ou glicemia baixa sem conduta registrada: o plano diz (regra do comum.js)
+      if (RR.comumPlano) { l = lista(RR.comumPlano(ctx, ID, l)).concat(l); }
       if (!l.length) l = ['Completar a anamnese e o exame e reavaliar'];
       l.concat(fechamento(ctx, hip)).forEach(function (s, i) { T.por((i || semFeitos ? '' : 'Plano: ') + (i || semFeitos ? s : minuscula(s)), SUGERIDO); });
       return T;
@@ -710,7 +714,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     function resumoEmergencia(ctx) {
       var f = feitos(ctx), de = function (re) { return f.filter(function (x) { return re.test(x.cat); }); };
       var textos = function (l) { return l.map(function (x) { return x.texto; }).join('; '); };
-      var m = momentos(ctx), baixa = m.filter(function (x) { return sinais(x).hipotenso; })[0], tempo = tempoInicio(ctx), L = [];
+      var m = momentos(ctx), baixa = m.filter(function (x) { return sinais(x).hipotenso; })[0], tempo = tempoInicio(ctx) || inicioRespondido(ctx), L = [];
       L.push(['Início do quadro', (tempo || 'tempo não informado') + ', hora ' + VAZIO + (baixa ? '; primeira PA baixa registrada às ' + (limpar(baixa.hora) || VAZIO) : '')]);
 
       var vol = de(/^volume$/), total = volumeTotal(vol);

@@ -389,7 +389,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       se: function (ctx) {
         return lab(ctx, 'creatinina') === null &&
           (quadroUm(ctx, ['sepse', 'meningite', 'leptospirose', 'febre_maculosa', 'malaria', 'neutropenia_febril', 'infeccao_puerperal', 'hantavirose', 'foco_abdominal', 'endocardite']) || amarelaAberta(ctx) || dengueForte(ctx) || chikRisco(ctx) || pneumoniaHospital(ctx) ||
-            flag(ctx, 'rf_imuno') || flag(ctx, 'rf_amarelo') || (temUm(ctx, ['drc']) && (dengue(ctx) || quadroUm(ctx, ['pielonefrite', 'pneumonia', 'erisipela_celulite']) || chama('indicaOseltamivir', ctx))));
+            flag(ctx, 'rf_imuno') || flag(ctx, 'rf_amarelo') || flag(ctx, 'rf_sepse_discreta') || flag(ctx, 'rf_cirrose') || (quadroUm(ctx, ['pielonefrite']) && (sexo(ctx) === 'M' || parte(ctx, 'pac').idade >= 65)) || (temUm(ctx, ['drc']) && (dengue(ctx) || quadroUm(ctx, ['pielonefrite', 'pneumonia', 'erisipela_celulite']) || chama('indicaOseltamivir', ctx))));
       },
       motivo: motivo([
         ['leptospirose', 'A leptospira inflama o rim, e ele pode falhar ainda urinando.'],
@@ -741,7 +741,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       id: 'hematocrito', nome: 'Hematócrito', unidade: '%', passo: 0.1,
       // Na suspeita de dengue, o limite de cima é o do febre.js: 50 no homem, 44 na mulher (regra do app).
       faixa: function (ctx) { return chama('dengueSuspeita', ctx) ? faixaSexo(ctx, [40.4, 50], [36.8, 44]) : faixaSexo(ctx, [40.4, 52.4], [36.8, 47.7]); },
-      alto: 'Na dengue, é plasma que saiu do vaso: grupo C, soro na veia e repetir em 2 horas. Com galpão e plaqueta baixa: hantavirose, e aí pouco soro. Fora disso: desidratação, tabagismo ou doença do pulmão.',
+      alto: 'Na dengue, pode ser plasma que saiu do vaso. Até 53 no homem e 48 na mulher: hidratar por boca e repetir em 2 horas. Acima disso, ou subindo: grupo C, soro na veia. Com galpão e plaqueta baixa: hantavirose, e aí pouco soro. Fora disso: desidratação, tabagismo ou doença do pulmão.',
       baixo: 'Anemia ou sangramento. Na dengue, se cai e ele piora, está sangrando. Na malária, hemácia rompida. Na febre longa: endocardite, linfoma ou tuberculose. Na gestante, parte é diluição.',
       falseia: 'Normal pode esconder vazamento em quem era anêmico ou está grávida: comparar com exame antigo e com o próximo. Média do Ministério: 42 na mulher e 46 no homem, com variação de 6 a 7. Soro dilui. Garrote demorado concentra.',
       critico: { abaixo: 19, acima: 61, fonte: F.critico },

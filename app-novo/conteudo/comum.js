@@ -49,4 +49,18 @@ window.RR = window.RR || {};
       else { q.redflags.push({ id: 'rf_hipoglicemia', quando: hipo, texto: 'Glicemia baixa.', acao: ACAO, fonte: 'comum_hipo', duvida: true, faixa: true }); }
     }
   });
+  // DPOC muda o alvo de oxigênio: o capítulo que não pergunta ganha o botão.
+  Object.keys(RR.queixas || {}).forEach(function (id) {
+    var q = RR.queixas[id];
+    if (!q || !Array.isArray(q.contexto) || FORA.oxigenio.indexOf(id) >= 0 || q.contexto.some(function (x) { return x.id === 'dpoc'; })) { return; }
+    var tem = q.contexto.some(function (x) { return x.id === 'dpoc_asma'; });
+    q.contexto.push({ id: 'dpoc', grupo: 'comorbidade', rotulo: tem ? 'DPOC com saturação habitual baixa' : 'DPOC', porque: 'O alvo de saturação dele é de 88 a 92%.', efeitos: {} });
+  });
+  // Para o plano do SOAP: só fala do que ainda não foi feito nem está escrito.
+  RR.comumPlano = function (ctx, id, plano) {
+    var L = [], texto = (plano || []).join(' '), feitos = ((ctx && ctx.feitos) || []).map(function (f) { return String((f && f.id) || '') + ' ' + String((f && f.texto) || ''); }).join(' ');
+    if (FORA.oxigenio.indexOf(id) < 0 && satBaixa(ctx) && !/oxig/i.test(texto + ' ' + feitos)) { L.push('Oxigênio suplementar, alvo de ' + (dpoc(ctx) ? '88 a 92%' : '94 a 98%') + ', e investigar a causa da hipoxemia'); }
+    if (FORA.glicose.indexOf(id) < 0 && hipo(ctx) && !/glic/i.test(texto + ' ' + feitos)) { L.push('Corrigir a glicemia agora e repetir em 15 minutos'); }
+    return L;
+  };
 })();

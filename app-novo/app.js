@@ -796,12 +796,14 @@ function destinoDe(P) {
   const c = (S.q.condutas || {})[P] || {};
   const r = typeof S.q.destino === 'function' ? tentar('Destino', () => S.q.destino(S.ctx, P), {destino: 'a_definir', texto: 'Não foi possível calcular o destino.'}) : null;
   if (!r || !DESTINO[r.destino]) return {destino: c.destino, texto: c.destinoTexto, motivos: [], faltam: [], fixo: true};
+  const recusado = lista((RR.exames[S.q.id] || {}).interpretar).filter(x => S.invalido['l-' + x.id]).map(x => x.nome);
   const d = {destino: r.destino, texto: String(r.texto || '').replace(/^Destino a definir\s*[:.]?\s*/i, '').replace(/^./, m => m.toUpperCase()), motivos: lista(r.motivos), faltam: lista(r.faltam).filter(x => !lista(S.q.exame).some(e => e.id === x && ehUS(e)))};
   /* Transferência já decidida: não cobrar item que nem está na tela para responder. */
   if (d.destino === 'transferencia') d.faltam = d.faltam.filter(x => VITAIS.some(v => v[0] === x) || A.perguntas.concat(A.exame).some(p => p.id === x) || !lista(S.q.perguntas).concat(lista(S.q.exame)).some(p => p.id === x));
   /* casa: o capítulo diz que esta hipótese grave pode ir com o tratamento feito (ex.: leptospirose sem alerta). */
   const presa = A.grave && !(r.casa === true && A.grave.hipotese === P);
   if (d.destino === 'alta' && (presa || A.redflags.some(f => f.agora))) { d.destino = 'a_definir'; d.texto = presa ? 'Houve critério grave neste atendimento: sem alta por enquanto.' : 'Há red flag em aberto: sem alta por enquanto.'; }
+  if (d.destino === 'alta' && recusado.length) { d.destino = 'a_definir'; d.texto = 'Exame digitado e não aceito: ' + recusado.join(', ') + '. Confira o valor antes da alta.'; }
   if (d.destino === 'alta' && A.outros.length) { d.destino = 'a_definir'; d.texto = 'Há alerta em outro capítulo deste paciente: ' + A.outros.map(o => o.nome).join('; ') + '. Sem alta por enquanto.'; }
   if (d.destino === 'transferencia') d.faltam = d.faltam.filter(x => !A.opcionais.some(p => p.id === x));
   return d;
@@ -1549,7 +1551,10 @@ const ACOES = {
     } else if (!c.medidas.length || c.medidas[c.medidas.length - 1].hora !== m.hora) c.hora = m.hora;
     podar();
     /* Outra mudança feita com a pergunta aberta também pode apagar algo grave: ela tem a sua própria pergunta. */
-    const sumiu = perdas(gravesTodos(ctxEm(d.s0)), gravesTodos(c));
+    /* O dado corrigido já foi respondido aqui: comparar com ele certo, senão o erro de digitação volta como medida. */
+    const s1 = cp(d.s0), alvo = String(d.ctrl).slice(2);
+    if (d.ctrl[0] === 'v') { s1.sv[alvo] = c.sv[alvo]; s1.sv.pad = c.sv.pad; } else if (d.ctrl[0] === 'r') s1.r[alvo] = c.r[alvo]; else if (d.ctrl[0] === 'e' && alvo !== 'todos') s1.e[alvo] = c.e[alvo];
+    const sumiu = perdas(gravesTodos(ctxEm(s1)), gravesTodos(c));
     if (sumiu.length) { c.medidas = c.medidas.concat([d.s0]); S.duvida = {ctrl: d.ultimo || d.ctrl, tinha: true, limpa: false, medida: d.s0, s0: foto(), sumiu: sumiu, bruto: {}, nova: true}; }
   }, null, {livre: true}),
   tiramedida: id => { const m = S.ctx.medidas[Number(id)]; perguntar('Excluir a medida das ' + m.hora + '?', ['Ela sai do SOAP e deixa de contar para critério, red flag e tempo de observação.'], 'Excluir', () => mudar(null, '', () => { S.ctx.medidas = S.ctx.medidas.filter(x => x !== m); if (S.duvida && S.duvida.medida === m) S.duvida = null; }, null, {livre: true})); },
