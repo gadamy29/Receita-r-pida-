@@ -35,7 +35,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function mulher(ctx) { return parte(ctx, 'pac').sexo === 'F'; }
   function gestante(ctx) { return parte(ctx, 'pac').gestante === true && !homem(ctx); }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
-  function puerpera(ctx) { return tem(ctx, 'puerperio') && !homem(ctx); }
+  function puerpera(ctx) { return (tem(ctx, 'puerperio') || sim(ctx, 'parto_6sem')) && !homem(ctx); }
   function peso(ctx) { var p = numero(parte(ctx, 'pac').peso); return p !== null && p > 0 && p <= 300 ? p : null; }
   function fixa(t) { return function () { return t; }; }
   function br(n, casas) { var f = Math.pow(10, casas); return String(Math.round(n * f) / f).replace('.', ','); }
@@ -62,7 +62,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function habitual(ctx) { return sim(ctx, 'episodio_previo') && nao(ctx, 'padrao_mudou') && !trovoada(ctx); }
   function enxConhecida(ctx) { return habitual(ctx) && tem(ctx, 'enxaqueca_previa'); }
   function imuno(ctx) { return algumDe(ctx, ['imunossupressao', 'hiv', 'corticoide_cronico']); }
-  function consciencia(ctx) { return (abaixo(ctx, 'glasgow', 15) || alterado(ctx, 'consciencia') || sim(ctx, 'confusao')) && !sim(ctx, 'glasgow_habitual'); }
+  function consciencia(ctx) { return alterado(ctx, 'consciencia') || ((abaixo(ctx, 'glasgow', 15) || sim(ctx, 'confusao')) && !sim(ctx, 'glasgow_habitual')); }
   function deficit(ctx) { return sim(ctx, 'fraqueza_fala') || alterado(ctx, 'forca_face_fala') || alterado(ctx, 'campo_visual') || alterado(ctx, 'marcha_equilibrio'); }
   function olhoTorto(ctx) { return sim(ctx, 'visao_dupla') || alterado(ctx, 'movimento_olhos'); }
   function hipotenso(ctx) { return abaixo(ctx, 'pas', 90); }
@@ -91,6 +91,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (sim(ctx, 'dor_abdominal')) { L.push('dor forte na barriga'); }
     if (malPerfundido(ctx)) { L.push('pressão baixa ou perfusão lenta'); }
     if (sim(ctx, 'sincope')) { L.push('desmaio'); }
+    if (sim(ctx, 'tontura_levantar')) { L.push('tontura ou desmaio ao levantar'); }
     return L;
   }
   // Sem alarme, mas precisa de hemograma antes de ir.
@@ -141,16 +142,17 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     return L;
   }
   function hsa(ctx) {
-    if (trauma(ctx)) { return false; }
-    if (trovoada(ctx)) { return true; }
-    if (ottawa(ctx).length) { return true; }
-    if (febreQ(ctx) || habitual(ctx)) { return false; }
-    return (alterado(ctx, 'rigidez_nuca') && !meningite(ctx)) || (sim(ctx, 'sincope') && forte(ctx));
+    if (trauma(ctx)) { return sim(ctx, 'dor_antes_trauma'); }
+    if (trovoada(ctx) || ottawa(ctx).length) { return true; }
+    if (febreQ(ctx)) { return false; }
+    // Nuca rígida vale mesmo na dor "igual às outras".
+    if (alterado(ctx, 'rigidez_nuca') && !meningite(ctx)) { return true; }
+    return !habitual(ctx) && sim(ctx, 'sincope') && forte(ctx);
   }
 
   // ---------- Outras causas graves ----------
-  function abuso(ctx) { return op(ctx, 'analgesico_dias', '10_ou_mais') && (op(ctx, 'inicio', 'semanas') || sim(ctx, 'episodio_previo')) && !febreQ(ctx) && !trauma(ctx); }
-  function riscoTvc(ctx) { return !homem(ctx) && (algumDe(ctx, ['estrogenio', 'puerperio']) || gestante(ctx)) || tem(ctx, 'tev_previo'); }
+  function abuso(ctx) { return op(ctx, 'analgesico_dias', '10_ou_mais') && sim(ctx, 'episodio_previo') && !febreQ(ctx) && !trauma(ctx); }
+  function riscoTvc(ctx) { return (!homem(ctx) && (tem(ctx, 'estrogenio') || sim(ctx, 'usa_estrogenio') || puerpera(ctx) || gestante(ctx))) || tem(ctx, 'tev_previo'); }
   function tvc(ctx) {
     return riscoTvc(ctx) && lento(ctx) && !habitual(ctx) && !trauma(ctx) && !meningite(ctx) &&
       (sim(ctx, 'piora_deitado') || sim(ctx, 'acorda_noite') || sim(ctx, 'convulsao') || olhoTorto(ctx) || deficit(ctx) || sim(ctx, 'visao_perda') || consciencia(ctx));
@@ -164,7 +166,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (olhoTorto(ctx) || alterado(ctx, 'us_nervo_optico') && lento(ctx)) { return true; }
     if (lenta && (deficit(ctx) || sim(ctx, 'convulsao') || consciencia(ctx) || sim(ctx, 'visao_perda') && !anos(ctx, 50))) { return true; }
     if (lento(ctx) && n >= 2) { return true; }
-    return lento(ctx) && n >= 1 && !abuso(ctx) && (risco || (lenta && anos(ctx, 50)));
+    return lento(ctx) && n >= 1 && (risco || (lenta && anos(ctx, 50) && !abuso(ctx)));
   }
   function preEcl(ctx) {
     var ig = numero(parte(ctx, 'pac').igSemanas);
@@ -172,11 +174,12 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function preEclPressao(ctx) { return preEcl(ctx) && (acima(ctx, 'pas', 159) || acima(ctx, 'pad', 109)); }
   function iminente(ctx) { return preEcl(ctx) && (preEclPressao(ctx) || sim(ctx, 'convulsao') || sim(ctx, 'visao_perda') || sim(ctx, 'dor_abdominal') || consciencia(ctx) || nao(ctx, 'dor_controlada')); }
-  function avc(ctx) { return deficit(ctx) && !trauma(ctx) && !meningite(ctx) && !op(ctx, 'inicio', 'semanas') && !tvc(ctx); }
+  function avc(ctx) { return deficit(ctx) && !trauma(ctx) && !meningite(ctx) && (op(ctx, 'janela_avc', 'ate_4h30') || (!op(ctx, 'inicio', 'semanas') && !tvc(ctx))); }
   function hipertensiva(ctx) { return paAlta(ctx) && !preEcl(ctx) && !trauma(ctx) && !deficit(ctx) && !meningite(ctx) && (consciencia(ctx) || sim(ctx, 'convulsao') || sim(ctx, 'visao_perda')); }
   function disseccao(ctx) { return sim(ctx, 'dor_pescoco') && !febreQ(ctx) && (alterado(ctx, 'pupilas') || deficit(ctx)); }
+  function salvasConhecida(ctx) { return habitual(ctx) && sim(ctx, 'lacrimeja') && sim(ctx, 'crise_curta') && !sim(ctx, 'visao_perda') && !alterado(ctx, 'olho_exame'); }
   function glaucoma(ctx) {
-    if (trauma(ctx)) { return false; }
+    if (trauma(ctx) || salvasConhecida(ctx)) { return false; }
     return (sim(ctx, 'olho_vermelho') && (sim(ctx, 'visao_perda') || alterado(ctx, 'pupilas'))) || (alterado(ctx, 'olho_exame') && (sim(ctx, 'olho_vermelho') || op(ctx, 'local', 'olho') || sim(ctx, 'visao_perda')));
   }
   function arterite(ctx) {
@@ -200,7 +203,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function neuralgia(ctx) { return op(ctx, 'tipo', 'pontada_choque') && !graveFechado(ctx) && !febreQ(ctx) && !trauma(ctx) && !salvas(ctx) && !enxaqueca(ctx); }
   function tensional(ctx) {
     if (febreQ(ctx) || trauma(ctx) || graveFechado(ctx) || enxaqueca(ctx) || sinusite(ctx) || abuso(ctx) || salvas(ctx) || neuralgia(ctx)) { return false; }
-    return nao(ctx, 'luz_som') && !sim(ctx, 'vomito') &&
+    return nao(ctx, 'luz_som') && !sim(ctx, 'vomito') && !sim(ctx, 'convulsao') &&
       [op(ctx, 'local', 'dois_lados') || op(ctx, 'local', 'nuca') || op(ctx, 'local', 'testa_face'), op(ctx, 'tipo', 'aperto'), op(ctx, 'intensidade', 'leve') || op(ctx, 'intensidade', 'moderada')].filter(Boolean).length >= 2;
   }
   function tratou(ctx) { return (ctx.feitos || []).length > 0 || medidas(ctx).length > 0 || (examinado(ctx, 'consciencia') && examinado(ctx, 'forca_face_fala')); }
@@ -228,10 +231,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   // Uma bandeira isolada: pede imagem combinada, não ambulância.
   function pedeImagem(ctx) {
     if (graveFechado(ctx) || febreQ(ctx) || trauma(ctx) || habitual(ctx)) { return false; }
-    if (abuso(ctx)) { return false; }
+    if (abuso(ctx) && !algumDe(ctx, ['cancer_ativo', 'hiv', 'imunossupressao']) && !(anos(ctx, 50) && sim(ctx, 'padrao_mudou'))) { return false; }
     return (op(ctx, 'inicio', 'semanas') && (sim(ctx, 'piora_deitado') || sim(ctx, 'acorda_noite'))) || sim(ctx, 'padrao_mudou') || sim(ctx, 'esforco_sexo') || (anos(ctx, 65) && nao(ctx, 'episodio_previo') && !sinusite(ctx)) ||
-      (algumDe(ctx, ['cancer_ativo', 'hiv', 'imunossupressao']) && !sinusite(ctx)) || (op(ctx, 'inicio', 'semanas') && nao(ctx, 'episodio_previo') && anos(ctx, 50));
+      (algumDe(ctx, ['cancer_ativo', 'hiv', 'imunossupressao', 'corticoide_cronico', 'anticoagulante']) && !sinusite(ctx)) || (op(ctx, 'inicio', 'semanas') && nao(ctx, 'episodio_previo') && anos(ctx, 50));
   }
+
+  // Com câncer, defesa baixa ou anticoagulante, data marcada não basta: precisa do resultado (regra do app).
+  function imagemResolvida(ctx) { return op(ctx, 'imagem_combinada', 'feita_normal') || (op(ctx, 'imagem_combinada', 'marcada') && !algumDe(ctx, ['cancer_ativo', 'hiv', 'imunossupressao', 'corticoide_cronico', 'anticoagulante'])); }
 
   // ---------- Hipóteses ----------
   function hip(id, nome, cid, gravidade, resumo, mecanismo, aFavor, contra, enganos) {
@@ -358,6 +364,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       function (ctx) { return !febreQ(ctx) || algumDe(ctx, ['anticoagulante', 'antiagregante']) || anos(ctx, 65); }),
     pergunta('trauma_perda_consciencia', 'Apagou ou perdeu a memória na batida?', true, 'Mostra que o cérebro sacudiu. É a porta de entrada da regra canadense.',
       ['A regra se aplica. Faltam memória e mecanismo.', { trauma_craniano: 1 }, 'Perda de consciência ou amnésia após o trauma.'], ['Trauma mínimo. Ainda valem vômito, idade e anticoagulante.', {}, 'Nega perda de consciência ou amnésia após o trauma.'], trauma, false),
+    pergunta('dor_antes_trauma', 'A dor começou antes da batida?', true, 'Se a dor veio primeiro, o sangramento pode ter causado a queda.',
+      ['Hemorragia até a tomografia.', { hsa: 3 }, 'Cefaleia iniciada antes do trauma.'], ['A dor veio da batida.', {}, 'Cefaleia iniciada após o trauma.'],
+      function (ctx) { return trauma(ctx) && (trovoada(ctx) || sim(ctx, 'trauma_perda_consciencia')); }, false),
     pergunta('trauma_vomitos', 'Vomitou 2 vezes ou mais depois da batida?', true, 'Vômito repetido fala de pressão subindo dentro do crânio.',
       ['Tomografia na referência.', { trauma_craniano: 2 }, 'Dois ou mais vômitos após o trauma.'], ['Um item a menos.', {}, 'Nega vômitos repetidos após o trauma.'], trauma, false),
     pergunta('trauma_amnesia', 'Esqueceu mais de 30 minutos antes da batida?', true, 'Pergunte o que fazia antes. Quanto mais tempo apagado para trás, maior a pancada.',
@@ -369,7 +378,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     escolha('janela_avc', 'Há quanto tempo ele estava bem?', true, 'Conta a última hora em que alguém o viu normal, não a hora em que acharam. Disso depende o trombolítico.', [
       ['ate_4h30', 'Até 4 horas e meia', 'Cada minuto conta. Ligue agora, antes de completar o resto.', {}, 'Última vez visto bem há até 4 horas e 30 minutos.'],
       ['mais', 'Mais que isso', 'Ainda pode caber retirada do coágulo no hospital. Transfira do mesmo jeito.', {}, 'Última vez visto bem há mais de 4 horas e 30 minutos.'],
-      ['nao_sei', 'Não se sabe', 'Acordou assim ou estava sozinho: conta a última vez em que o viram bem.', {}, 'Horário da última vez visto bem não definido.']], avc, false),
+      ['nao_sei', 'Não se sabe', 'Acordou assim ou estava sozinho: conta a última vez em que o viram bem.', {}, 'Horário da última vez visto bem não definido.']], function (ctx) { return deficit(ctx) && !trauma(ctx); }, false),
     pergunta('visao_perda', 'A visão sumiu ou escureceu?', true, 'Pontos brilhantes que crescem são aura: responda não. Visão que apaga é artéria do olho, glaucoma, pressão alta no crânio ou AVC. Depois dos 50, vale mesmo se já voltou.',
       ['Não vai para casa. Olhe olho, pupila e artéria temporal.', { arterite_temporal: 2, glaucoma_agudo: 2, avc: 1, hipertensao_intracraniana: 1, tensional: -3, inespecifica: -3 }, 'Refere perda visual.'], ['Bom sinal.', { glaucoma_agudo: -1 }, 'Nega perda visual.'],
       function (ctx) { return !febreQ(ctx) || anos(ctx, 50) || sim(ctx, 'olho_vermelho') || op(ctx, 'local', 'olho'); }),
@@ -380,7 +389,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Então não conta como gravidade.', {}, 'Nível de consciência habitual, segundo acompanhante.'], ['É novo. Cérebro sofrendo até afastar.', { inespecifica: -3 }, 'Alteração da consciência em relação ao habitual.'],
       function (ctx) { return emAlgumMomento(ctx, function (m) { return abaixo(m, 'glasgow', 15) || (sim(m, 'confusao') && anos(m, 65)); }); }),
     pergunta('convulsao', 'Teve convulsão?', true, 'A convulsão nasce no córtex irritado: por sangue, pus, coágulo na veia ou pressão.',
-      ['Não vai para casa. Glicemia e imagem.', { meningite: 1, trombose_venosa: 2, hipertensao_intracraniana: 2, pre_eclampsia: 1, tensional: -3, enxaqueca: -2, inespecifica: -3 }, 'Refere crise convulsiva.'], ['Bom sinal.', {}, 'Nega crise convulsiva.'],
+      ['Não vai para casa. Glicemia e imagem.', { meningite: 1, trombose_venosa: 2, hipertensao_intracraniana: 2, pre_eclampsia: 1, tensional: -9, enxaqueca: -6, inespecifica: -3 }, 'Refere crise convulsiva.'], ['Bom sinal.', {}, 'Nega crise convulsiva.'],
       function (ctx) {
         return (semDono(ctx) && !habitual(ctx) && !sinusite(ctx)) || febreQ(ctx) || trovoada(ctx) || trauma(ctx) || paAlta(ctx) || gestante(ctx) || puerpera(ctx) || algumDe(ctx, ['epilepsia', 'cancer_ativo', 'hiv', 'cocaina']) || sim(ctx, 'confusao') || alterado(ctx, 'consciencia') || deficit(ctx) ||
           (lento(ctx) && !abuso(ctx) && (sim(ctx, 'piora_deitado') || sim(ctx, 'acorda_noite') || (riscoTvc(ctx) && (forte(ctx) || sim(ctx, 'vomito')))));
@@ -391,11 +400,17 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     escolha('puncao', 'Você consegue fazer punção lombar aí?', true, 'O líquido mostra a bactéria ou o sangue. Mas o antibiótico vem antes, e nunca espera por ela.', [
       ['tenho', 'Consigo', 'Só sem déficit, sem sinal de pressão alta no crânio, sem convulsão e sem anticoagulante. Antibiótico antes, se demorar.', {}, 'Punção lombar disponível na unidade.'],
       ['nao_tenho', 'Não consigo', 'Trate e transfira. Ela será feita lá.', {}, 'Punção lombar não disponível na unidade.']], function (ctx) { return meningite(ctx) && !sim(ctx, 'convulsao') && !deficit(ctx) && !tem(ctx, 'anticoagulante'); }, false),
-    pergunta('episodio_previo', 'Já teve várias vezes uma dor igual a esta?', true, 'Dor que se repete há anos, sempre igual, quase nunca é grave. Dor nova é a que precisa de explicação.',
+    pergunta('episodio_previo', 'Há mais de 6 meses você tem dores iguais a esta?', true, 'Dor que se repete há anos, sempre igual, quase nunca é grave. Dor nova é a que precisa de explicação.',
       ['Falta saber se esta veio diferente.', { enxaqueca: 2, tensional: 1, salvas: 1, hsa: -2, hipertensao_intracraniana: -1, arterite_temporal: -1 }, 'Refere episódios prévios semelhantes.'], ['Dor nova: as bandeiras de alarme pesam mais.', { enxaqueca: -1, abuso_analgesico: -1 }, 'Nega episódios prévios semelhantes.'],
       function (ctx) { return !febreQ(ctx) && !trauma(ctx) && !trovoada(ctx); }),
     pergunta('padrao_mudou', 'Desta vez está diferente das outras?', true, 'Mais forte, em outro lugar ou com sintoma novo. Quem tem enxaqueca também pode ter hemorragia.',
       ['O passado deixa de proteger. Trate como dor nova.', { hipertensao_intracraniana: 1, hsa: 1, enxaqueca: -1 }, 'Refere mudança do padrão habitual da cefaleia.'], ['A favor da dor de sempre.', { enxaqueca: 1, tensional: 1, hsa: -2, hipertensao_intracraniana: -1 }, 'Padrão semelhante ao habitual.'], function (ctx) { return sim(ctx, 'episodio_previo') && !trauma(ctx) && !febreQ(ctx); }, false),
+    pergunta('parto_6sem', 'Teve parto nas últimas 6 semanas?', true, 'Pré-eclâmpsia e trombose podem começar depois do parto.',
+      ['PA de 140 x 90 já conta.', { trombose_venosa: 2, pre_eclampsia: 1 }, 'Parto nas últimas 6 semanas.'], ['Um risco a menos.', {}, 'Nega parto recente.'],
+      function (ctx) { return mulher(ctx) && !gestante(ctx) && !anos(ctx, 50) && !tem(ctx, 'puerperio') && !trauma(ctx) && !febreQ(ctx) && (!habitual(ctx) || acima(ctx, 'pas', 139) || acima(ctx, 'pad', 89)); }),
+    pergunta('usa_estrogenio', 'Usa anticoncepcional ou hormônio com estrogênio?', true, 'O estrogênio favorece coágulo na veia do cérebro.',
+      ['Trombose venosa sobe.', { trombose_venosa: 2 }, 'Uso de estrogênio.'], ['Um risco a menos.', {}, 'Nega uso de estrogênio.'],
+      function (ctx) { return mulher(ctx) && !gestante(ctx) && lento(ctx) && !habitual(ctx) && !tem(ctx, 'estrogenio') && !febreQ(ctx) && !trauma(ctx); }),
     escolha('analgesico_dias', 'Quantos dias por mês toma remédio para dor?', true, 'Conte dias, não comprimidos. O remédio em excesso mantém a dor.', [
       ['menos_10', 'Menos de 10', 'Abuso de analgésico fica pouco provável.', { abuso_analgesico: -3 }, 'Uso de analgésico em menos de 10 dias por mês.'],
       ['10_ou_mais', '10 ou mais', 'O remédio pode ser a causa. O exame neurológico precisa estar normal.', { abuso_analgesico: 3 }, 'Uso de analgésico em 10 ou mais dias por mês.']],
@@ -404,8 +419,13 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Oxigênio a 100% agora, mesmo com saturação normal.', { intoxicacao_co: 3, inespecifica: -3, tensional: -1 }, 'Exposição a fumaça ou gás em ambiente fechado.'], ['Intoxicação fica improvável.', { intoxicacao_co: -3 }, 'Nega exposição a fumaça ou gás.'],
       function (ctx) { return semDono(ctx) && !habitual(ctx) && !deficit(ctx) && respondida(ctx, 'episodio_previo') && !(sim(ctx, 'episodio_previo') && !respondida(ctx, 'padrao_mudou')) && !sinusite(ctx); }),
     // Febre sem sinal meníngeo
+    pergunta('antibiotico_recente', 'Tomou antibiótico nos últimos dias?', true, 'Meia dose esconde a meningite: a febre e a nuca enganam.',
+      ['Meningite parcialmente tratada é possível.', { meningite: 1 }, 'Uso recente de antimicrobiano.'], ['Um disfarce a menos.', {}, 'Nega uso recente de antimicrobiano.'],
+      function (ctx) { return febreQ(ctx) && !meningite(ctx) && !trauma(ctx); }),
     pergunta('dor_retro_orbital_mialgia', 'Está com o corpo todo dolorido?', true, 'O vírus da dengue faz doer músculo e atrás dos olhos. Onde há dengue, febre com corpo moído já é suspeita.',
       ['Prova do laço e sinais de alarme. Sem anti-inflamatório.', { virose_dengue: 2 }, 'Refere mialgia difusa.'], ['Dengue desce. Procure outro foco da febre.', {}, 'Nega mialgia.'], function (ctx) { return febreQ(ctx) && !meningite(ctx); }),
+    pergunta('tontura_levantar', 'Fica tonto ou desmaia ao levantar?', true, 'Na dengue, é o plasma saindo do vaso antes de a pressão deitada cair.',
+      ['Sinal de alarme.', { virose_dengue: 1 }, 'Tontura ou síncope ao levantar.'], ['Um alarme a menos.', {}, 'Nega tontura ao levantar.'], dengue),
     pergunta('sangramento', 'Teve sangramento de gengiva, nariz ou outro?', true, 'Na dengue, o vaso vaza e a plaqueta cai. Sangramento de mucosa é sinal de alarme.',
       ['Não vai para casa hoje.', { virose_dengue: 1 }, 'Refere sangramento de mucosa.'], ['Um alarme a menos.', {}, 'Nega sangramentos.'], dengue),
     pergunta('dor_abdominal', 'Tem dor forte na barriga?', true, 'Na dengue, é plasma que vazou. Na gestante com pressão alta, é o fígado inchado.',
@@ -422,7 +442,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Sinusite sobe.', { sinusite: 3 }, 'Obstrução nasal com secreção.'], ['Sinusite quase sai.', { sinusite: -3 }, 'Nega obstrução nasal e secreção.'], function (ctx) { return !meningite(ctx) && !trauma(ctx) && (op(ctx, 'local', 'testa_face') || (febreQ(ctx) && nao(ctx, 'dor_retro_orbital_mialgia'))); }),
     pergunta('sinusite_10dias', 'Passou de 10 dias ou piorou depois de melhorar?', true, 'O vírus melhora em uma semana. Quando volta a piorar, a bactéria cresceu na secreção presa.',
       ['Antibiótico passa a fazer sentido.', { sinusite: 1 }, 'Sintomas nasais por mais de 10 dias ou piora após melhora inicial.'], ['É vírus: lavagem nasal e analgésico.', {}, 'Sintomas nasais há menos de 10 dias, sem piora após melhora inicial.'], sinusite, false),
-    escolha('intensidade', 'Quanto a dor atrapalha?', true, 'O número engana. O que vale é o que ele deixou de fazer.', [
+    escolha('intensidade', 'No pior momento, quanto a dor atrapalhou?', true, 'O número engana. O que vale é o que ele deixou de fazer.', [
       ['leve', 'Pouco, trabalha', 'Comprimido resolve.', { tensional: 2, enxaqueca: -1, hsa: -1, salvas: -2 }, 'Dor de leve intensidade.'],
       ['moderada', 'Atrapalha, mas faz', 'Cabe tensional ou enxaqueca.', { tensional: 1, enxaqueca: 1 }, 'Dor de moderada intensidade.'],
       ['forte', 'Não consegue fazer nada', 'Se é nova, falta saber em quanto tempo chegou ao máximo.', { enxaqueca: 2, salvas: 1, hsa: 1, tensional: -2 }, 'Dor de forte intensidade, incapacitante.']], function (ctx) { return !trauma(ctx) && !trovoada(ctx) && !abuso(ctx) && !meningite(ctx); }),
@@ -436,7 +456,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       ['Primeira vez: imagem.', { hsa: 2 }, 'Início durante esforço.'], ['Um item de Ottawa a menos.', {}, 'Sem relação com esforço.'], function (ctx) { return !trauma(ctx) && (trovoada(ctx) || sim(ctx, 'pico_1h') || (forte(ctx) && semDono(ctx) && !habitual(ctx))); }),
     pergunta('dor_pescoco', 'Tem dor nova no pescoço?', true, 'Pode ser músculo, sangue irritando a meninge ou a artéria do pescoço rasgada.',
       ['Examine nuca, pupila, pálpebra e marcha.', { disseccao_cervical: 2, hsa: 1 }, 'Refere cervicalgia associada.'], ['Dissecção desce.', { disseccao_cervical: -2 }, 'Nega cervicalgia.'],
-      function (ctx) { return !febreQ(ctx) && !habitual(ctx) && (trovoada(ctx) || sim(ctx, 'pico_1h') || op(ctx, 'local', 'nuca') || deficit(ctx) || alterado(ctx, 'pupilas') || (op(ctx, 'local', 'um_lado') && nao(ctx, 'luz_som'))); }),
+      function (ctx) { return !febreQ(ctx) && !habitual(ctx) && (trovoada(ctx) || sim(ctx, 'pico_1h') || op(ctx, 'local', 'nuca') || deficit(ctx) || alterado(ctx, 'pupilas') || op(ctx, 'local', 'um_lado')); }),
     pergunta('torcao_pescoco', 'Torceu ou manipulou o pescoço há poucas semanas?', true, 'Um movimento brusco estica a artéria contra a vértebra, e a parede rasga.',
       ['Com dor nova de um lado, a artéria precisa ser vista.', { disseccao_cervical: 2 }, 'Torção ou manipulação cervical recente.'], ['Dissecção desce, mas pode ser espontânea.', {}, 'Nega torção ou manipulação cervical recente.'], function (ctx) { return sim(ctx, 'dor_pescoco') && !trovoada(ctx); }, false),
     pergunta('luz_som', 'A luz ou o barulho incomoda?', true, 'Na enxaqueca, o cérebro amplifica todo estímulo. Meningite e hemorragia também fazem isso, com outros sinais.',
@@ -470,6 +490,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       function (ctx) { return !trauma(ctx) && !habitual(ctx) && !abuso(ctx) && (alterado(ctx, 'pupilas') || (lento(ctx) && (sim(ctx, 'piora_deitado') || sim(ctx, 'acorda_noite') || (sim(ctx, 'vomito') && !febreQ(ctx))))); }),
     pergunta('mandibula_couro', 'A mandíbula cansa ao mastigar?', true, 'Pergunte também se dói pentear o cabelo. O músculo e a pele ficam sem sangue quando a artéria inflama.',
       ['Arterite até afastar. Corticoide hoje.', { arterite_temporal: 3, tensional: -2, inespecifica: -3 }, 'Claudicação de mandíbula ou dor em couro cabeludo.'], ['Arterite desce, mas palpe a artéria.', { arterite_temporal: -1 }, 'Nega claudicação de mandíbula.'], function (ctx) { return anos(ctx, 50) && !trauma(ctx) && !habitual(ctx) && !trovoada(ctx) && !meningite(ctx); }),
+    escolha('imagem_combinada', 'E a imagem do crânio?', true, 'Sem data marcada, a dor nova se perde.', [
+      ['feita_normal', 'Feita, normal', 'Libera este ponto.', {}, 'Imagem de crânio realizada, sem alterações.'],
+      ['marcada', 'Tem data marcada', 'Anote a data no papel.', {}, 'Imagem de crânio agendada com a referência.'],
+      ['nao', 'Ainda não', 'Fale com a referência antes da alta.', {}, 'Imagem de crânio ainda não combinada.']], function (ctx) { return pedeImagem(ctx) || (salvas(ctx) && !habitual(ctx)); }, false),
     pergunta('ergot_triptano_24h', 'Tomou triptano ou ergotamina em 24 horas?', true, 'Sumatriptana, naratriptana ou remédio com ergotamina. Os dois apertam a artéria, e juntos podem fechá-la.',
       ['Sem triptano agora.', {}, 'Uso de triptano ou ergotamina nas últimas 24 horas.'], ['Uma barreira a menos.', {}, 'Nega uso de triptano ou ergotamina nas últimas 24 horas.'], function (ctx) { return salvas(ctx) || (enxaqueca(ctx) && nao(ctx, 'dor_controlada')); }, false),
     pergunta('dor_controlada', 'A dor melhorou com o remédio daqui?', true, 'Melhorar libera a alta de quem não tem bandeira. Não afasta hemorragia: essa dor também cede.',
@@ -646,19 +670,25 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     flag('rf_trauma', traumaGrave, 'Trauma com indicação de tomografia.', 'Transferir. Glasgow e pupilas de hora em hora até sair.', 'canadense'),
     flag('rf_consciencia', function (ctx) { return consciencia(ctx) && semCausa(ctx); }, 'Consciência alterada com dor de cabeça.', 'Glicemia, monitor e tomografia na referência.', 'snnoop'),
     flag('rf_convulsao', function (ctx) { return sim(ctx, 'convulsao') && semCausa(ctx); }, 'Convulsão com dor de cabeça.', 'Glicemia e imagem. Em epiléptico com a crise de sempre, a decisão é sua.', 'snnoop'),
-    flag('rf_pupila', function (ctx) { return alterado(ctx, 'pupilas') && semCausa(ctx); }, 'Pupila ou pálpebra alterada.', 'Aneurisma, dissecção ou pressão no crânio até a angiotomografia.', 'raciocinio'),
+    flag('rf_pupila', function (ctx) { return alterado(ctx, 'pupilas') && semCausa(ctx) && !salvasConhecida(ctx); }, 'Pupila ou pálpebra alterada.', 'Aneurisma, dissecção ou pressão no crânio até a angiotomografia.', 'raciocinio'),
     flag('rf_visao', function (ctx) { return sim(ctx, 'visao_perda') && semCausa(ctx); }, 'Perda de visão sem causa definida.', 'Oftalmologia ou neurologia hoje.', 'raciocinio'),
     flag('rf_dengue', function (ctx) { return dengueAlarme(ctx).length > 0; }, 'Suspeita de dengue com sinal de alarme.', 'Hidratação na veia pelo protocolo do Ministério, hemograma e internação. Sem anti-inflamatório nem AAS.', 'ms_dengue'),
     flag('rf_sinusite', function (ctx) { return sinusite(ctx) && (alterado(ctx, 'olho_exame') || olhoTorto(ctx) || sim(ctx, 'olho_vermelho')); }, 'Sinusite com o olho envolvido.', 'A infecção pode ter passado para a órbita. Antibiótico na veia e imagem hoje.', 'raciocinio'),
     // Pontos em aberto
     flag('rf_hipoglicemia', function (ctx) { return abaixo(ctx, 'hgt', 70); }, 'Glicemia baixa.', 'Corrigir e examinar de novo antes de concluir.', 'raciocinio', true),
-    flag('rf_imagem', pedeImagem, 'Dor nova com uma bandeira de alarme.', 'Não é ambulância se o exame é normal. Combine tomografia com a referência antes da alta.', 'snnoop', true),
-    flag('rf_meningite_aberta', function (ctx) { return virose(ctx) && !dengue(ctx) && (forte(ctx) || imuno(ctx) || anos(ctx, 65)); }, 'Febre com dor forte, idade ou defesa baixa: meningite ainda possível.', 'Observe algumas horas e repita nuca, pele e consciência. Na dúvida, transfira para punção.', 'raciocinio', true),
+    flag('rf_imagem', function (ctx) { return pedeImagem(ctx) && !imagemResolvida(ctx); }, 'Dor nova com uma bandeira de alarme.', 'Não é ambulância se o exame é normal. Combine tomografia com a referência antes da alta.', 'snnoop', true),
+    flag('rf_meningite_aberta', function (ctx) {
+      if (!febreQ(ctx) || meningite(ctx) || trauma(ctx)) { return false; }
+      if (imuno(ctx)) { return true; }
+      var reviu = medidas(ctx).length > 0 && sim(ctx, 'dor_controlada') && normal(ctx, 'rigidez_nuca') && normal(ctx, 'consciencia');
+      return !reviu && (sim(ctx, 'antibiotico_recente') || (!dengue(ctx) && (forte(ctx) || anos(ctx, 65))));
+    }, 'Febre com dor forte, idade, defesa baixa ou antibiótico recente: meningite ainda possível.', 'Observe algumas horas e repita nuca, pele e consciência. Na dúvida, transfira para punção.', 'raciocinio', true),
     flag('rf_petequias', function (ctx) { return alterado(ctx, 'petequias') && !meningite(ctx); }, 'Pontos roxos na pele.', 'Hemograma e plaquetas hoje. Se piorar o estado geral, trate como meningococo.', 'raciocinio', true),
     flag('rf_tvc_aberta', function (ctx) { return riscoTvc(ctx) && semCausa(ctx) && !habitual(ctx) && lento(ctx) && !febreQ(ctx) && !sinusite(ctx) && (forte(ctx) || sim(ctx, 'vomito')); }, 'Dor nova e forte há dias em quem tem risco de trombose.', 'Trombose venosa ainda não afastada. Discuta a imagem com a referência.', 'raciocinio', true),
     flag('rf_disseccao_aberta', function (ctx) { return semCausa(ctx) && sim(ctx, 'dor_pescoco') && sim(ctx, 'torcao_pescoco') && !habitual(ctx) && (op(ctx, 'local', 'um_lado') || forte(ctx)); }, 'Dor nova de um lado depois de torcer o pescoço.', 'Dissecção ainda não afastada. Discuta a angiotomografia com a referência.', 'raciocinio', true),
-    flag('rf_salvas_nova', function (ctx) { return salvas(ctx) && !habitual(ctx); }, 'Primeira crise com jeito de salvas.', 'Precisa de imagem: dissecção e lesão perto da hipófise imitam.', 'snnoop', true),
-    flag('rf_gestante', function (ctx) { return (gestante(ctx) || puerpera(ctx)) && semCausa(ctx) && !habitual(ctx) && !febreQ(ctx) && !sinusite(ctx) && !trauma(ctx); }, 'Dor nova na gestação ou no pós-parto.', 'Meça a pressão duas vezes, com 15 minutos de intervalo, e fale com a obstetrícia. Pior sentada depois da raqui: cefaleia pós-punção.', 'snnoop', true),
+    flag('rf_salvas_nova', function (ctx) { return salvas(ctx) && !habitual(ctx) && !imagemResolvida(ctx); }, 'Primeira crise com jeito de salvas.', 'Precisa de imagem: dissecção e lesão perto da hipófise imitam.', 'snnoop', true),
+    flag('rf_gestante', function (ctx) { return (gestante(ctx) || puerpera(ctx)) && semCausa(ctx) && !habitual(ctx) && !febreQ(ctx) && !sinusite(ctx) && !trauma(ctx) &&
+      !(gestante(ctx) && !puerpera(ctx) && medidas(ctx).length > 0 && sv(ctx, 'pas') !== null && sv(ctx, 'pad') !== null && sim(ctx, 'dor_controlada') && ![ctx].concat(medidas(ctx)).some(function (m) { return acima(m, 'pas', 139) || acima(m, 'pad', 89); })); }, 'Dor nova na gestação ou no pós-parto.', 'Meça a pressão duas vezes, com 15 minutos de intervalo, e fale com a obstetrícia. Pior sentada depois da raqui: cefaleia pós-punção.', 'snnoop', true),
     flag('rf_gest_trauma', function (ctx) { return gestante(ctx) && trauma(ctx) && !traumaGrave(ctx); }, 'Gestante com trauma.', 'Fale com a obstetrícia: a barriga também precisa ser avaliada.', 'raciocinio', true)
   ];
 
@@ -693,6 +723,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (febreQ(ctx)) { L.push('febre: dengue não afastada'); }
     if (paAlta(ctx)) { L.push('pressão muito alta'); }
     if (malPerfundido(ctx)) { L.push('má perfusão'); }
+    if (pedeImagem(ctx) || sim(ctx, 'convulsao') || (sim(ctx, 'dor_pescoco') && sim(ctx, 'torcao_pescoco')) || (riscoTvc(ctx) && lento(ctx) && !habitual(ctx) && (forte(ctx) || sim(ctx, 'vomito')))) { L.push('imagem ainda não feita'); }
     return L;
   }
   function aine(ordem) {
@@ -721,6 +752,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     if (acima(ctx, 'pas', 139) || acima(ctx, 'pad', 89)) { L.push('pressão alta agora'); }
     if (gestante(ctx)) { L.push('gestação: decidir com a obstetrícia'); }
     if (anos(ctx, 65)) { L.push('65 anos ou mais (regra do app)'); }
+    if (tem(ctx, 'cocaina')) { L.push('cocaína ou estimulante'); }
+    if (puerpera(ctx)) { L.push('pós-parto'); }
+    if (salvas(ctx) && !habitual(ctx)) { L.push('primeira crise: imagem antes'); }
+    if (pedeImagem(ctx)) { L.push('imagem ainda não feita'); }
     return L;
   }
   function faltaTriptano(ctx) {
@@ -781,8 +816,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   }
   function paGestante(ordem) {
     return [
-      passo(ordem, 'nifedipino', 'PA de 160 x 110 ou mais: nifedipino por boca.', 'Nifedipino 10 mg por boca', 'Nifedipino 10 mg, comprimido de ação rápida, engolido. Nunca sublingual. Medir em 20 min; se continuar alta, 20 mg. Alvo: PAS de 140 a 150 e PAD de 90 a 100, sem queda brusca.', 'Nessa pressão o vaso do cérebro rompe. Mas a placenta vive dessa pressão: baixe aos poucos.', 'hcuftm_gest', function (ctx) { return preEclPressao(ctx) && podeOral(ctx); }),
-      passo(ordem, 'hidralazina', 'Não engole, ou não cedeu: hidralazina na veia.', 'Hidralazina 5 mg EV lenta', function (ctx) { return tem(ctx, 'cardiopatia') ? 'Doença do coração: não usar sem falar com a referência.' : 'Hidralazina 5 mg EV: ampola de 20 mg (1 mL) mais 19 mL de água destilada = 1 mg/mL; fazer 5 mL. Medir em 20 min; repetir 5 a 10 mg. Máximo de 30 mg.'; }, 'Abre a artéria direto. Demora uns minutos: não empilhe doses.', 'hcuftm_gest', preEclPressao)
+      passo(ordem, 'nifedipino', 'PA de 160 x 110 ou mais: nifedipino por boca.', 'Nifedipino 10 mg por boca', 'Nifedipino 10 mg, comprimido de ação rápida, engolido. Nunca sublingual. Medir em 20 min; se continuar alta, 20 mg. Alvo: PAS de 140 a 150 e PAD de 90 a 100, sem queda brusca.', 'Nessa pressão o vaso do cérebro rompe. Mas a placenta vive dessa pressão: baixe aos poucos.', 'hcuftm_gest', function (ctx) { return preEclPressao(ctx) && podeOral(ctx) && !tem(ctx, 'cardiopatia'); }),
+      passo(ordem, 'hidralazina', 'Não engole, ou não cedeu: hidralazina na veia.', function (ctx) { return tem(ctx, 'cardiopatia') ? 'Não usar sem falar com a referência' : 'Hidralazina 5 mg EV lenta'; }, function (ctx) { return tem(ctx, 'cardiopatia') ? 'Doença do coração: não usar sem falar com a referência.' : 'Hidralazina 5 mg EV: ampola de 20 mg (1 mL) mais 19 mL de água destilada = 1 mg/mL; fazer 5 mL. Medir em 20 min; repetir 5 a 10 mg. Máximo de 30 mg.'; }, 'Abre a artéria direto. Demora uns minutos: não empilhe doses.', 'hcuftm_gest', preEclPressao)
     ];
   }
 
@@ -816,6 +851,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   var CONDUTAS = {
     hsa: hospital('Transferir agora para tomografia. Se passar de 6 horas e vier normal, ainda falta punção lombar ou angiotomografia.', [].concat(
       monitor(1), glicemia(1),
+      passo(2, 'nuca_sem_febre', 'Nuca rígida sem febre: meningite continua possível se tomou antitérmico.', 'Meningite ainda possível', null, 'O antitérmico esconde a febre. Combinar o antibiótico já, sem esperar a tomografia.', 'raciocinio', function (ctx) { return alterado(ctx, 'rigidez_nuca') && !trovoada(ctx); }),
       passo(1, 'repouso', 'Repouso absoluto, quarto calmo, sem esforço.', 'Repouso e silêncio', 'Tosse e vômito também são esforço: trate os dois.', 'O tampão é frágil. Um pico de pressão pode abrir de novo.', 'raciocinio'),
       analgesia(2), metoclopramida(2),
       passo(3, 'pa_hsa', 'Pressão: evitar pico e evitar queda.', 'PA: manter PAS até 160', 'PAS de 160 mmHg ou menos, sem queda brusca (AHA/ASA 2023, lida por resumo). Primeiro a dor. Remédio na veia e dose: não confirmados; combinar com a referência.', 'Alta demais rompe de novo. Baixa demais deixa o cérebro sem sangue.', 'aha_hsa', function (ctx) { return acima(ctx, 'pas', 160); }),
@@ -855,8 +891,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       monitor(1), glicemia(1), analgesia(2),
       passo(2, 'hidratar_tvc', 'Manter hidratado.', 'Hidratar', 'Volume conforme sede, urina e perfusão.', 'Sangue grosso coagula mais.', 'raciocinio'),
       passo(3, 'anticoag_tvc', 'Enoxaparina: combinar com a neurologia depois da imagem.', 'Anticoagular só após a imagem', 'Costuma ser usada mesmo quando há pequeno sangramento por trombose, mas quem decide é a equipe com a imagem.', 'O sangramento aqui é por veia entupida. Abrir a veia trata os dois. Sem imagem, você não sabe se é isso.', 'raciocinio'),
-      passo(3, 'parar_estrogenio', 'Suspender anticoncepcional ou reposição com estrogênio.', 'Suspender o estrogênio', 'Combinar outro método com a ginecologia.', 'Tira o empurrão da coagulação.', 'raciocinio', function (ctx) { return tem(ctx, 'estrogenio'); }),
-      transferir(4, 'Dizer "suspeita de trombose venosa cerebral": o exame precisa ser pedido com contraste venoso.')),
+      passo(3, 'parar_estrogenio', 'Suspender anticoncepcional ou reposição com estrogênio.', 'Suspender o estrogênio', 'Combinar outro método com a ginecologia.', 'Tira o empurrão da coagulação.', 'raciocinio', function (ctx) { return sim(ctx, 'usa_estrogenio') || tem(ctx, 'estrogenio'); }),
+      transferir(4, 'Dizer "suspeita de trombose venosa cerebral": o exame precisa ser pedido com contraste venoso.', function (ctx) { return tvc(ctx) ? 'Acionar a transferência agora' : 'Ligar para a referência e combinar o exame'; })),
       rever('Convulsionou: benzodiazepínico conforme o protocolo local e via aérea.', 'O córtex congesto dispara.'),
       [evitar('Aceitar tomografia simples normal.', 'Ela perde parte dos casos.', 'raciocinio'), evitar('Chamar de enxaqueca uma dor nova que cresce há dias.', 'Enxaqueca sobe em horas e passa.', 'raciocinio')], ['Toda suspeita']),
 
@@ -1061,7 +1097,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     tensional: ['musculatura_cervical', 'dor_pescoco'], sinusite: ['seios_face'], salvas: ['acorda_noite', 'olho_vermelho'], enxaqueca: ['musculatura_cervical', 'dor_pescoco', 'acorda_noite', 'pior_da_vida', 'estado_geral'],
     virose_dengue: ['prova_laco', 'petequias', 'estado_geral'], abuso_analgesico: ['musculatura_cervical', 'acorda_noite', 'piora_deitado'], neuralgia: ['dor_pescoco'], trauma_craniano: ['musculatura_cervical'], inespecifica: ['musculatura_cervical', 'dor_pescoco']
   };
-  var ALARMES = ['fraqueza_fala', 'visao_perda', 'visao_dupla', 'confusao', 'convulsao', 'sincope', 'esforco_sexo', 'pior_da_vida', 'pico_1h', 'piora_deitado', 'acorda_noite', 'mandibula_couro', 'olho_vermelho', 'fumaca_gas', 'sangramento', 'dor_abdominal', 'vomito_persistente'];
+  var ALARMES = ['fraqueza_fala', 'visao_perda', 'visao_dupla', 'confusao', 'convulsao', 'sincope', 'esforco_sexo', 'pior_da_vida', 'piora_deitado', 'acorda_noite', 'mandibula_couro', 'olho_vermelho', 'fumaca_gas', 'sangramento', 'dor_abdominal', 'vomito_persistente'];
   function visivel(x, ctx) { try { return !x.se || !!x.se(ctx); } catch (e) { return false; } }
   function nomePergunta(id) { var p = PERGUNTAS.filter(function (x) { return x.id === id; })[0]; return p ? p.texto : id; }
   function faltaParaAlta(ctx, id) {

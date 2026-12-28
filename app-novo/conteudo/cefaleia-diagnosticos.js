@@ -20,7 +20,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {};
   function menos(c, n) { var i = num(parte(c, 'pac').idade); return i !== null && i < n; }
   function mulher(c) { return parte(c, 'pac').sexo === 'F'; }
   function gestante(c) { return mulher(c) && parte(c, 'pac').gestante === true; }
-  function puerpera(c) { return mulher(c) && tem(c, 'puerperio'); }
+  function puerpera(c) { return mulher(c) && (tem(c, 'puerperio') || sim(c, 'parto_6sem')); }
   function febre(c) { return sim(c, 'febre') || acima(c, 'tax', 37.7); }
   function defesaBaixa(c) { return tem(c, 'hiv') || tem(c, 'imunossupressao'); }
   function trovoada(c) { return op(c, 'inicio', 'trovoada'); }
@@ -141,7 +141,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {};
       d('cansaco_visual', 'Erro de refração ou cansaço visual', 'leve', 'Peso na testa no fim do dia, depois de tela ou leitura. Melhora no descanso.', 'O músculo do olho trabalha demais para focar.', 'Exame de vista.', 'Casa, pausas na tela e consulta com oftalmologia.',
         function (c) { return op(c, 'local', 'testa_face') && op(c, 'intensidade', 'leve') && nao(c, 'visao_perda') && nao(c, 'secrecao_nasal'); }),
       d('atm', 'Disfunção da articulação da mandíbula', 'leve', 'Dor na têmpora ao mastigar, estalo na mandíbula, range os dentes à noite.', 'O músculo da mastigação trabalha sem descanso.', 'Palpar o músculo e a articulação. Depois dos 50, afastar arterite.', 'Analgésico simples, comida macia e dentista.',
-        function (c) { return sim(c, 'mandibula_couro') && nor(c, 'arteria_temporal'); }),
+        function (c) { return sim(c, 'mandibula_couro') && nor(c, 'arteria_temporal') && menos(c, 50); }),
       d('dental', 'Abscesso ou outra dor de dente', 'leve', 'Dor na face que piora com quente, frio ou ao morder. Dente quebrado.', 'O nervo do dente é ramo do trigêmeo, e a dor sobe.', 'Bater de leve nos dentes. Radiografia no dentista.', 'Analgésico e dentista. Febre com boca que não abre ou língua elevada: transferir.',
         function (c) { return op(c, 'local', 'testa_face') && nao(c, 'secrecao_nasal'); }),
       d('otalgia', 'Otite ou rolha de cera', 'leve', 'Dor perto da orelha, audição abafada ou dor ao puxar o pavilhão.', 'O ouvido divide nervos com a face e a garganta.', 'Otoscopia.', 'Tratar o ouvido. Inchaço atrás da orelha ou face torta: transferir.',
@@ -165,7 +165,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {};
       d('hiponatremia', 'Sódio baixo', 'grave', 'Diurético tiazídico, antidepressivo, vômito ou muita água, com náusea e confusão.', 'A água entra no neurônio e o cérebro incha.', 'Sódio no sangue.', 'Convulsão ou sonolência: transferir. Não corrigir rápido por conta própria.',
         function (c) { return confuso(c) && (sim(c, 'vomito') || tem(c, 'has')); }),
       d('hipoxia_hipercapnia', 'Falta de oxigênio ou gás carbônico alto', 'grave', 'Dor ao acordar em quem tem DPOC, obesidade ou apneia, com sono de dia.', 'O gás carbônico dilata os vasos do cérebro.', 'Saturação e gasometria.', 'Oxigênio titulado e capítulo de dispneia. Sonolência: ventilar e transferir.',
-        function (c) { return abaixo(c, 'spo2', 92); }),
+        function (c) { return abaixo(c, 'spo2', 92) && !sim(c, 'fumaca_gas'); }),
       d('apneia_sono', 'Apneia do sono', 'leve', 'Ronco, sono de dia e dor ao acordar que passa em poucas horas.', 'De noite falta oxigênio e sobra gás carbônico.', 'Polissonografia.', 'Exame normal: UBS e estudo do sono.',
         function (c) { return semanas(c) && sim(c, 'piora_deitado') && tem(c, 'has'); }),
       d('abstinencia_cafeina', 'Falta de cafeína', 'leve', 'Parou café ou jejuou. Dor em 12 a 24 horas, que passa com uma xícara.', 'Sem cafeína, os vasos do cérebro abrem de repente.', 'História.', 'Voltar ao café e reduzir aos poucos.'),

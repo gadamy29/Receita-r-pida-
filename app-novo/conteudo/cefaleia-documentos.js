@@ -55,7 +55,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function homem(ctx) { return parte(ctx, 'pac').sexo === 'M'; }
   function gestante(ctx) { return parte(ctx, 'pac').gestante === true && !homem(ctx); }
   function amamenta(ctx) { return parte(ctx, 'pac').amamentando === true && !homem(ctx); }
-  function puerpera(ctx) { return tem(ctx, 'puerperio') && !homem(ctx); }
+  function puerpera(ctx) { return (tem(ctx, 'puerperio') || op(ctx, 'parto_6sem') === 'sim') && !homem(ctx); }
   function habitual(ctx) { return op(ctx, 'episodio_previo') === 'sim' && op(ctx, 'padrao_mudou') === 'nao' && op(ctx, 'inicio') !== 'trovoada'; }
   function juntar(l) { l = l.filter(Boolean); return l.length ? l.join(' ') : null; }
   function semPonto(s) { return String(s || '').replace(/[.\s]+$/, ''); }
@@ -125,7 +125,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     nuca: noExame('rigidez_nuca', 'rigidez de nuca'),
     consciencia: function (m) {
       var g = sv(m, 'glasgow');
-      if (op(m, 'glasgow_habitual') === 'sim') return '';
+      if (op(m, 'glasgow_habitual') === 'sim' && ex(m, 'consciencia') !== 'alterado') return '';
       return g !== null && g < 15 ? 'Glasgow ' + g : ex(m, 'consciencia') === 'alterado' || op(m, 'confusao') === 'sim' ? 'alteração da consciência' : '';
     },
     convulsao: noRelato('convulsao', 'convulsão'),
