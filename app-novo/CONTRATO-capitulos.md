@@ -35,3 +35,11 @@ Cada queixa tem, além das hipóteses que conduzem o raciocínio, a lista de tod
 - `quando(ctx)`: opcional, só com ids que já existem no capítulo; acende a pista quando o caso combina. Dado ausente nunca acende. Nunca lidera nem muda o destino sozinho.
 - Não repetir hipótese que já está no capítulo. Raro entra, sem alarme. Texto curto: no máximo 160 caracteres por campo.
 - Tela: seção fechada "Outros diagnósticos possíveis" na Conclusão; os que acenderam aparecem primeiro.
+
+## Lições do capítulo 5
+20. `refazer` e `refazerExame` na queixa: ids que só valem para aquele momento e são perguntados de novo depois de uma nova medida.
+21. "Não" a uma pergunta só nega o que foi perguntado: a frase do SOAP não pode afirmar outra coisa.
+22. "Melhorou com o tratamento?" só aparece depois de tratar (passo marcado, medida nova ou exame feito).
+23. Red flag de crise grave que não transfere leva `guarda = true` para não ser esquecida quando os vitais melhoram.
+24. Laboratório digitado também barra a alta. Observação diz qual dado impede.
+25. Dois achados diferentes não dividem a mesma manobra se mudam remédios diferentes.
