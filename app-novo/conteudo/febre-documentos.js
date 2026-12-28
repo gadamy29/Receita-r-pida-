@@ -174,10 +174,10 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
   function evitaBeta(hip, passoId, motivo) {
     return function (ctx) { return juntar([!liberado(ctx, hip, passoId) && !semBeta(ctx) ? motivo : ''].concat(motivosBeta(ctx))); };
   }
-  function evitaAzitro(indicada) {
+  function evitaAzitro(indicada, dupla) {
     return function (ctx) {
       return juntar([
-        !semBeta(ctx) ? 'Só na reação grave a penicilina. Usar um antimicrobiano só.' : indicada(ctx),
+        !semBeta(ctx) && !(dupla && dupla(ctx)) ? 'Só na reação grave a penicilina. Usar um antimicrobiano só.' : indicada(ctx),
         tem(ctx, 'cardiopatia') ? 'Doença do coração: medir o QT no ECG antes.' : '',
         tem(ctx, 'anticoagulante') ? 'Anticoagulante: com varfarina, o INR pode subir.' : '',
         gestante(ctx) ? 'Gestante: combinar com a obstetrícia antes.' : '', alergia(ctx)
@@ -276,8 +276,8 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       'doxiciclina 100 mg de 12 em 12 horas por 7 dias', macu ? fontes('sp_maculosa', 'ms_maculosa') : fontes('ms_lepto'),
       macu ? 'A primeira dose é aqui, antes da alta.' : 'O Ministério aceita de 5 a 7 dias.', 'Mulher em idade fértil: confirmar que não está grávida. ' + (macu ? 'Amamentando ou fígado doente: combinar, sem atrasar a primeira dose. ' : ''));
   }
-  function azitro(indicada, fonte, atencao) {
-    return atb('azitromicina', 'Azitromicina', '500 mg, comprimido', '5 comprimidos', 'Tomar 1 comprimido 1 vez ao dia, por 5 dias.', true, evitaAzitro(indicada), 'azitromicina 500 mg por dia por 5 dias', fonte, 'Só na alergia grave a penicilina.', 'QT longo ou remédio que prolonga o QT: não usar sem ver o ECG.' + (atencao ? ' ' + atencao : ''));
+  function azitro(indicada, fonte, atencao, dupla) {
+    return atb('azitromicina', 'Azitromicina', '500 mg, comprimido', '5 comprimidos', 'Tomar 1 comprimido 1 vez ao dia, por 5 dias.', true, evitaAzitro(indicada, dupla), 'azitromicina 500 mg por dia por 5 dias', fonte, dupla ? 'Na alergia grave a penicilina, ou junto do amoxicilina-clavulanato em quem tem doença de base ou tomou antibiótico há pouco.' : 'Só na alergia grave a penicilina.', 'QT longo ou remédio que prolonga o QT: não usar sem ver o ECG.' + (atencao ? ' ' + atencao : ''));
   }
 
   var receita = {
@@ -301,7 +301,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         evitaBeta('pneumonia', 'amoxiclav', 'Tratamento por boca ainda não liberado: ver CRB-65, vitais e saturação.'), 'amoxicilina com clavulanato 875/125 mg de 8 em 8 horas por 5 dias', fontes('sbpt2018'), '', 'A SBPT usa de 8 em 8 horas; a bula costuma trazer de 12 em 12. Não usar se já teve icterícia com este remédio.'),
       atb('amoxicilina', 'Amoxicilina', '500 mg, cápsula', '21 cápsulas', 'Tomar 1 cápsula a cada 8 horas, por 7 dias.', false, evitaBeta('pneumonia', 'amoxiclav', 'Tratamento por boca ainda não liberado: ver CRB-65, vitais e saturação.'),
         'amoxicilina 500 mg de 8 em 8 horas por 7 dias', fontes('anvisa_aps'), 'Opção no jovem sem doença, pelo guia da Anvisa (5 a 7 dias). Se marcar, desmarcar a outra.'),
-      azitro(function (ctx) { return liberado(ctx, 'pneumonia', 'azitromicina') ? '' : 'Tratamento por boca ainda não liberado: ver CRB-65, vitais e saturação.'; }, fontes('sbpt2018'), 'Falha mais contra o pneumococo: retorno em 48 horas.')
+      azitro(function (ctx) { return liberado(ctx, 'pneumonia', 'azitromicina') ? '' : 'Tratamento por boca ainda não liberado: ver CRB-65, vitais e saturação.'; }, fontes('sbpt2018'), 'Sozinha, falha mais contra o pneumococo: retorno em 48 horas.', function (ctx) { return (calcular('pneumoniaDupla', ctx) || []).length > 0; })
     ].concat(antitermicos(3)),
     pielonefrite: [
       atb('ciprofloxacino', 'Ciprofloxacino', '500 mg, comprimido', '14 comprimidos', 'Tomar 1 comprimido a cada 12 horas, por 7 dias. Não tomar junto com leite, iogurte ou antiácido. Pare e volte se tiver dor no tendão.', true, evitaCipro,
@@ -311,7 +311,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
       atb('cefalexina', 'Cefalexina', '500 mg, cápsula', '56 cápsulas', 'Tomar 2 cápsulas (1 g) a cada 6 horas, por 7 dias.', true, evitaBeta('erisipela_celulite', 'cefalexina', 'Sinal de necrose: o tratamento é no hospital.'),
         'cefalexina 1 g de 6 em 6 horas por 7 dias', fontes('anvisa_aps'), 'O guia aceita de 5 a 7 dias.'),
       atb('amoxiclav_pele', 'Amoxicilina + clavulanato de potássio', '500 mg + 125 mg, comprimido', '21 comprimidos', 'Tomar 1 comprimido a cada 8 horas, no início da refeição, por 7 dias.', false, evitaBeta('erisipela_celulite', 'cefalexina', 'Sinal de necrose: o tratamento é no hospital.'),
-        'amoxicilina com clavulanato 500/125 mg de 8 em 8 horas por 7 dias', fontes('anvisa_aps'), 'Segunda opção do mesmo guia. Se marcar, desmarcar a cefalexina.', 'Duração igual à da cefalexina: conferir.')
+        'amoxicilina com clavulanato 500/125 mg de 8 em 8 horas por 7 dias', fontes('anvisa_aps'), 'Segunda opção do mesmo guia. Se marcar, desmarcar a cefalexina.', 'Duração igual à da cefalexina: conferir.'),
+      atb('clindamicina', 'Clindamicina', '300 mg, cápsula', '20 cápsulas', 'Tomar 1 cápsula a cada 6 horas, com um copo cheio de água, por 5 dias. Diarreia forte: parar e voltar.', true, function (ctx) { return juntar([liberado(ctx, 'erisipela_celulite', 'alergia_pele') ? '' : 'Só na reação grave a penicilina ou cefalosporina. Usar um antimicrobiano só.', alergia(ctx)]); },
+        'clindamicina 300 mg de 6 em 6 horas por 5 dias', fontes('idsa_pele'), 'A IDSA usa de 300 a 450 mg. Prolongar se não melhorou em 5 dias.', '')
     ].concat(antitermicos(3)),
     faringoamigdalite: [
       atb('amoxicilina', 'Amoxicilina', '500 mg, cápsula', '30 cápsulas', 'Tomar 1 cápsula a cada 8 horas, por 10 dias.', true, function (ctx) {
@@ -506,6 +508,9 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
     azitro_garganta: ['antibiotico', remedio('azitromicina', 'VO')],
     ciprofloxacino: ['antibiotico', remedio('ciprofloxacino', 'VO')],
     cefalexina: ['antibiotico', remedio('cefalexina', 'VO')],
+    alergia_pele: ['antibiotico', remedio('clindamicina', 'VO')],
+    neutro_alergia: ['antibiotico', fixo('ciprofloxacino EV e clindamicina EV')],
+    doxi_gestante: ['antibiotico', remedio('doxiciclina', 'VO')],
     amoxicilina: ['antibiotico', fixo('antimicrobiano para faringoamigdalite, nome, via e dose ' + VAZIO)],
     oseltamivir: ['antiviral', remedio('oseltamivir', 'VO')],
     artesunato: ['antimalarico', remedio('artesunato', 'EV')],
@@ -692,7 +697,7 @@ window.RR = window.RR || {}; RR.queixas = RR.queixas || {}; RR.exames = RR.exame
         return [beta(ctx, hip, 'ceftriaxona_uma', 'Ceftriaxona'), se(ctx, hip, 'urina', 'Urina e urocultura antes do antimicrobiano'), volume(ctx, hip), rem, se(ctx, hip, 'us_rim', 'Ultrassom de rins se houver cólica, litíase ou rim único'), gestante(ctx) ? 'Internação por gestação' : ''];
       case 'erisipela_celulite':
         if (alta) return [atbCasa(ctx, hip), rem, 'Membro elevado e tratamento da porta de entrada', 'Borda da lesão demarcada, com data e hora', 'Reavaliação em 24 a 48 horas'];
-        return [beta(ctx, hip, 'necrotizante_atb', 'Ceftriaxona e clindamicina EV'), emAlgum('necrotizante', ctx) ? 'Avaliação cirúrgica imediata, sem esperar imagem' : liberado(ctx, hip, 'alergia_pele') ? 'Antimicrobiano a combinar com a referência, por reação grave a betalactâmico' : se(ctx, hip, 'cefalexina', 'Cefalexina VO, se a alta for liberada', 'Cefalexina já iniciada'),
+        return [beta(ctx, hip, 'necrotizante_atb', 'Ceftriaxona e clindamicina EV'), emAlgum('necrotizante', ctx) ? 'Avaliação cirúrgica imediata, sem esperar imagem' : liberado(ctx, hip, 'alergia_pele') ? se(ctx, hip, 'alergia_pele', 'Clindamicina VO, por reação grave a betalactâmico, se a alta for liberada', 'Clindamicina já iniciada') : se(ctx, hip, 'cefalexina', 'Cefalexina VO, se a alta for liberada', 'Cefalexina já iniciada'),
           se(ctx, hip, 'marcar', 'Demarcar a borda da lesão, com data e hora'), volume(ctx, hip), rem];
       case 'faringoamigdalite':
         if (emAlgum('abscesso', ctx)) return [beta(ctx, hip, 'abscesso_atb', 'Ceftriaxona e metronidazol EV'), 'Avaliação da otorrinolaringologia para drenagem', 'Manter sentado, sem forçar o abaixador de língua, com vigilância da via aérea', rem];
