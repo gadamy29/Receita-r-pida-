@@ -66,3 +66,16 @@ Revisão feita pelo próprio Claude, sem outro revisor. Nenhuma dose está aprov
 ## Fontes que não abriram
 
 Einstein intoxicação (lido só por trecho), Sociedade Brasileira de Queimaduras 2026 (só por resumo), tabela da ESC de síncope (lida por adaptação de 2020).
+
+## Dor torácica: artigos enviados em 28/12/2026 (a conferir pelo médico)
+
+Entrou no app: pergunta da troponina (falta, duas normais, varia, alta e parada), infarto primário e secundário (Quinta Definição, 2026), troponina alta e parada, infarto disfarçado no ECG, corte de supra por sexo e idade, e HEART calculado.
+
+Como foi lido: Quinta Definição pelo resumo oficial da ESC (slides); Lowry 2023 pelo artigo; Hoeller 2013, Chapman 2025 e macrotroponina só por resumo. Os demais artigos dos prints não foram abertos.
+
+Decidir:
+- Bloqueio de ramo esquerdo novo, sozinho, deixou de mandar para "infarto com supra": agora pede Sgarbossa.
+- HEART de 4 ou mais com duas troponinas normais: discutir com a cardiologia no mesmo dia. O prazo de 72 horas não tem fonte aberta.
+- Wellens, de Winter e T hiperaguda: a definição de 2026 lista os padrões; a conduta escrita no app não tem fonte aberta.
+- Repetição da troponina: comum em 3 a 6 horas, ultrassensível em 1 a 2 horas (SBC 2021). O texto da diretriz SBC de 2025 não foi lido neste ponto.
+- A faixa de 18 a 49 anos não separa quem tem 45 ou mais; o app avisa para somar 1 ponto no HEART.

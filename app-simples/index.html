@@ -97,7 +97,7 @@ $('peso').innerHTML=Array.from({length:23},(_,i)=>40+i*5).map(k=>`<option value=
 const D=()=>RR.q[S.v],res=k=>D().R[k]||RR.R[k];
 const op=x=>D().Q[x.q].op.find(o=>o[0]==x.v),ans=()=>Object.fromEntries(S.r.map(x=>[x.q,x.v]));
 const pula=k=>{while(!/^[=@]/.test(k)&&D().Q[k].se&&!D().Q[k].se(S.c))k=D().Q[k].pula;return k};
-const prox=x=>{const q=D().Q[x.q];let n=q.op?op(x)[2]:q[x.v];if(typeof n=='function')n=n(ans());return pula(n)};
+const prox=x=>{const q=D().Q[x.q];let n=q.op?op(x)[2]:q[x.v];if(typeof n=='function')n=n(ans(),S.c);return pula(n)};
 const atual=()=>S.r.length?prox(S.r[S.r.length-1]):pula(D().ini);RR.nav={atual,get S(){return S},vis:q=>q.op.filter(o=>!o[4]||o[4](S.c))};
 const cond=m=>Array.isArray(m)?m[2]:m.c,ok=m=>{const c=cond(m);return !c||(c[0]=='!'?!S.k[c.slice(1)]:!!S.k[c])},val=x=>typeof x=='function'?x(S.p,!!S.k.id):x;
 const nomeAc=a=>Array.isArray(a)?val(a[0]):a.m+', '+val(a.v),chAc=a=>Array.isArray(a)?String(a[0]).slice(0,60):a.m;
@@ -158,9 +158,9 @@ if(!d.rapido&&!(S.c.s&&S.c.i)){fx.innerHTML=`<section class="q quem" id="atual">
 const k=atual(),fim=k[0]=='=',fs=S.r.map((x,i)=>{const q=d.Q[x.q],e=efeito(x);return`<div class="f"><span>${q.t} <b>${q.op?op(x)[1]:x.v=='s'?'Sim':'Não'}</b>${e?`<em>${e}</em>`:''}</span><button data-m="${i}">Mudar</button></div>`}).join('');
 if(fs)h+=fim?`<details id="rs"><summary>Seu raciocínio (${S.r.length} ${S.r.length>1?'respostas':'resposta'})</summary><div>${fs}</div></details>`:`<div class="fs">${fs}</div>`;
 if(vitalRuim()&&d.vitalTxt)h+=`<p class="av">${d.vitalTxt}</p>`;
-if(!fim){const q=d.Q[k];h+=`<section class="q" id="atual"><h2>${q.t}</h2>${q.ex?`<p class="ex">${E(q.ex)}</p>`:''}${q.op?`<div class="op">${RR.nav.vis(q).map(o=>`<button data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`:'<div class="sn"><button data-v="s">Sim</button><button data-v="n">Não</button></div>'}<p class="pq"><b>Por quê:</b> ${E(q.pq)}</p></section>`}
+if(!fim){const q=d.Q[k];h+=`<section class="q" id="atual"><h2>${q.t}</h2>${q.ex?`<p class="ex">${E(typeof q.ex=='function'?q.ex(S.c):q.ex)}</p>`:''}${q.op?`<div class="op">${RR.nav.vis(q).map(o=>`<button data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`:'<div class="sn"><button data-v="s">Sim</button><button data-v="n">Não</button></div>'}<p class="pq"><b>Por quê:</b> ${E(q.pq)}</p></section>`}
 else{const r=res(k.slice(1)),m=[...new Set(r.a.concat(r.rx||[]).map(cond).filter(Boolean).map(c=>c.replace('!','')))],bx=r.a.filter(ok).map(a=>Array.isArray(a)?val(a[0]):a.m+val(a.v)+(a.t?val(a.t):'')+(a.o?val(a.o):'')).concat(r.d).filter(t=>/bomba/i.test(t)),bz=/(midazolam|sedar) em bomba/i,bo=['v','s'].filter(g=>bx.some(t=>bz.test(t)==(g=='s')));
-h=`<section class="res ${r.g?'g':''}" id="atual"><h2>${r.n}</h2><p>${r.pq}</p></section>`+h;
+h=`<section class="res ${r.g?'g':''}" id="atual"><h2>${r.n}</h2><p>${typeof r.pq=='function'?r.pq(ans(),S.c):r.pq}</p></section>`+h;
 if(vitalRuim()&&!r.g)h+='<p class="av">Só libere depois de medir de novo e o sinal vital estar normal.</p>';
 if(r.tm)h+=`<div class="tm"><strong id="tq">2:00</strong><span id="tc"></span><div class="bt"><button id="tini">${S.t0?'Zerar relógio':'Começar'}</button><button class="s" id="tadr">Fiz adrenalina</button></div></div>`;
 h+=`<h2 class="pil"><i>1</i>Fazer agora</h2>${m.length?`<div class="chips">${m.map(x=>`<button data-k="${x}" aria-pressed="${!!S.k[x]}">${RR.marcas[x]}</button>`).join('')}</div>`:''}${r.a.filter(ok).map(a=>acao(a,F)).join('')}${bo.length?`<div class="bt">${bo.map(g=>`<button class="s t" data-bomba="${g}">Calcular bomba: ${GB[g][0].toLowerCase()}</button>`).join('')}</div>`:''}${r.ev?`<div class="p ev" style="margin-top:8px"><b>Evitar:</b> ${r.ev}</div>`:''}
