@@ -233,3 +233,13 @@ Tudo é rascunho, com doses "a conferir". Cópia anterior em `copias/app-simples
 - Tontura: ABCD2 da foto entrou só no ataque isquêmico; para tontura contínua vale o exame do olho. A foto junta nistagmo torcional como central; na vertigem posicional ele é esperado. Dose do corticoide na neurite segue em aberto.
 - Sonda: a foto escreve 50.000 a 100.000 leucócitos por litro; em laudo brasileiro costuma vir por mL. O app não usa esse corte, só "tem ou não tem".
 - Estado de mal: a foto repete o benzodiazepínico 2 a 3 vezes; o app mantém uma repetição do diazepam e passa ao segundo remédio. Levetiracetam em 20 minutos (foto) ou 10 (ESETT). Fenitoína com teto de 1.500 mg no app, sem teto na foto. Valproato 40 mg/kg vem do ESETT, não da foto. Propofol até 200 mcg/kg/min passa do limite seguro por mais de 2 dias.
+
+## 29/12/2026: dor neuropática e herpes-zóster (`neurop.js`)
+
+Fontes: tabelas do Guia TdC (NeuPSIG/IASP 2025, DN4) para alvos de dose; dose de início por tabela do Manual MSD e orientação britânica de 2023; zóster pelo Ministério da Saúde. Dos artigos enviados, só resumos.
+
+- Pregabalina: primeira linha na NeuPSIG 2025, segunda na diretriz francesa de 2020. Ficou como opção depois da gabapentina.
+- Amitriptilina: a receita sai com 25 mg à noite (comprimido comum); o início pode ser 10 mg. Não aparece para 75 anos ou mais: ali a receita sai com gabapentina 300 mg à noite.
+- A conferir: prednisona 60 mg no Ramsay Hunt, dexametasona 10 mg na compressão da medula, diluição do aciclovir EV, aciclovir EV com peso real até 100 kg (no obeso, peso ideal).
+- Controle especial (lista C1) vem de conhecimento geral: conferir se a folha impressa atende à farmácia, porque o modelo oficial pede campos do comprador e do fornecedor.
+- Guillain-Barré, compressão da medula, raiz do pescoço e vasculite foram escritos sem abrir fonte própria.
