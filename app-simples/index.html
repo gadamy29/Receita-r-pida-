@@ -65,8 +65,20 @@ details{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);border-r
 .un{display:block;margin-top:12px;font-weight:600}.un select{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:0 12px;font-weight:400}
 textarea{width:100%;min-height:230px;margin-top:10px;border:1.5px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}
 .tm{display:flex;align-items:center;gap:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;flex-wrap:wrap}.tm strong{font-size:38px;line-height:1;font-variant-numeric:tabular-nums}.tm span{flex:1;font-size:15px}.tm .bt{width:100%;margin:0}
-.vaz{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.vaz small{font-size:20px;font-weight:600}.eq{font-size:20px;font-weight:700;margin-top:6px;color:var(--cl)}.eq.x{color:var(--bad)}
-.sl{display:grid;grid-template-columns:56px 1fr 56px;gap:12px;align-items:center;margin-top:16px}.sl button{border:0;border-radius:18px;min-height:56px;background:var(--c);color:#fff;font-size:28px;font-weight:700}.sl input{width:100%;accent-color:var(--c);height:44px}
+.gt{font-size:20px;margin:18px 0 10px}.gt:first-child{margin-top:4px}
+.dr{background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line);margin-bottom:10px;scroll-margin-top:76px}
+.dh{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;border-radius:18px;padding:14px 16px;text-align:left;min-height:68px}.dh>i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}.dh span{flex:1;line-height:1.3}.dh b{font-size:18px;margin-right:4px}.dh small{color:var(--mut);font-size:14px}.dh svg{width:22px;height:22px;color:var(--mut);transition:transform .2s}.dh[aria-expanded=true] svg{transform:rotate(180deg)}
+.db{border-top:1.5px solid var(--line);padding:4px 16px 14px}
+.ln{padding:14px 0;border-bottom:1.5px solid var(--line)}.ln.ult{padding-bottom:16px}.ln small{color:var(--mut);display:block;margin-top:4px;font-size:14px}.ln u,.tx u{text-decoration:none;color:var(--cl);font-weight:700}.ln p{margin-top:4px}.sep{color:var(--mut);margin:0 6px}
+.et{font-size:14px;color:var(--mut);font-weight:700}.et::after{content:":"}
+.ln .chips{margin:8px 0 0}.ln .chips button{min-height:46px;font-weight:600}
+.pf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.pf label{font-size:14px;color:var(--mut)}.pf span{display:flex;align-items:center;gap:8px;margin-top:4px;border:1.5px solid var(--line);border-radius:14px;padding:0 12px;color:var(--ink);font-size:16px}.pf input{width:100%;flex:1;border:0;background:none;min-height:48px;font-size:18px;font-weight:700;outline:0}.pf span:focus-within,.aj:focus-within{border-color:var(--cl)}
+.inf{display:flex;justify-content:space-between;align-items:center;min-height:48px}.seg{display:flex;border:1.5px solid var(--line);border-radius:14px;padding:3px}.seg button{border:0;background:none;border-radius:11px;min-width:56px;min-height:44px;font-weight:700}.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+.ln .tx{text-align:center;font-size:18px;font-weight:700;margin:8px 0 12px;line-height:1.25;font-variant-numeric:tabular-nums}.tx u{font-size:25px;white-space:nowrap}.tx span{white-space:nowrap}
+.aj{display:grid;grid-template-columns:56px 1fr auto 56px;align-items:center;border:1.5px solid var(--line);border-radius:16px}.aj button{border:0;background:none;font-size:28px;font-weight:700;min-height:56px;border-radius:16px}.aj button:active{background:var(--bg)}.aj input{border:0;background:none;text-align:center;font-size:21px;font-weight:600;min-height:52px;outline:0;width:100%}.aj span{color:var(--mut);font-size:15px}
+#rg{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:10px 0 0;background:none;--f:0%}#rg::-webkit-slider-runnable-track{height:9px;border-radius:9px;background:linear-gradient(90deg,var(--cl) var(--f),var(--line) var(--f))}#rg::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-13.5px;border-radius:50%;background:var(--card);border:4px solid var(--cl)}#rg::-moz-range-track{height:9px;border-radius:9px;background:linear-gradient(90deg,var(--cl) var(--f),var(--line) var(--f))}#rg::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--card);border:4px solid var(--cl)}
+.lim{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}.ln .al{margin-top:10px;background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 12px;font-weight:600}
+.nt{margin-top:12px;font-size:15px}.nt.fo{color:var(--mut);font-size:13px}
 </style>
 <div id="fluxo" hidden></div><pre id="papel"></pre>
 </main>
@@ -79,7 +91,7 @@ const ic=k=>`<svg class="i" viewBox="0 0 48 48" aria-hidden="true"><path d="${IC
 const $=i=>document.getElementById(i),fx=$('fluxo'),cs=$('casa');
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),br=(n,d=2)=>Number(n.toPrecision(d+1)).toLocaleString('pt-BR',{maximumFractionDigits:3});
-const ZERO=()=>({v:'',ar:'',r:[],k:{},f:{},c:{},p:70,doc:'',pre:'',bo:'',bs:0,bm:0,t0:0,ta:0,cy:0});
+const ZERO=()=>({v:'',ar:'',r:[],k:{},f:{},c:{},p:70,doc:'',pre:'',bo:'',bd:0,bh:0,t0:0,ta:0,cy:0});
 let S=ZERO();const FX={a:'18 a 49',b:'50 a 64',c:'65 a 74',d:'75 ou mais'};
 $('peso').innerHTML=Array.from({length:23},(_,i)=>40+i*5).map(k=>`<option value="${k}">${k} kg</option>`).join('');
 const D=()=>RR.q[S.v],res=k=>D().R[k]||RR.R[k];
@@ -115,16 +127,27 @@ function home(){cs.innerHTML=`<h1>O que você tem na frente?</h1><label class="b
 <div id="bg" class="dois">${RR.areas.map(([a,n,s])=>`<button class="a ${a=='grave'?'gr':''}" data-area="${a}" style="${cor(a)}"><span class="ic">${ic(a)}</span><span><b>${n}</b><small>${s}</small></span></button>`).join('')}<button class="a" data-bomba="1" style="${cor('mmii')}"><span class="ic">${ic('bomba')}</span><span><b>Drogas em bomba</b><small>mL/h pelo peso</small></span></button></div>
 <p class="rod">Rascunho, só adulto. Doses a conferir por você antes de usar com paciente. Pediatria entra quando você mandar o material.</p>`;$('bq').oninput=busca}
 const cab=(t,c,peso)=>{$('cab').hidden=!t;$('tit').textContent=t||'';$('peso').hidden=!peso;$('peso').value=S.p;document.documentElement.style.setProperty('--c',`var(--${c||'resp'})`)};
-function bomba(){cab('Drogas em bomba','mmii',1);
-if(S.bo=='1'){fx.innerHTML=[['v','Pressão e coração'],['h','Baixar a pressão'],['s','Sedação e dor']].map(([g,n])=>`<h2 class="pil" style="padding-left:16px">${n}</h2>`+Object.entries(RR.bomba).filter(([,d])=>d.g==g).map(([k,d])=>`<button class="li" data-dr="${k}"><span class="ic">${ic('bomba')}</span><span><b>${d.n}</b><small>${d.para}</small></span></button>`).join('')).join('');return}
-const d=RR.bomba[S.bo],so=d.sol[S.bs],p=Math.min(S.p,120),mx=RR.mlh(d,so[1],d.mx,p),ps=mx>60?1:mx>12?.5:.1;$('tit').textContent=d.n;
-if(!S.bm)S.bm=Math.max(ps,Math.ceil(RR.mlh(d,so[1],d.de,p)/ps-.1)*ps);S.bm=Math.min(S.bm,Math.ceil(mx/ps)*ps);
-fx.innerHTML=`<section class="q"><p class="ex" style="margin:0 0 12px">${d.para}</p>${d.sol.length>1?`<div class="chips">${d.sol.map((s,i)=>`<button data-so="${i}" aria-pressed="${i==S.bs}">${s[0]}</button>`).join('')}</div>`:''}
-<p class="pq" style="margin:0 0 18px"><b>Preparo:</b> ${so[2]} (${so[0]})</p><p>Correr a</p><p class="vaz"><span id="vz"></span> <small>mL/h</small></p><p class="eq" id="eq"></p>
-<div class="sl"><button data-ps="-1" aria-label="Diminuir">−</button><input type="range" id="rg" min="0" max="${Math.ceil(mx/ps)*ps}" step="${ps}" value="${S.bm}" aria-label="Vazão em mL por hora"><button data-ps="1" aria-label="Aumentar">+</button></div></section>
-<div class="p"><b>Faixa:</b> ${br(d.de)} a ${br(d.ate)} ${d.un}${d.mx>d.ate?`, máximo ${br(d.mx)}`:''}.${d.un.includes('/kg')?` Para ${p} kg: ${br(RR.mlh(d,so[1],d.de,p))} a ${br(RR.mlh(d,so[1],d.ate,p))} mL/h.${S.p>120?' Conta feita com 120 kg.':''}`:''}</div><div class="p">${d.o}</div><p class="rod">Fonte: ${d.f}. A conferir. Confira se a ampola da sua unidade é igual à do preparo.</p>`;
-const pinta=()=>{const x=RR.dose(d,so[1],S.bm,p),e=$('eq'),a=x>d.ate*1.02,b=x<d.de*.9;$('vz').textContent=S.bm.toLocaleString('pt-BR',{maximumFractionDigits:1});e.textContent=`= ${br(x)} ${d.un}${a?', acima da faixa':b?', abaixo da faixa':''}`;e.className='eq'+(a?' x':'')};pinta();
-$('rg').oninput=e=>{S.bm=+e.target.value;pinta()};fx.querySelectorAll('[data-ps]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();S.bm=Math.max(0,Math.min(+$('rg').max,Math.round((S.bm+b.dataset.ps*ps)*10)/10));$('rg').value=S.bm;pinta()})}
+const nm=t=>{const n=parseFloat(String(t).replace(/\./g,m=>String(t).includes(',')?'':m).replace(',','.'));return isFinite(n)&&n>=0?n:null};
+function bomba(){cab('Drogas em bomba','grave',1);const p=Math.min(S.p,120);
+fx.innerHTML=[['v','Drogas vasoativas'],['s','Sedação e dor']].map(([g,t])=>`<h2 class="gt">${t}</h2>`+Object.entries(RR.bomba).filter(([,d])=>d.g==g).map(([k,d])=>`<section class="dr" id="dr-${k}"><button class="dh" data-dr="${k}" aria-expanded="${S.bo==k}"><i></i><span><b>${d.n}</b> <small>${d.at}</small></span><svg class="i" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18l12 12 12-12"/></svg></button>${S.bo==k?corpo(k,d):''}</section>`).join('')).join('')+`<p class="rod">Taxas calculadas para ${p} kg.${S.p>120?' Acima disso, a conta para em 120 kg.':''} Rascunho: doses a conferir. A solução que você escolher fica lembrada neste aparelho.</p>`;
+if(S.bo!='1')liga(S.bo,p)}
+const corpo=(k,d)=>{const s=RR.sol(k),pe=s.i=='p',tot=s.md+s.ms,na=s.md/d.av;return`<div class="db"><div class="ln"><b class="et">Solução</b><div class="chips">${d.sol.map((x,i)=>`<button data-so="${i}" aria-pressed="${i===s.i}">${RR.conTxt(d,x[0])}</button>`).join('')}<button data-so="p" aria-pressed="${pe}">Personalizada</button></div></div>
+<div class="ln"><b class="et">Preparo</b>${pe?`<div class="pf"><label>Da ampola<span><input id="md" inputmode="decimal" autocomplete="off" value="${s.md==null?'':RR.num(s.md)}"> mL</span></label><label>De soro<span><input id="ms" inputmode="decimal" autocomplete="off" value="${s.ms==null?'':RR.num(s.ms)}"> mL</span></label></div>`:s.ms?`<p>Diluir <u>${RR.num(s.md)} mL</u> <b>(${RR.quant(d,s)}${Number.isInteger(na)?`, ${na} ${na>1?'ampolas':'ampola'}`:''})</b> em <u>${RR.num(s.ms)} mL</u> de ${d.so}</p>${[100,250,500].includes(tot)&&s.md>=4?`<small>Bolsa de ${tot} mL: retire ${RR.num(s.md)} mL antes.</small>`:''}`:`<p><u>${RR.num(s.md)} mL</u> <b>(${RR.quant(d,s)}, ${na} ampolas)</b>, sem diluir</p>`}</div>
+<div class="ln"><b class="et">Concentração</b> <span id="cc"></span> <span class="sep">|</span> <b class="et">Via</b> EV</div>
+<div class="ln ult"><div class="inf"><b class="et">Infundir a</b>${d.un.endsWith('/kg/min')?`<div class="seg" role="group" aria-label="Unidade de tempo"><button data-bh="0" aria-pressed="${!S.bh}">min</button><button data-bh="1" aria-pressed="${!!S.bh}">h</button></div>`:''}</div>
+<p class="tx" aria-live="polite"><u id="vz"></u> = <span id="eq"></span></p>
+<div class="aj"><button data-ps="-1" aria-label="Diminuir a dose">−</button><input id="ds" inputmode="decimal" autocomplete="off" aria-label="Dose"><span id="du"></span><button data-ps="1" aria-label="Aumentar a dose">+</button></div>
+<input type="range" id="rg" min="${d.de}" max="${d.mx}" step="any" aria-label="Dose"><div class="lim"><span id="l1"></span><span id="l2"></span></div><p class="al" id="al" hidden></p></div>
+<p class="nt">${d.para}</p><p class="nt"><b>Atenção:</b> ${d.o}</p><p class="nt fo">Fonte: ${d.f}. A conferir.</p></div>`};
+function liga(k,p){const d=RR.bomba[k],f=()=>S.bh&&d.un.endsWith('/kg/min')?60:1,u=()=>f()==60?d.un.replace('/min','/h'):d.un,R=n=>Math.round(n/d.ps)*d.ps,fix=n=>+n.toFixed(6);if(!S.bd)S.bd=d.de;
+const pinta=digita=>{const s=RR.sol(k),x=S.bd,ok=s.con>0,m=ok?RR.mlh(d,s.con,x,p):0,rg=$('rg');$('cc').textContent=ok?RR.conTxt(d,s.con)+(s.i=='p'?` (${RR.quant(d,s)} em ${RR.num(s.md+s.ms)} mL)`:''):'preencha os dois volumes';
+$('vz').textContent=ok?m.toLocaleString('pt-BR',{maximumFractionDigits:m<10&&m*10%1>.05&&m<1?2:1})+' mL/h':'___ mL/h';$('eq').textContent=RR.num(x*f())+' '+u();$('du').textContent=u();if(!digita)$('ds').value=RR.num(x*f());
+rg.value=x;rg.style.setProperty('--f',Math.max(0,Math.min(100,(x-d.de)/(d.mx-d.de)*100))+'%');$('l1').textContent=RR.num(d.de*f())+' '+u();$('l2').textContent=RR.num(d.mx*f())+' '+u();
+const t=x>d.mx*1.001?`Acima do máximo (${RR.num(d.mx*f())} ${u()}).`:x>d.ate*1.001?`Acima da dose usual (até ${RR.num(d.ate*f())} ${u()}).`:x<d.de*.999?`Abaixo da faixa usual.`:ok&&m>100?'Muito volume por hora: use uma solução mais concentrada.':'';$('al').hidden=!t;$('al').textContent=t};
+$('rg').oninput=e=>{const v=+e.target.value;S.bd=v>=d.mx-d.ps/2?d.mx:v<=d.de+d.ps/2?d.de:fix(R(v));pinta()};
+$('ds').onfocus=e=>e.target.select();$('ds').oninput=e=>{const n=nm(e.target.value);if(n){S.bd=fix(n/f());pinta(1)}};$('ds').onblur=()=>pinta();
+fx.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const g=+b.dataset.ps,n=fix(S.bd+g*d.ps);S.bd=g>0?(S.bd>=d.mx?S.bd:Math.min(d.mx,n)):(S.bd<=d.de?S.bd:Math.max(d.de,n));pinta()});
+for(const i of ['md','ms'])if($(i))$(i).oninput=e=>{const n=nm(e.target.value);RR.pref[k][i]=n;RR.guarda();pinta()};pinta()}
 const acao=(a,F)=>{const f=!!S.f[chAc(a)],b=`<button class="k" data-f="${E(chAc(a))}" aria-pressed="${f}"><i>${ic('ok')}</i><span>`;
 if(Array.isArray(a))return b+E(val(a[0]))+(a[1]!='r'?`<small>${F[a[1]]}</small>`:/\d ?(mg|g|mL|mcg|U|UI|J|kg)\b/.test(val(a[0]))?'<small>Sem fonte aberta. Dose ou volume a conferir.</small>':'')+'</span></button>';
 const l=(t,x)=>x?`<span class="l"><b>${t}</b><span>${E(val(x))}</span></span>`:'';return b+`<span class="m"><span>${a.m}</span><u>${E(val(a.v))}</u></span>${l('Preparo',a.p)}${l('Como',a.t)}${l('Atenção',a.o)}<small>${F[a.f]}. A conferir.</small></span></button>`};
@@ -152,10 +175,12 @@ const abre=(o,ar)=>{S.v=o;S.ar=ar;S.r=[];S.doc='';S.f={};S.t0=S.ta=0};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.area){S.ar=d.area;const l=itens(d.area);if(l.length==1)abre(l[0],d.area);des();scrollTo(0,0)}
 else if(d.abre){S.pre='';abre(d.abre,d.ar);des();scrollTo(0,0)}
-else if(d.bomba){S.bo='1';S.bs=S.bm=0;des();scrollTo(0,0)}
-else if(d.dr){S.bo=d.dr;S.bs=S.bm=0;des();scrollTo(0,0)}
-else if(d.so){S.bs=+d.so;S.bm=0;des()}
-else if(b.id=='voltar'){if(S.bo){S.bo=S.bo=='1'?'':'1';des();scrollTo(0,0)}else if(S.r.length){S.r.pop();S.doc='';des(1)}else if(S.v&&S.c.s&&S.c.i&&!D().rapido){S.c={};S.k.id=S.k.sa=false;des();scrollTo(0,0)}else if(S.v){const so=itens(S.ar).length==1;S.v='';if(so)S.ar='';S.c={};des();scrollTo(0,0)}else{S.ar='';des();scrollTo(0,0)}}
+else if(d.bomba){S.bo='1';S.bd=0;des();scrollTo(0,0)}
+else if(d.dr){S.bo=S.bo==d.dr?'1':d.dr;S.bd=0;des();$('dr-'+d.dr).scrollIntoView({block:'start'});$('dr-'+d.dr).firstChild.focus({preventScroll:true})}
+else if(d.so){const o=RR.sol(S.bo);RR.pref[S.bo]={...RR.pref[S.bo],i:d.so=='p'?'p':+d.so};if(d.so=='p'&&o.i!='p'&&RR.pref[S.bo].md==null)Object.assign(RR.pref[S.bo],{md:o.md,ms:o.ms});RR.guarda();des()}
+else if(d.bh){S.bh=+d.bh;des()}
+else if(d.ps){}
+else if(b.id=='voltar'){if(S.bo){S.bo='';des();scrollTo(0,0)}else if(S.r.length){S.r.pop();S.doc='';des(1)}else if(S.v&&S.c.s&&S.c.i&&!D().rapido){S.c={};S.k.id=S.k.sa=false;des();scrollTo(0,0)}else if(S.v){const so=itens(S.ar).length==1;S.v='';if(so)S.ar='';S.c={};des();scrollTo(0,0)}else{S.ar='';des();scrollTo(0,0)}}
 else if(d.s||d.i){if(d.s)S.c.s=d.s;else{S.c.i=d.i;S.k.id=S.k.sa=d.i=='d'}des();if(S.c.s&&S.c.i)scrollTo(0,0)}
 else if(d.v){S.r.push({q:atual(),v:d.v});S.doc='';S.f={};const n=atual();if(n[0]=='@'){const [a,o]=falas();S.pre=[S.pre,a,o].filter(Boolean).join(' ');const q=RR.q[n.slice(1)];abre(n.slice(1),q.area.includes(S.ar)?S.ar:q.area[0]);des();scrollTo(0,0)}else des(1)}
 else if(d.m){S.r=S.r.slice(0,+d.m);S.doc='';S.f={};des(1)}
@@ -168,7 +193,7 @@ else if(b.id=='novo'){S=ZERO();des();scrollTo(0,0)}
 else if(b.id=='imp'){$('papel').textContent=$('doc').value;print()}
 else if(b.id=='cop'){const t=$('doc');navigator.clipboard.writeText(t.value).then(()=>b.textContent='Copiado',()=>{t.focus();t.select();b.textContent='Segure o texto e copie'})}});
 fx.addEventListener('change',e=>{if(e.target.id=='un'){uni=+e.target.value;try{localStorage.setItem('rr-un',uni)}catch(x){}des();if($('doc'))$('doc').scrollIntoView({block:'center'})}});
-$('peso').onchange=e=>{S.p=+e.target.value;S.bm=0;des()};
+$('peso').onchange=e=>{S.p=+e.target.value;des()};
 const ini=d=>{if(d&&d.k&&d.c)S={...ZERO(),...d};des()};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);if(hot&&hot.ready)hot.ready(ini);else ini(hot&&hot.data);
 }</script></body></html>
