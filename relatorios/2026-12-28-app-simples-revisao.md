@@ -158,3 +158,37 @@ Decidir:
 - Resolução CFM 2.232/2019 (recusa em risco de morte): o STF decidiu que a recusa expressa do paciente em condição de decidir prevalece, e o CFM está revendo a norma. O app não se apoia nela; usa a Lei 10.216 e a 2.057, e o laudo pede a condição de decidir.
 - Alta sem ideia de suicídio com retorno em 1 a 2 semanas, e baixo risco em até 7 dias: raciocínio clínico.
 - Cetamina e lítio não entram como conduta da unidade.
+
+
+## 29/12/2026: dispneia, sedação, agitação, desmaio, embolia, sepse, sangramento digestivo, AVC, choque e noradrenalina
+
+Tudo é rascunho, com doses "a conferir". Cópia de antes: `copias/app-simples-v11`.
+
+**Como as fontes foram lidas:** as tabelas e fluxogramas vieram dos prints do Guia TdC. As diretrizes foram consultadas por resumo, trecho de busca ou tabela, não por inteiro, salvo onde a seção diz outra coisa. Os artigos das listas enviadas não foram lidos um a um.
+
+### Divergências e mudanças
+- **Intubação:** etomidato primeiro (ensaio RSI, NEJM, 2025: mesma mortalidade, mais colapso circulatório com cetamina). Cetamina no choque passou de 0,5 para 1 mg/kg.
+- **Sedação:** a CFM 1.670/2003 do print foi revogada pela CFM 2.471/2026, que entra em vigor 180 dias após 17/09/2026 (cerca de 16/03/2027, conta nossa). Sozinho no plantão, o app leva a bloqueio e analgesia.
+- **Agitação:** ABP 2019 usa haloperidol 2,5 mg + midazolam 7,5 a 15 mg; o Guia TdC, 5 + 5 a 15. O app usa 5 + 5 mg IM.
+- **Desmaio:** o print agrupa o escore canadense de modo diferente do original; o app usa o original. O eixo sai impresso "<30°": é -30°. Faltaram os prints 1 a 8 das tabelas.
+- **Embolia:** categorias A a E (2026). Heparina comum subcutânea vem do FIDO (2006), em que só 19% tinham embolia. Critérios de alta (Hestia) escritos sem o original: a conferir.
+- **Sepse:** segue a diretriz de 2026; os prints citam a de 2021. Mudou: PAM de 60 a 65 a partir de 65 anos, metronidazol só com foco que peça, antibiótico em até 3 horas na sepse apenas possível. O print dá NEWS de 0 a 23; o máximo do escore é 20.
+- **Varizes:** antibiótico para todo cirrótico (Baveno VIII), mas metanálise de 2025 põe em dúvida o ganho em mortalidade.
+- **Hemorragia alta:** alta com Glasgow-Blatchford 0 ou 1 (antes, só zero). Endoscopia em até 24 horas; choque primeiro recebe sangue.
+- **AVC:** tenecteplase ou alteplase (AHA/ASA 2026); o protocolo do Ministério da Saúde (2023) traz só alteplase. As tabelas de pressão e de sangramento após trombolítico são de 2019. AVC hemorrágico foi escrito de conhecimento da AHA/ASA 2022, sem reler: a conferir. Tabela de trombectomia resumida: a escolha é do centro.
+- **Choque e lactato:** o print traz hemoglobina "< 5 mg/dl"; é g/dL. O fluxograma do enchimento capilar cita o estudo de 2019, mas o protocolo é o do ANDROMEDA-SHOCK-2 (2025).
+- **Noradrenalina:** as tabelas batem com a calculadora. Entrou a solução de 32 mcg/mL. Lesão de medula: uma tabela pede PAM de 85 a 90, outra 75 a 80 até 90 a 95; o app usa a segunda, mais nova.
+
+### Ficou de fora
+- Pediatria (AVC em criança).
+- Noradrenalina na síndrome hepatorrenal e no vasoespasmo após hemorragia subaracnóidea: uso de UTI.
+- Termodiluição e cateter de artéria pulmonar. Saturação venosa central entrou só como uma linha.
+
+### Decisões do médico
+1. Agitação grave: haloperidol 5 + midazolam 5 mg IM serve?
+2. Embolia de baixo risco: pode tratar em casa com rivaroxabana?
+3. Embolia sem enoxaparina: aceita heparina subcutânea em dose por peso?
+4. AVC leve ou AIT de risco alto: aceita AAS + clopidogrel 300 mg só depois da tomografia?
+5. Glasgow-Blatchford 1: alta ou observação?
+6. Hidrocortisona 100 mg na suspeita de crise adrenal: confirmar.
+7. Lidocaína intra-articular no ombro: 20 mL a 1%, confirmar.
