@@ -333,3 +333,18 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 
 **Insuficiência cardíaca**
 - Entraram as causas, o estágio D e o aviso de não parar remédio quando a fração melhora.
+
+## 29/12/2026: DPOC, magnésio e frequência na fibrilação atrial
+
+**DPOC**
+- Gravidade pela proposta de Roma (3 de 5 sinais). O fluxograma não tem critério clínico que separe grave de moderada sem gasometria; o app usa sono, confusão ou cansaço.
+- Antibiótico só com pus. PCR (PACE, 2019): abaixo de 20 não ajuda; acima de 40, ajuda. Duração 5 dias; um estudo com 310 pessoas achou 2 dias de levofloxacino iguais a 7, mas é um só: não mudei.
+- Saiu a frase "alergia: definir com a referência"; entrou azitromicina, a conferir.
+- Magnésio no DPOC: evidência de baixa certeza (170 pessoas na análise de internação). Entrou só na moderada que não melhora. Decidir se fica.
+- Manutenção não sai na receita: depende da pneumologia e do que há na farmácia.
+
+**Asma**: a Cochrane de 2014 (2.313 pessoas) sustenta o magnésio: 7 internações a menos a cada 100.
+
+**Fibrilação atrial**
+- Doses de metoprolol, verapamil, diltiazem, deslanosídeo e amiodarona conferem com a tabela enviada. A receita de succinato de metoprolol 50 mg também.
+- Magnésio 4,5 g (LOMAGHI): excluiu insuficiência cardíaca, PA baixa e rim ruim. No quadro com outra doença aguda, a dose de 2 g segue sem fonte.
