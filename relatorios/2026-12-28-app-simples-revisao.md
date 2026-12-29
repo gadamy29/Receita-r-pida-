@@ -259,3 +259,20 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 - Corticoide está na lista de cautela da tabela e também é tratamento: ficou como decisão da UTI.
 - Rocurônio em meia dose (0,5 a 0,6 mg/kg) e piridostigmina 60 mg de 6 em 6 horas vêm de fontes de consulta rápida (WikEM e EMCrit). Imunoglobulina 0,4 g/kg por 5 dias: total de 2 g/kg.
 - A conferir: atropina na crise colinérgica, velocidade de potássio, botulismo e Lambert-Eaton (sem fonte própria aberta).
+
+## 29/12/2026: encefalopatia hepática e sinusite
+
+**Encefalopatia hepática**
+- West Haven e escala de Bristol vieram das tabelas que ele enviou. A diretriz americana de 2026 foi lida só em trechos e resumos de busca: o texto completo não abriu.
+- Lactulose, divergência: americana, 15 a 30 mL de 2 em 2 horas até 2 evacuações; HC-UFMG, 30 a 45 mL, 2 a 4 vezes ao dia. O app usa a americana na crise.
+- Proteína, divergência: o HC-UFMG limita a proteína animal a 0,5 g/kg por dia, mais a vegetal; o app só diz para não cortar.
+- Amônia: a americana não recomenda dosar de rotina; o HC-UFMG aceita em dúvida.
+- Rifaximina: disponibilidade no Brasil não confirmada.
+- A conferir: ceftriaxona e albumina na peritonite espontânea (1,5 g/kg e 1 g/kg), corte de 250 neutrófilos, INR de 1,5 na falência aguda. Uso de Bristol para ajustar lactulose é raciocínio do app.
+
+**Sinusite**
+- Mudança: antes o app dava amoxicilina a todo caso bacteriano. Agora, com retorno garantido, espera 3 a 5 dias e deixa a receita pronta (diretriz de 2025).
+- Critério de início grave (febre alta com pus ou dor na face por 3 a 4 dias) é da IDSA 2012 e não está na americana de 2025. Mantido. A tabela enviada separa os itens com "ou"; o app exige febre alta junto com pus ou dor.
+- Resistência no Brasil (SIREVA): H. influenzae com beta-lactamase 16,9% em 2022, 13,7% em 2023 e 8,4% em 2024; pneumococo resistente a macrolídeo 49,2% e 43%. Por isso, azitromicina fora da sinusite. Ela continua na otite do alérgico: decidir.
+- Falha com 2 comprimidos de 875/125 mg de 12 em 12 horas: como está na tabela. Dobra também o clavulanato.
+- A conferir: volume da lavagem, tempo do spray, antibióticos da órbita e do crânio, sinusite por fungo (sem fonte própria aberta).
