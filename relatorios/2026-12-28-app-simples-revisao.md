@@ -125,3 +125,17 @@ Decidir:
 - Critérios de alta (creatinina abaixo de 2 vezes a antiga, potássio normal, urinando, exame em 48 a 72 horas): raciocínio clínico, sem fonte aberta.
 - Rabdomiólise, CPK abaixo de 5.000 para casa: o corte lido é para parar o soro, e não para alta.
 - Leptospirose: diálise em até 4 horas se não urina (Ministério da Saúde; o fluxograma foi lido com o texto desordenado).
+
+## Pancreatite aguda: artigos e tabelas enviados em 29/12/2026 (a conferir pelo médico)
+
+Virou queixa própria (`pancreas.js`): órgão falhando, risco alto, risco baixo, triglicérides, colangite, complicação tardia, provável pelo escore, incerta, enzima baixa e exame pendente. Dor abdominal em faixa leva a ela.
+
+Como foi lido: iLATAM-AP 2026 pelo artigo, só até a parte de soro (o resto pela tabela de recomendações); Jin 2024 pelo artigo; as sete tabelas e fluxogramas do Guia TdC pelos prints. Só por resumo ou trecho: ACG 2024, WATERFALL, BISAP, lipase sem pancreatite (Hameed) e a revisão de 2025 sobre triglicérides (Lancet Diabetes Endocrinol). WSES 2019, AGA 2018, ACR, Atlanta (só pela tabela) e os demais artigos dos prints não foram abertos.
+
+Decidir:
+- Triglicérides: a iLATAM indica insulina; a revisão de 2025 considera insulina sem benefício em quem tem glicemia normal. O app só dá a dose para glicemia alta (0,1 U/kg por hora).
+- Alta em 24 horas com BISAP 0, sem SIRS, sem pedra, comendo e com dor controlada: apoiada em estudos pequenos de protocolo de emergência, lidos por resumo.
+- Necrose infectada: antibiótico (meropenem, ou ceftriaxona com metronidazol) sem fonte aberta.
+- Profilaxia de trombose: indicação da iLATAM; dose da heparina não confirmada.
+- Escore: a Tabela 3 usa cortes de 5 e 8; o artigo aponta 6 como melhor corte único. O app segue a tabela.
+- Ureia acima de 54: conversão de BUN acima de 25.
