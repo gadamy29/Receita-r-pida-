@@ -276,3 +276,26 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 - Resistência no Brasil (SIREVA): H. influenzae com beta-lactamase 16,9% em 2022, 13,7% em 2023 e 8,4% em 2024; pneumococo resistente a macrolídeo 49,2% e 43%. Por isso, azitromicina fora da sinusite. Ela continua na otite do alérgico: decidir.
 - Falha com 2 comprimidos de 875/125 mg de 12 em 12 horas: como está na tabela. Dobra também o clavulanato.
 - A conferir: volume da lavagem, tempo do spray, antibióticos da órbita e do crânio, sinusite por fungo (sem fonte própria aberta).
+
+## 29/12/2026: asma, celulite, cistite e clavulanato na sinusite
+
+**Asma** (GINA 2026, pelas tabelas enviadas)
+- Quatro níveis; o corte de saturação da crise grave passou de 90% para 92%, e o de alta, de 94% para 92%.
+- Ipratrópio passou de 0,5 mg (MSF) para 0,25 mg na nebulização, ou 4 jatos de 20 mcg. O fluxograma de reavaliação fala em "3 doses de 20 mcg", valor que não combina com os 4 jatos do manejo inicial: mantido o do manejo inicial.
+- Magnésio: na crise grave, só se não responde; na que ameaça a vida, já.
+- Receita: budesonida com formoterol foi de 1 para 2 doses de 12 em 12 horas, com dose extra no alívio. A tabela manda começar pelo degrau 4; o número de doses do degrau 4 é a conferir.
+- Observação de 4 a 6 horas em quem tem risco de asma fatal: regra do app.
+- Escores pediátricos (PRAM e PAS) da tabela: guardar para a pediatria.
+
+**Celulite e pele**
+- Mudança: cefalexina de 1 g de 6 em 6 horas (Anvisa) para 500 mg de 6 em 6 horas ou 1 g de 8 em 8 horas (tabela). Decidir.
+- O escore SEWS não é somado: a pergunta usa um resumo dele. Os critérios de Dundee estão completos.
+- A tabela lista "amoxicilina/clavulanato 1,2 g 8/8 h" na via oral; é dose de veia. Não entrou.
+- A conferir: piperacilina-tazobactam, ampicilina-sulbactam, mupirocina, hidrocortisona, tempo na mordida, dose do ciprofloxacino.
+
+**Cistite**
+- Estudo SCOUT (Lancet, 2026): resolução em 7 dias de 74% com nitrofurantoína, 67% com duas doses de fosfomicina e 59% com uma. Nitrofurantoína continua em primeiro. Posologia, divergência: consenso brasileiro 6 em 6 horas; estudos, 8 em 8. Mantido 6 em 6.
+- Sulfa: primeira linha no ACP e na IDSA, segunda na europeia, só com resistência local abaixo de 20%.
+
+**Sinusite**
+- JAMA 2026, 521 mil adultos de 18 a 64 anos: sem diferença de falha entre amoxicilina com e sem clavulanato; mais candidíase e C. difficile com clavulanato. Reforça amoxicilina simples sem fator de risco.
