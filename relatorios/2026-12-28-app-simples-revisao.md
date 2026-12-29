@@ -299,3 +299,21 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 
 **Sinusite**
 - JAMA 2026, 521 mil adultos de 18 a 64 anos: sem diferença de falha entre amoxicilina com e sem clavulanato; mais candidíase e C. difficile com clavulanato. Reforça amoxicilina simples sem fator de risco.
+
+## 29/12/2026: prostatite, sangue na urina, ombro, joelho e túnel do carpo
+
+**Prostatite**
+- Tempo: antes 14 dias; a tabela de 2026 dá 2 a 4 semanas na aguda e 4 a 6 na crônica. A receita sai com 14 dias e revisão no 14º.
+- Homem sem febre, com sintoma de próstata: deixou de receber o esquema da aguda; vai pelo caminho da cistite do homem, com urocultura.
+
+**Sangue na urina**
+- Divergência entre a tabela e o fluxograma: um fator de risco extra, sozinho, é risco médio na tabela e aparece no alto no fluxograma. O app usa a tabela.
+- Sonda: BAUS cita 20 a 22; o CATCH-22, 22 ou mais. O app usa 22 ou mais.
+
+**Ombro**
+- O texto completo da revisão de 2026 não abriu: tabelas enviadas, resumo e notícias.
+- A conferir: gel de diclofenaco, prednisona 15 mg na polimialgia, prazos de ultrassom. Dose da injeção subacromial: não confirmada.
+
+**Joelho e punho**
+- A conferir: corte de 12 no CTS-6 (a tabela enviada não traz corte), tempo de tala, gel de diclofenaco.
+- Líquido da junta: a tabela usa 20.000 células para infecção; outros textos usam 50.000. O app avisa que menos não afasta.
