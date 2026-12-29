@@ -317,3 +317,19 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 **Joelho e punho**
 - A conferir: corte de 12 no CTS-6 (a tabela enviada não traz corte), tempo de tala, gel de diclofenaco.
 - Líquido da junta: a tabela usa 20.000 células para infecção; outros textos usam 50.000. O app avisa que menos não afasta.
+
+## 29/12/2026: fibrilação atrial, amiodarona, troponina e insuficiência cardíaca
+
+**Fibrilação atrial**
+- Mudança: o limite para reverter sem anticoagular passou de 48 para 24 horas (ESC, 2024). Os americanos ainda usam 48.
+- CHA2DS2-VA de 1: a ESC diz "considerar"; o SINGLE-AF (2026) mostrou benefício (0,5% contra 1,5% em 2 anos), com poucos eventos. O app já mostra o remédio e a receita, com o aviso. Decidir.
+- Divergência na amiodarona: tabela com manutenção de 1.200 a 3.000 mg por dia; bula inglesa, máximo de 1.200. O app usa 1 mg por minuto por 6 horas e depois 0,5.
+- Rivaroxabana com clearance abaixo de 15: a tabela traz 15 mg, com a ressalva de que não foi estudada. O app manda discutir antes.
+- Dabigatrana e edoxabana ficaram fora da tela, para não alongar. A dabigatrana de 75 mg da tabela é dose americana.
+- A conferir: verapamil 5 mg, deslanosídeo 0,4 mg, magnésio, succinato de metoprolol 50 mg na receita, amiodarona proibida na via acessória (ACC, 2023).
+
+**Troponina**
+- Cortes de 1 e 2 horas de nove aparelhos, copiados da tabela da diretriz brasileira. Saber qual aparelho cada hospital usa.
+
+**Insuficiência cardíaca**
+- Entraram as causas, o estágio D e o aviso de não parar remédio quando a fração melhora.
