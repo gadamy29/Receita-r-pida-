@@ -243,3 +243,19 @@ Fontes: tabelas do Guia TdC (NeuPSIG/IASP 2025, DN4) para alvos de dose; dose de
 - A conferir: prednisona 60 mg no Ramsay Hunt, dexametasona 10 mg na compressão da medula, diluição do aciclovir EV, aciclovir EV com peso real até 100 kg (no obeso, peso ideal).
 - Controle especial (lista C1) vem de conhecimento geral: conferir se a folha impressa atende à farmácia, porque o modelo oficial pede campos do comprador e do fornecedor.
 - Guillain-Barré, compressão da medula, raiz do pescoço e vasculite foram escritos sem abrir fonte própria.
+
+## 29/12/2026: cefaleia ampliada e miastenia
+
+Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a base.
+
+**Cefaleia**
+- A tabela de Ottawa vale para pico em até 1 hora; a pergunta de 1 minuto continua separada (trovoada).
+- Critérios de exclusão da tomografia em 6 horas entraram completos (16 canais, hematócrito acima de 30%, leitura por especialista). Em serviço pequeno, quase nunca se cumprem todos.
+- A tabela marca mais de 50 anos como alarme; na prática do app leva a perguntas de arterite e à imagem combinada.
+- A conferir: nimodipino 60 mg de 4 em 4 horas (dose não aberta na diretriz), regra dos dias por mês do excesso de analgésico, trombose venosa, dissecção e cefaleia pós-punção (sem fonte própria aberta).
+
+**Miastenia**
+- A tabela escreve pressão inspiratória "menor que -30"; o app diz "mais fraca que 30", para não inverter o sentido.
+- Corticoide está na lista de cautela da tabela e também é tratamento: ficou como decisão da UTI.
+- Rocurônio em meia dose (0,5 a 0,6 mg/kg) e piridostigmina 60 mg de 6 em 6 horas vêm de fontes de consulta rápida (WikEM e EMCrit). Imunoglobulina 0,4 g/kg por 5 dias: total de 2 g/kg.
+- A conferir: atropina na crise colinérgica, velocidade de potássio, botulismo e Lambert-Eaton (sem fonte própria aberta).
