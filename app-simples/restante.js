@@ -6,7 +6,7 @@ Object.assign(RR.F,{ttont:'Tabelas de tontura do Guia TdC (STANDING, ABCD2)',msd
 const FENP=['Depois do tubo: fentanil e midazolam em bomba, já preparados antes de começar. O relaxante dura mais que a sedação, e ele pode estar acordado e paralisado.','r'],
 TUBO=['Tubo 7,5 na mulher e 8 no homem, com guia. Fixar em cerca de 21 cm (mulher) ou 23 cm (homem) nos dentes.','r'],
 CAPNO=['Confirmar: capnografia, tórax que sobe dos dois lados e saturação. Sem capnógrafo, ultrassom: pleura desliza dos dois lados.','r'],
-VENT=['Ventilador: 6 mL por kg do peso previsto pela altura. Mulher de 1,60 m: cerca de 315 mL. Homem de 1,75 m: cerca de 425 mL. FR 16 a 20, PEEP 5, oxigênio para 92 a 96%.','r'],
+VENT=['Ventilador: 6 mL por kg do peso previsto pela altura. Mulher de 1,60 m: cerca de 315 mL. Homem de 1,75 m: cerca de 425 mL. FR 16 a 20, PEEP 5, oxigênio para 92 a 96%. A conta pela altura está em Ventilador e SDRA.','r'],
 PRE=['Pré-oxigenar 3 minutos: cabeceira alta, máscara com reservatório em fluxo máximo e cateter nasal a 15 L/min, que fica durante a laringoscopia. Não subiu de 93%: bolsa com máscara e PEEP.','r'],
 ROC={m:'Rocurônio',v:p=>`${Math.round(Math.min(p,100)*1.2)} mg EV`,p:p=>`${n1(Math.min(p,100)*1.2/10)} mL da ampola de 10 mg/mL, sem diluir`,t:'Logo depois do sedativo. Espere 60 segundos.',o:'Miastenia: metade da dose. Dura mais de 30 minutos. Escolha se há potássio alto, queimado, acamado ou esmagado.',f:'roc'},
 SUC={m:'Ou succinilcolina',v:p=>`${Math.round(p*1.5)} mg EV`,p:p=>`${n1(p*1.5/10)} mL: 1 frasco de 100 mg + 10 mL de SF (10 mg/mL)`,t:'Age em 45 a 60 segundos, dura 5 minutos',o:'Não usar com potássio alto, rim parado, queimadura ou trauma com mais de 1 dia, acamado, doença do músculo ou hipertermia maligna.',f:'iot'};

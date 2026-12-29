@@ -348,3 +348,12 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 **Fibrilação atrial**
 - Doses de metoprolol, verapamil, diltiazem, deslanosídeo e amiodarona conferem com a tabela enviada. A receita de succinato de metoprolol 50 mg também.
 - Magnésio 4,5 g (LOMAGHI): excluiu insuficiência cardíaca, PA baixa e rim ruim. No quadro com outra doença aguda, a dose de 2 g segue sem fonte.
+
+## 29/12/2026: ventilador e SDRA
+
+- Volume calculado por altura e sexo (fórmula do ARDSNet), nunca pelo peso escolhido no alto da tela.
+- Divergência: PEEP alta na moderada a grave é sugerida pela ATS (2024); a europeia não faz recomendação. O app mostra as duas tabelas.
+- Prona: a ATS diz mais de 12 horas por dia; o app usa 16, do PROSEVA.
+- A conferir: cortes de saturação por FiO2 (315, 235, 148), driving pressure até 15, piso de pH, critérios de ECMO.
+- A primeira das quatro imagens da tabela (1 de 4) não veio. Se for o fluxograma, mande quando puder.
+- Dose de corticoide e de relaxante em infusão: sem fonte aberta, ficou com a UTI.

@@ -69,6 +69,7 @@
 ['iam','infarto ou stent prévio',/\biam\b|infarto|stent|\bdac\b|revasculariza\w*|coronari\w*/,{'dor-toracica':1,icard:.5},'a'],
 ['ic','insuficiência cardíaca',/insuficiencia cardiaca|\bicc?\b|\bicfe\w\b/,{icard:2,dispneia:.5},'a'],
 ['fa','fibrilação atrial',/fibrilacao atrial|\bfa\b/,{taqui:1,avc:1},'a'],
+['sdra','ventilador ou SDRA',/\bsdra\b|\bards\b|ventilacao mecanica|intubad\w*|\bpeep\b/,{sdra:5,sedvm:4}],
 ['dpoc','DPOC ou asma',/\bdpoc\b|asma\w*|enfisema/,{dispneia:2},'a'],
 ['tabag','cigarro',/tabagi\w*|fuma(nte)?\b/,{'dor-toracica':.5,dispneia:.3},'a'],
 ['renal','rim doente ou diálise',/dialise|\bdrc\b|renal cronic\w*/,{ira:1,hipercal:2},'a'],
