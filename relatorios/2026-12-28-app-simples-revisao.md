@@ -94,3 +94,18 @@ Decidir:
 - Tansulosina 0,4 mg: só com pedra de 5 a 10 mm vista no ureter distal; fora da bula; duração sem fonte. Não entra sozinha na receita.
 - Primeira crise com 50 anos ou mais: ultrassom da aorta e tomografia. Raciocínio clínico, sem fonte aberta.
 - Ceftriaxona 2 g no rim obstruído: vem do protocolo de sepse, não de fonte de cólica.
+
+## Infecção urinária: artigos enviados em 28/12/2026 (a conferir pelo médico)
+
+Virou queixa própria (`itu.js`): cistite na mulher, no homem e na gestante; pielonefrite para casa, para internar e na gestante; prostatite; infecção com sonda; bactéria sem sintoma; uretrite ou vaginite; rim obstruído. Dor abdominal, febre, lombar e cólica renal levam a ela.
+
+Como foi lido: consenso brasileiro 2020 e Advani 2021 pela página do artigo; EAU 2026 pela versão de bolso; IDSA 2025 pelo resumo do emDocs; SPILF 2026 (homem) em parte; HC-UFMG 2019 pelo protocolo. Só por trecho: Huttner 2018, ACR 2022, IDSA 2019, HUAB-UFRN 2021 e Curitiba (UPAs). O fluxo do Einstein não abriu. Os demais artigos dos prints não foram abertos. A IDSA de 2010 é mais antiga que a de 2025; foi usada a nova na pielonefrite.
+
+Decidir:
+- Cistite na mulher: nitrofurantoína antes da fosfomicina. Com 75 anos ou mais, a receita sai só com fosfomicina, por causa do rim (cautela nossa; o corte lido é clearance abaixo de 30).
+- Cistite no homem: sulfametoxazol com trimetoprima por 7 dias (EAU). Depende da resistência local.
+- Prostatite: ciprofloxacino por 14 dias (SPILF 2026; IDSA fala em 10 a 14). Einstein cita cerca de 4 semanas.
+- Pielonefrite para casa: ceftriaxona 2 g na unidade e ciprofloxacino por 7 dias. A IDSA sugere evitar quinolona se usou no último ano.
+- Infecção com sonda: ciprofloxacino por 7 dias, ajustado pela cultura.
+- Uretrite: ceftriaxona 500 mg IM e azitromicina 1 g, do fluxo das UPAs de Curitiba. Conferir com o protocolo de IST do Ministério da Saúde.
+- Abscesso renal: só como alerta (febre que não cai em 72 horas). Os artigos de drenagem não foram abertos.
