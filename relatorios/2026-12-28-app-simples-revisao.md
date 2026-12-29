@@ -109,3 +109,19 @@ Decidir:
 - Infecção com sonda: ciprofloxacino por 7 dias, ajustado pela cultura.
 - Uretrite: ceftriaxona 500 mg IM e azitromicina 1 g, do fluxo das UPAs de Curitiba. Conferir com o protocolo de IST do Ministério da Saúde.
 - Abscesso renal: só como alerta (febre que não cai em 72 horas). Os artigos de drenagem não foram abertos.
+
+## Lesão renal aguda e potássio alto: artigos enviados em 28/12/2026 (a conferir pelo médico)
+
+Duas queixas novas em `renal.js`. Lesão renal: urgência de diálise, bexiga cheia, rim obstruído, gestante, rabdomiólise, leptospirose, falta de volume, congestão, inflamação do filtro, remédio e doença crônica. Potássio alto: ECG alterado, 6,5 ou mais, 6,0 a 6,4 e leve.
+
+Atenção: a KDIGO 2026 da lista é rascunho de consulta pública (março de 2026). O site da KDIGO, na leitura feita, dizia que a versão final estava em preparo. Está marcada assim no app.
+
+Como foi lido: KDIGO 2026 pelos slides oficiais; UK Kidney Association 2023 só na parte inicial, sem o algoritmo completo; Watson 2022, rabdomiólise (Lu e Neyra, 2023), guia da SBN 2025 e leptospirose do Ministério da Saúde 2024 pelo documento. Só por resumo ou trecho: BICARICU-2, Gaudry 2020, EAST 2022, ADQI (gestante) e o posicionamento da SBN sobre início de diálise. Demais artigos dos prints não foram abertos (modalidade e retirada de diálise, coloide, aminoácido, síndrome do desequilíbrio e seguimento), por serem de terapia intensiva ou diálise.
+
+Decidir:
+- Gluconato de cálcio: 30 mL em 10 minutos (UK Kidney Association). Muito serviço brasileiro usa 10 mL e repete. A linha da PCR também mudou, de 10 a 20 mL para 30 mL de gluconato ou 10 mL de cloreto.
+- Repetir o cálcio em 5 a 10 minutos se o ECG segue igual: fontes secundárias.
+- Bicarbonato: pH abaixo de 7,2 e bicarbonato abaixo de 15 (SBN). Dose não confirmada. No BICARICU-2, não reduziu morte, mas reduziu diálise (35% contra 50%).
+- Critérios de alta (creatinina abaixo de 2 vezes a antiga, potássio normal, urinando, exame em 48 a 72 horas): raciocínio clínico, sem fonte aberta.
+- Rabdomiólise, CPK abaixo de 5.000 para casa: o corte lido é para parar o soro, e não para alta.
+- Leptospirose: diálise em até 4 horas se não urina (Ministério da Saúde; o fluxograma foi lido com o texto desordenado).
