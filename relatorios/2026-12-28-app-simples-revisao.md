@@ -192,3 +192,10 @@ Tudo é rascunho, com doses "a conferir". Cópia de antes: `copias/app-simples-v
 5. Glasgow-Blatchford 1: alta ou observação?
 6. Hidrocortisona 100 mg na suspeita de crise adrenal: confirmar.
 7. Lidocaína intra-articular no ombro: 20 mL a 1%, confirmar.
+
+### Dor torácica, com a diretriz brasileira de 2025 (prints de 29/12/2026)
+Cópia de antes: `copias/app-simples-v12`. Lidos só os prints do Guia TdC.
+- Entrou: escore ADD-RS com D-dímero para a aorta, supra de infarto, pericardite e repolarização precoce, troponina ultrassensível única, troponina acima de 5 vezes o limite ou variação acima de 20%, quem precisa de ECG sem dor.
+- Mudou: dor súbita ou para as costas não vai mais direto para "dissecção". Precisa de dois grupos do ADD-RS ou imagem suspeita. Quem já tem doença coronária não sai como risco baixo, mesmo com HEART abaixo de 4.
+- Perfuração de esôfago é nova, porque aparece nos artigos da lista; conduta escrita sem fonte lida, a conferir.
+- Decisão do médico: sem D-dímero na unidade e escore ADD-RS baixo, o app manda discutir com a referência antes de liberar. Serve?
