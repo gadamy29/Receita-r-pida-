@@ -199,3 +199,14 @@ Cópia de antes: `copias/app-simples-v12`. Lidos só os prints do Guia TdC.
 - Mudou: dor súbita ou para as costas não vai mais direto para "dissecção". Precisa de dois grupos do ADD-RS ou imagem suspeita. Quem já tem doença coronária não sai como risco baixo, mesmo com HEART abaixo de 4.
 - Perfuração de esôfago é nova, porque aparece nos artigos da lista; conduta escrita sem fonte lida, a conferir.
 - Decisão do médico: sem D-dímero na unidade e escore ADD-RS baixo, o app manda discutir com a referência antes de liberar. Serve?
+
+### Dor na face, pós-parada e pneumonia (prints de 29/12/2026)
+Cópia de antes: `copias/app-simples-v13`.
+- **Dor na face (`face.js`, nova):** neuralgia do trigêmeo, forma com sinal de alerta, glossofaríngeo, salvas, zóster, infecção, dente, articulação e dor contínua. Doses da neuralgia vêm da tabela do print. Salvas: EAN 2023 (resumo). Zóster: página do Ministério da Saúde. Antibiótico da infecção dentária: a conferir. A segunda linha da neuralgia (lamotrigina, baclofeno, gabapentina, pregabalina, toxina botulínica) ficou para a neurologia.
+- **Pós-parada (`pospcr.js`, nova):** nos prints só havia lista de artigos. Escrita pelos resumos da AHA e da ERC/ESICM de 2025. Divergência: saturação 90 a 98% (AHA) ou 94 a 98% (ERC); o app usa 94 a 98%, que atende às duas. Adrenalina em bolus diluído, midazolam e AAS: a conferir. Levetiracetam e valproato: doses do ESETT, sem reler.
+- **Pneumonia:** ATS 2025. Vírus positivo em pessoa saudável pode ir sem antibiótico; critérios para parar com 3 dias no retorno (a SBPT de 2018 usa 5 dias, e a receita continua com 5); ultrassom vale como raio X; esquema de hidrocortisona do CAPE COD.
+
+Decisões do médico:
+1. Neuralgia: carbamazepina já na alta, com exames em até 4 semanas, serve?
+2. Adrenalina em bolus de 10 a 20 mcg: quer manter no app? O risco é errar a diluição.
+3. Pneumonia com vírus positivo e sem doença crônica: aceita alta sem antibiótico, com retorno em 48 horas?
