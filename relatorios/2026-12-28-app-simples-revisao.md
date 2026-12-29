@@ -139,3 +139,22 @@ Decidir:
 - Profilaxia de trombose: indicação da iLATAM; dose da heparina não confirmada.
 - Escore: a Tabela 3 usa cortes de 5 e 8; o artigo aponta 6 como melhor corte único. O app segue a tabela.
 - Ureia acima de 54: conversão de BUN acima de 25.
+
+## Risco de suicídio: artigos e tabelas enviados em 29/12/2026 (a conferir pelo médico)
+
+Área nova, Saúde mental, com a queixa `suicidio` (`mental.js`): lesão a estabilizar, agitação, confusão orgânica, risco alto, intermediário, baixo, reavaliar sóbrio, autolesão sem intenção e sem ideia de suicídio. Dois documentos novos: plano de segurança (Tabela 4) e laudo para internação psiquiátrica. Só adulto.
+
+Como foi lido: tabelas e fluxogramas do Guia TdC pelos prints; VA/DoD 2024 pelo resumo oficial para o profissional; NICE NG225 pelo documento (só os primeiros dois terços); Resolução CFM 2.057/2013 e diretriz de agitação da ABP (2019) pelo documento. Só por resumo ou trecho: ICAR²E, ED-SAFE, Dazzi 2014, Stone 2009, Chung 2017, Che 2023, Lei 10.216, Lei 13.819, notificação e Resolução CFM 2.232/2019. Demais artigos dos prints não foram abertos (cetamina, lítio, clozapina, ISRS mais antigos, meios letais, terapias, rastreio, ATLS e AHA).
+
+Divergência entre fontes:
+- VA/DoD e Guia TdC separam em alto, intermediário e baixo. A NICE 2022 diz para não usar níveis nem escalas para decidir alta. O app usa os níveis para organizar a conduta, sobe na dúvida e não calcula escore.
+- Contenção física: a NICE é contra para impedir autolesão ou saída; a Resolução CFM 2.057 permite, com prescrição, registro e vigilância. O app segue o CFM, por último recurso.
+- Plano de segurança: a VA/DoD 2024 não recomenda nem contra nem a favor, por falta de prova; NICE, ICAR²E e Guia TdC recomendam. O app usa.
+
+Decidir:
+- Risco intermediário: alta só com psiquiatria ouvida, companhia, meios fora do alcance e retorno em 48 horas. A psiquiatria obrigatória é raciocínio nosso; as 48 horas vêm da NICE.
+- Intenção atual leva sempre a risco alto, mesmo se ele diz que consegue se cuidar. A VA/DoD exige os dois.
+- Agitação: haloperidol 5 mg com prometazina 50 mg IM; 75 anos ou mais, 2,5 mg com 25 mg (extremo baixo da faixa da ABP, que não estudou idosos). Midazolam 7,5 mg IM (a ABP dá até 15 mg; começar com metade é cautela nossa).
+- Resolução CFM 2.232/2019 (recusa em risco de morte): o STF decidiu que a recusa expressa do paciente em condição de decidir prevalece, e o CFM está revendo a norma. O app não se apoia nela; usa a Lei 10.216 e a 2.057, e o laudo pede a condição de decidir.
+- Alta sem ideia de suicídio com retorno em 1 a 2 semanas, e baixo risco em até 7 dias: raciocínio clínico.
+- Cetamina e lítio não entram como conduta da unidade.
