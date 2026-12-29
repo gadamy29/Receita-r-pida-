@@ -210,3 +210,26 @@ Decisões do médico:
 1. Neuralgia: carbamazepina já na alta, com exames em até 4 semanas, serve?
 2. Adrenalina em bolus de 10 a 20 mcg: quer manter no app? O risco é errar a diluição.
 3. Pneumonia com vírus positivo e sem doença crônica: aceita alta sem antibiótico, com retorno em 48 horas?
+
+
+## 29/12/2026, madrugada: 14 temas enviados por foto (Guia TdC) e artigos
+
+Tudo é rascunho, com doses "a conferir". Cópia anterior em `copias/app-simples-v14` e `v15`. Das listas de artigos, só foram lidos resumos e trechos.
+
+**Queixas novas:** Derrame pleural, Meningite, CIVD e plaqueta baixa, Sedação do intubado, Insuficiência cardíaca.
+**Ampliadas:** Dor na face (salvas e parecidas), Reação alérgica (anafilaxia e urticária), Lesão renal (cirrose e hepatorrenal), PCR (remédios), Sepse e Choque (azul de metileno), Tontura (STANDING, crises), Infecção urinária (sonda), Convulsão (estado de mal em etapas).
+
+### Divergências e pontos a decidir
+- Derrame: punção de rotina na insuficiência cardíaca não trouxe benefício no TAP-IT (2025). Light erra em quem usa diurético. Cortes de 1 cm e de 1 a 1,5 L a conferir. A foto fala em "ascite quilosa/pancreática"; foi entendido como derrame.
+- Meningite: Listeria a partir de 60 anos (OMS, Guia TdC) ou 50 (Einstein). Profilaxia do contato até 10 dias (Ministério) ou 14 (OMS).
+- CIVD: o escore da sepse da foto pede 4 pontos; o original também exige plaqueta e INR somando mais de 2. Doses de transfusão a conferir.
+- Sedação: Guia TdC usa midazolam 1 a 5 mg/h e cetamina 0,05 a 0,4 mg/kg/h, bem abaixo do São Camilo. Dexmedetomidina até 1,5 contra 0,7 da bula brasileira.
+- Insuficiência cardíaca: ainda sem resultado de estudo de dobutamina contra placebo. A foto cita alergia ligada ao SG 5%; o app atribui ao sulfito e mantém o SG 5%.
+- Anafilaxia: dose de glucagon e tempos de observação a conferir.
+- Hepatorrenal: espera de 24 horas (ADQI e ICA, 2024) no lugar das 48 horas de 2015; há estudo de 2025 que teme excesso de diagnóstico. Volume de diluição da terlipressina a conferir. Noradrenalina 0,5 a 3 mg/h.
+- PCR: magnésio, cálcio e bicarbonato só com motivo. Alteplase 0,6 mg/kg, máximo 50 mg, se embolia provável. Preparo do magnésio a conferir.
+- Urticária: corticoide deixou de ser sugestão direta. Prednisona 40 mg por 3 a 5 dias sem fonte aberta.
+- Azul de metileno: resgate, depois de noradrenalina e vasopressina. Diluição a conferir. Posição da SSC 2026 não confirmada. Contraindicação por G6PD, gestação e antidepressivo vem de conhecimento geral.
+- Tontura: ABCD2 da foto entrou só no ataque isquêmico; para tontura contínua vale o exame do olho. A foto junta nistagmo torcional como central; na vertigem posicional ele é esperado. Dose do corticoide na neurite segue em aberto.
+- Sonda: a foto escreve 50.000 a 100.000 leucócitos por litro; em laudo brasileiro costuma vir por mL. O app não usa esse corte, só "tem ou não tem".
+- Estado de mal: a foto repete o benzodiazepínico 2 a 3 vezes; o app mantém uma repetição do diazepam e passa ao segundo remédio. Levetiracetam em 20 minutos (foto) ou 10 (ESETT). Fenitoína com teto de 1.500 mg no app, sem teto na foto. Valproato 40 mg/kg vem do ESETT, não da foto. Propofol até 200 mcg/kg/min passa do limite seguro por mais de 2 dias.
