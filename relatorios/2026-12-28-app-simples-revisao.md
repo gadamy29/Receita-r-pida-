@@ -79,3 +79,18 @@ Decidir:
 - Wellens, de Winter e T hiperaguda: a definição de 2026 lista os padrões; a conduta escrita no app não tem fonte aberta.
 - Repetição da troponina: comum em 3 a 6 horas, ultrassensível em 1 a 2 horas (SBC 2021). O texto da diretriz SBC de 2025 não foi lido neste ponto.
 - A faixa de 18 a 49 anos não separa quem tem 45 ou mais; o app avisa para somar 1 ponto no HEART.
+
+## Cólica renal: artigos enviados em 28/12/2026 (a conferir pelo médico)
+
+Virou queixa própria (`rim.js`). Dor abdominal em flanco e dor lombar em cólica agora levam a ela.
+
+Como foi lido: STONE revisado (Moore, 2024) e STONE com ultrassom (Daniels, 2016) pela página do artigo; EAU 2026 só até a parte de tratamento agudo; HC-UFMG 2024 pelo protocolo; Moore 2014, Wong 2018, Pathan, Kobayashi 2003 e Bove 1999 por resumo. CURIOUS: o resumo não trouxe a regra, por isso não entrou no app. Estudos de tomografia de baixa dose (Niemann, Kim, Sohn), Teichman 2004 e os demais não foram abertos.
+
+Decidir:
+- Foi usado o STONE revisado (0 a 10), sem o item de raça do original de 2014.
+- Limites do STONE: os estudos excluíram febre, câncer ativo, creatinina acima de 1,5 e procedimento urológico prévio.
+- Dilatação moderada ou grave leva a "cólica provável" com qualquer STONE.
+- Febre sem ultrassom possível: tratado como rim obstruído, com transferência.
+- Tansulosina 0,4 mg: só com pedra de 5 a 10 mm vista no ureter distal; fora da bula; duração sem fonte. Não entra sozinha na receita.
+- Primeira crise com 50 anos ou mais: ultrassom da aorta e tomografia. Raciocínio clínico, sem fonte aberta.
+- Ceftriaxona 2 g no rim obstruído: vem do protocolo de sepse, não de fonte de cólica.
