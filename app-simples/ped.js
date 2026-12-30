@@ -56,7 +56,7 @@ CEF=(k,x)=>({m:'Ceftriaxona',v:p=>`${mg(p,k,x)} EV ou IM`,p:p=>`EV: ${Math.min(p
 const RNA={m:'Ampicilina',v:(p,c)=>`${mg(p,c.m===0?100:75,2000)} EV`,p:'Frasco de 500 mg em 5 mL de água (100 mg/mL)',t:(p,c)=>c.m===0?'De 8 em 8 horas (300 mg/kg por dia, já cobre meningite)':'De 6 em 6 horas (300 mg/kg por dia, já cobre meningite)',o:'Meningite afastada: 50 mg/kg de 8 em 8 horas. Menos de 2 kg ou prematuro: dose com a UTI neonatal.',f:'nelrn',c:(a,c)=>c.m<1},
 RNC={m:'Cefotaxima, se meningite é possível',v:(p,c)=>`${mg(p,c.m===0?50:37.5,2000)} EV`,t:(p,c)=>c.m===0?'De 12 em 12 horas':'De 6 em 6 horas',o:(p,c)=>`Não tem: cefepima ${mg(p,50,2000)} de 12 em 12 horas.`,f:'nelrn',c:(a,c)=>c.m<1},
 RNG={m:'Ou gentamicina, se meningite foi afastada',v:(p,c)=>`${mg(p,c.m===0?4:5)} EV`,p:'Diluir em SF, em 30 minutos',t:'1 vez por dia',f:'nelrn',c:(a,c)=>c.m<1};
-const VT=(p,k,x,vz,d)=>`volume total ${Math.ceil(Math.min(p*k,x)*vz*d/5)*5} mL`,fz=t=>t<=15?'1 frasco de 600 mg (15 mL)':t<=22.5?'1 frasco de 900 mg (22,5 mL)':t<=37.6?'1 frasco de 1.500 mg (37,5 mL)':'2 frascos, volume total '+n(Math.ceil(t))+' mL';
+const VT=(p,k,x,vz,d)=>{const y=Math.min(p*k,x),z=y<5?Math.ceil(y*10)/10:y<10?Math.round(y*2)/2:Math.round(y);return`volume total ${Math.ceil(z*vz*d/5)*5} mL`},IVC=p=>p<25?.5:p<36?1:p<51?1.5:p<66?2:p<80?2.5:Math.min(6,Math.ceil(p*.2/3)/2),fz=t=>t<=15?'1 frasco de 600 mg (15 mL)':t<=22.5?'1 frasco de 900 mg (22,5 mL)':t<=37.6?'1 frasco de 1.500 mg (37,5 mL)':'2 frascos, volume total '+n(Math.ceil(t))+' mL';
 const RX={
 amx:(mgkg,vz,dias,max)=>[p=>`Amoxicilina 250 mg/5 mL, suspensão, ${VT(p,mgkg/50,max/50,24/vz,dias)}`,p=>`Dar ${xa(p,mgkg/50,max/50)} por boca, de ${vz} em ${vz} horas, por ${dias} dias.`,'!pe'],
 clav:(mgkg,dias,c)=>[p=>`Amoxicilina com clavulanato 400/57 mg em 5 mL, suspensão, ${VT(p,mgkg/80,10.9,2,dias)}`,p=>`Dar ${xa(p,mgkg/80,10.9)} por boca, de 12 em 12 horas, com comida, por ${dias} dias.`,c||'!pe'],
@@ -64,9 +64,9 @@ cfx:(dias,c)=>[p=>`Cefalexina 250 mg/5 mL, suspensão, ${VT(p,.5,10,3,dias)}`,p=
 azi5:c=>[p=>'Azitromicina 200 mg/5 mL, suspensão, '+fz(Math.min(p,50)*.75),(p,cc)=>`Dar ${p>=50?'12,5 mL':xa(p,.25,12.5)} por boca no primeiro dia. Depois ${p>=50?'6,25 mL':xa(p,.125,6.25)}, 1 vez por dia, por mais 4 dias.`,c],
 smx:(dias,c)=>[p=>`Sulfametoxazol com trimetoprima 200/40 mg em 5 mL, suspensão, ${VT(p,.5,20,2,dias)}`,p=>`Dar ${xa(p,.5,20)} por boca, de 12 em 12 horas, por ${dias} dias.`,c],
 pred:(dias,k=1)=>[(p,c)=>`Prednisolona 3 mg/mL, solução oral, volume total ${n(Math.ceil(Math.min(p*k,c.m<24?20:c.m<72?30:c.m<144?40:60)/3*dias))} mL`,(p,c)=>`Dar ${xa(p,k/3,(c.m<24?20:c.m<72?30:c.m<144?40:60)/3)} por boca, 1 vez por dia, de manhã, por ${dias} dias.`],
-cli:(dias,c)=>[p=>p*10>=290?'Clindamicina 300 mg, '+3*dias+' cápsulas':'Clindamicina, suspensão oral manipulada, ___ mg/mL, volume total ___ mL',p=>p*10>=290?`Tomar 1 cápsula por boca, de 8 em 8 horas, por ${dias} dias, com um copo cheio de água.`:`Dar ___ mL (${mg(p,10,300)}) por boca, de 8 em 8 horas, por ${dias} dias.`,c],
+cli:(dias,c)=>[p=>p*10>=290?'Clindamicina 300 mg, '+(p>=40?4:3)*dias+' cápsulas':'Clindamicina, suspensão oral manipulada, ___ mg/mL, volume total ___ mL',p=>p*10>=290?`Tomar 1 cápsula por boca, de ${p>=40?6:8} em ${p>=40?6:8} horas, por ${dias} dias, com um copo cheio de água.`:`Dar ___ mL (${mg(p,10,300)}) por boca, de 8 em 8 horas, por ${dias} dias.`,c],
 mup:dias=>['Mupirocina 2%, pomada, 1 tubo',`Passar nas lesões limpas, 3 vezes por dia, por ${dias} dias.`]};
-RR.K={FBRN,fz,VT,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
+RR.K={FBRN,fz,VT,IVC,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
 RR.pad=(id,d)=>RR.add(id,{ped:1,area:['ped'],ob:[],exame:'',vitalTxt:'',volta:'',F:{},...d});
 const MON=['Monitor, oxigênio e acesso (ou intraósseo).','pals'];
 /* resultados usados por mais de uma queixa */

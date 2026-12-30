@@ -42,6 +42,7 @@ RR.limpa=x=>{let t=String(x).replace(/\s*Riscar[^.]*\./g,'').replace(/^Só se [^
 RR.curto=t=>{t=String(t).split(/\. |: (?=[a-záéíóúâêôãõç])/)[0].replace(/\.$/,'');return /\b(abra|volte|marque|ver|veja|siga|pergunte|explique|pense)\b/i.test(t)?'':t};
 RR.curtoM=m=>{let t=String(m).split(': ').pop().replace(/,? (se|quando) .*$/,'').replace(/, em casa.*$/,'');return t?t[0].toUpperCase()+t.slice(1):m};
 
+/* em dabp, hdap e disp a pergunta vem depois da gravidade, no próprio arquivo */
 /* ---- menos de 3 meses com febre: a idade manda mais que a queixa ---- */
-for(const v of ['mancp','adep','dabp','cefp','hdap','escp','incp','parap','verp','itup','dtp','disp']){const q=RR.q[v],i=q.ini;if(q.Q.f3&&i=='f3'){q.Q.f3={...RR.q.garp.Q.f3,pula:q.Q.f3.pula,n:q.Q.f3.n};continue}if(typeof i!='string'){console.error('papel: ini',v);continue}q.Q={f3:{...RR.q.garp.Q.f3,pula:i,n:i},...q.Q};q.ini='f3'}
+for(const v of ['mancp','adep','cefp','escp','incp','parap','verp','itup','dtp']){const q=RR.q[v],i=q.ini;if(q.Q.f3&&i=='f3'){q.Q.f3={...RR.q.garp.Q.f3,pula:q.Q.f3.pula,n:q.Q.f3.n};continue}if(typeof i!='string'){console.error('papel: ini',v);continue}q.Q={f3:{...RR.q.garp.Q.f3,pula:i,n:i},...q.Q};q.ini='f3'}
 }
