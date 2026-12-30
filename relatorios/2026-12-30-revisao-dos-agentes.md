@@ -46,3 +46,28 @@ Recém-nascido com pele escaldada, artrite, osteomielite ou choque tóxico: oxac
 Lidocaína na picada com teto somado e volume menor; antibiótico na febre com lesão da medula, separado por remédio; herpes da pálpebra e celulite da pálpebra no bebê pequeno; rocurônio com aviso de sedar antes; febre na falciforme abaixo de 1 mês; volume do soro da Lonomia na criança pequena; diluição e tempo do soro antiaracnídico; ondansetrona no olho furado (0,1 mg/kg, até 4 mg); manutenção na queimadura só até 30 kg; fenobarbital na convulsão do recém-nascido com AVC; paralisia facial; receita da aranha-marrom; paracetamol que faltava.
 
 - Decisões do médico: antibiótico do abscesso junto da medula na criança com alergia grave (ficou vancomicina, a conferir); dose de anti-inflamatório na pericardite do adolescente; corticoide na aranha-marrom sem indicação de soro.
+
+## Risco, partes 1 e 2 (adulto e criança): corrigido
+Febre com defesa baixa, viagem ou carrapato; trauma na gestante; gravidez de local não confirmado; dor pélvica com teste positivo; picada por bicho não visto; anemia com suspeita de medula, hemólise ou sangramento escondido; gestante com bolsa rota ou pressão alta sem sintoma; tentativa de suicídio negada depois; olho vermelho com lente. Criança: cetoacidose e barriga cirúrgica antes do plano C; febre com menos de 3 meses perguntada em todas as queixas; choro novo separado de cólica; icterícia prolongada; sinusite com complicação; afogado sonolento; trauma de barriga; paralisia de um membro. Do outro lado, menos alarme: sódio alto leve, dor de cabeça com um sinal fraco, pulso lento sem sintoma, bolha localizada.
+
+- Cortes e prazos sem fonte aberta, marcados "a conferir" na tela: observação da picada não vista, dilatação para transferir a gestante, repetição do raio X do corpo estranho, retorno do teste de HIV.
+
+## Exames: 26 pontos corrigidos
+Creatinina, hemoglobina e plaquetas no infarto; influenza na pneumonia grave; teste de gravidez antes de rivaroxabana, carbamazepina e doxiciclina; hemocultura na artrite séptica; fezes na paralisia flácida; conta da osmolaridade com o sódio medido; pressão alta com confusão agora pergunta de gestação antes do nitroprussiato.
+
+- Decisão do médico: bicarbonato para desligar a bomba na cetoacidose, 15 ou 18. O app diz "15 a 18".
+- Decisão do médico: febre até 2 dias em jovem bem, sem exame obrigatório (prazo por raciocínio).
+
+## Documentos: 41 pontos
+Corrigido: vias da receita (antibiótico: a 1ª fica com o paciente; controlado: a 1ª fica na farmácia); aviso de receita de controle especial e de notificação azul ou amarela; frascos da criança com volume total; itens opcionais escolhidos por botão, sem "riscar"; pedido só com o nome do exame; motivo do encaminhamento; conduta do SOAP por botão (Alta, Observação, Transferência); hipótese com nome próprio de documento; CID; campos de CPF, responsável e dias do acompanhante; Orientações para casa; laudo com os critérios da norma.
+
+- Pendente do médico: CRM-PR para o PAM Rio Negro, e o telefone dessa unidade.
+- Pendente do médico: concentração da clindamicina manipulada para criança.
+- Não feito: modelo da Receita de Controle Especial da Anvisa. O app só avisa para usar o impresso.
+- As normas (RDC 471/2021, RDC 1.000/2025, CFM 2.381/2024 e 2.475/2026) foram lidas em resumo, não no texto oficial.
+
+## Testador: 109 pacientes fictícios, 45 falhas
+Conduta certa em 97 de 109. Corrigido: bebê com febre mandado para casa; alergia, peso, história, nome e CPF que passavam de um paciente para outro; alergia e gestação escritas na história que não chegavam à receita; exame que sumia do pedido; plano C no idoso; edição apagada ao marcar alergia; Alta que continuava marcada depois de virar grave.
+
+- Não feito: sinais vitais repetidos no SOAP da embolia que veio da dor torácica; Beta-hCG pedido mesmo com teste já negativo; exame acrescentado no pedido não entra no SOAP.
+- Não testado: impressão em papel, celular real, bomba, intubação, ventilador, CIVD, derrame, miastenia, pós-parada, pancreatite, cirrose e tontura.
