@@ -357,3 +357,35 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 - A conferir: cortes de saturação por FiO2 (315, 235, 148), driving pressure até 15, piso de pH, critérios de ECMO.
 - A primeira das quatro imagens da tabela (1 de 4) não veio. Se for o fluxograma, mande quando puder.
 - Dose de corticoide e de relaxante em infusão: sem fonte aberta, ficou com a UTI.
+
+## Criança (29/12/2026)
+
+Área nova, com 26 queixas e dose calculada pelo peso. Tudo é rascunho: nenhuma dose foi aprovada pelo médico.
+
+**Fontes enviadas:** PALS 2026 (AHA 2025), Nelson 2026, Oftalmologia SOPERJ 2024, Dermatologia SBP 2020, Endocrinologia SOPERJ 2019, Semiologia (Gill e O'Brien) 2019, Decisão Estratégica (Pomeranz) 2016, Urologia HCFMUSP e Emergências Pediátricas ABRAMEDE 2018. Os três últimos e a semiologia foram consultados nos capítulos usados, não lidos inteiros. Os algoritmos do Pomeranz são figuras e não foram lidos: só o texto.
+
+### Decisões do médico
+1. Gonococo no recém-nascido: máximo de 125 mg (Oftalmologia) ou 250 mg (Nelson)? No app: 125 mg.
+2. Clamídia ocular: azitromicina 20 mg/kg por 3 dias (Oftalmologia) ou 10 e depois 5 mg/kg por 5 dias (Nelson)? No app: a primeira.
+3. Cefalexina: 8 em 8 horas (Nelson) ou 6 em 6 (SBP)? No app: 8 em 8.
+4. Hidrocortisona na asma: 2 a 4 mg/kg (Sorocaba) ou 5 mg/kg (ABRAMEDE 2018)? No app: 4 mg/kg.
+5. Ipratrópio: 250 mcg até 20 kg (Sorocaba) ou 125 mcg até 10 kg (ABRAMEDE 2018)? No app: a primeira.
+6. Coqueluche acima de 6 meses: 10 mg/kg por 5 dias (ABRAMEDE 2018) ou 10 e depois 5 (Nelson)? No app: a segunda.
+7. Bronquiolite: o Ministério não indica broncodilatador; o PALS aceita um teste. No app: não usar, com a exceção escrita.
+8. Hipoglicemia do recém-nascido: abaixo de 45 (PALS) ou de 60 (Endocrinologia)? No app: 45.
+9. Alergia grave a penicilina: o Nelson aceita ceftriaxona e cefazolina. Na criança o app segue isso; no adulto continua mais restrito.
+10. Pneumonia em casa: amoxicilina 50 mg/kg por dia de 12 em 12 horas, com aviso de dose alta se vacina atrasada.
+
+### Sem fonte aberta nos livros (marcadas "Dose usual em pediatria")
+Naloxona, cetamina, rocurônio, succinilcolina, fenobarbital no recém-nascido, salina a 3%, furosemida, hidralazina, morfina, polietilenoglicol, lactulose, dexclorfeniramina, loratadina, vancomicina e piperacilina com tazobactam na fasciite, clindamicina e oxacilina na onfalite, metronidazol na ameba, carvão ativado. Precisam de conferência antes de uso.
+
+### Também a conferir
+- PECARN (trauma de crânio) e volumes da dengue foram escritos de memória.
+- Diarreia: o texto do Ministério foi lido por resumo.
+- Salbutamol, 1 jato para cada 2 kg: protocolo local.
+- Soro da cetoacidose: o livro divide em terços; o app mostra a média das 24 horas.
+- Peso estimado: fita do PALS até 11 anos. Acima disso o valor só serve para achar erro de digitação.
+
+### Dos livros, sem queixa própria
+Doenças de ambulatório: baixa e alta estatura, puberdade precoce ou atrasada, tireoide, obesidade, raquitismo, criptorquidia, diferenças do sexo, estrabismo, líquens, psoríase, granuloma anular, enurese. E também fibrose cística, queimadura, afogamento e cardiopatia congênita em detalhe. Entram se ele pedir.
+

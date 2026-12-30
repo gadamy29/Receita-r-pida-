@@ -147,7 +147,8 @@ if(ac.irrad!='s'&&/irradia/.test(t)&&/sem irradia/.test(t))ac.irrad='n';
 if(ac.perna=='s'&&!/panturrilha|assimetric|tvp/.test(t)&&/pernas/.test(t))delete ac.perna;
 Object.assign(ac,resp);
 let id=null;for(const m of t.matchAll(/(\d{1,3}) ?(?:anos|a\b)/g))if(!/\b(ha|por|faz|durante|uns) (cerca de )?$/.test(t.slice(0,m.index))&&+m[1]<115){id=+m[1];break}
-const sx=/\b(mulher|feminin\w|gestante|gravida|senhora|puerpera|sexo f)\b|\b\d{2} ?(?:anos|a)?,? f\b/.test(t)?'f':/\b(homem|masculin\w|senhor|sexo m)\b|\b\d{2} ?(?:anos|a)?,? m\b/.test(t)?'m':'';
+let m=null;const rm=t.match(/(\d{1,2}) ?mes(?:es)? de (?:vida|idade)|(?:lactente|bebe|crianca|menin\w)[^.;]{0,20}?\b(?:de |com )?(\d{1,2}) ?mes(?:es)?\b(?! de (?:dor|febre|tosse))/),rd=t.match(/(\d{1,2}) dias de vida/);if(rm)m=+(rm[1]||rm[2]);if(rd)m=+rd[1]<=7?0:+rd[1]<=28?.5:1;else if(m==null&&/\brn\b|recem.?nascid\w/.test(t))m=.5;
+const sx=/\b(menina|mulher|feminin\w|gestante|gravida|senhora|puerpera|sexo f)\b|\b\d{2} ?(?:anos|a)?,? f\b/.test(t)?'f':/\b(menino|homem|masculin\w|senhor|sexo m)\b|\b\d{2} ?(?:anos|a)?,? m\b/.test(t)?'m':'';
 const pa=t.match(/\b(?:pa|pressao)\D{0,6}(\d{2,3}) ?(?:x|\/|por) ?(\d{2,3})/),v={pas:pa?+pa[1]*(+pa[1]<30?10:1):null,pad:pa?+pa[2]*(+pa[1]<30?10:1):null,fc:num(t,/\bfc\D{0,4}(\d{2,3})/),fr:num(t,/\bfr\D{0,4}(\d{1,2})\b/),sat:num(t,/\bsa?t\w*(?:o2)?\D{0,4}(\d{2,3})/),tax:num(t,/\b(?:tax|temp\w*|febre de)\D{0,4}(\d{2}(?:[.,]\d)?)/),hgt:num(t,/\b(?:hgt|dx|glicemia)\D{0,8}(\d{2,3})/)};
 const pt={},pq={},soma=(o,n,l)=>{for(const q in o)if(RR.q[q]){pt[q]=(pt[q]||0)+o[q];if(l&&o[q]>0)(pq[q]=pq[q]||[]).push(l)}};
 let forte=0;for(const [k,l,,o,tp] of T)if(ac[k]=='s'&&!(k in resp)){soma(o,1,l);if(tp!='a')forte=1}
@@ -158,7 +159,7 @@ if(v.tax>=37.8&&!ac.febre)ac.febre='s';
 const top=forte?Object.entries(pt).filter(x=>x[1]>=1.5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([q,n])=>({q,n,pq:[...new Set(pq[q]||[])]})):[];
 const peso=q=>{const i=top.findIndex(x=>x.q==q);return i<0?0:top[i].n/(i+1)};
 const per=top.length?P.filter(p=>!ac[p[0]]&&(!p[8]||(sx==p[8]&&!(id>=55)))).map(p=>{let r=0;for(const o of [p[4],p[5]])for(const q in o)r+=Math.abs(o[q])*peso(q);return[r,p]}).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]).slice(0,5).map(x=>x[1]):[];
-return{ac,id,sx,v,av,top,per,tempo:(t.match(/\bha (?:cerca de |mais ou menos |aproximadamente )?(?:\d+|um|uma|dois|duas|tres|quatro|cinco|seis|sete) ?(?:minutos?|min|horas?|h|dias?|d|semanas?|mes(?:es)?)\b/)||[''])[0]}},
+return{ac,id,m,sx,v,av,top,per,tempo:(t.match(/\bha (?:cerca de |mais ou menos |aproximadamente )?(?:\d+|um|uma|dois|duas|tres|quatro|cinco|seis|sete) ?(?:minutos?|min|horas?|h|dias?|d|semanas?|mes(?:es)?)\b/)||[''])[0]}},
 /* o que a história já diz sobre uma pergunta da queixa */
 dica(txt,resp,q){const L=this.le(txt,resp),s=N(q);return T.filter(([k,,re])=>L.ac[k]&&re.test(s)).map(([k,l])=>(L.ac[k]=='s'?'tem ':'nega ')+l)},
 falas(resp){return P.filter(p=>resp[p[0]]).map(p=>p[resp[p[0]]=='s'?6:7]).join(' ')}}}

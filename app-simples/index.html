@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Receita Rápida: modelo simples</title>
-<meta name="claude:search" content="Modelo do app Receita Rápida para o plantão, só adulto. O médico escolhe a área (paciente grave, neurologia, cardiologia, respiratório, abdômen, infecciosos, trauma, membros superiores, lombar, membros inferiores), responde uma pergunta por vez com o porquê e vê conduta, preparo dos remédios, exames, SOAP e receita. Tem caixa para a história do paciente, painel de observação, busca e calculadora de bomba.">
+<meta name="claude:search" content="Modelo do app Receita Rápida para o plantão. O médico escolhe a área (paciente grave, criança com dose pelo peso, neurologia, cardiologia, respiratório, abdômen, infecciosos, trauma, membros superiores, lombar, membros inferiores), responde uma pergunta por vez com o porquê e vê conduta, preparo dos remédios, exames, SOAP e receita. Tem caixa para a história do paciente, painel de observação, busca e calculadora de bomba.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#10151d);--card:light-dark(#fff,#1a212c);--ink:light-dark(#141b27,#eef2f8);--mut:light-dark(#55607a,#a9b4c8);--line:light-dark(#dfe4ec,#2d3747);--bad:light-dark(#9c2f08,#ffa27a);--badbg:light-dark(#ffeadf,#40200f);
---grave:#a92a12;--neuro:#5b3fc4;--cardio:#ad1f5c;--resp:#0a6a94;--abd:#855c00;--inf:#2b6e2f;--trauma:#a34508;--mmss:#00706a;--lomb:#74462c;--mmii:#2f55bd;--mental:#46586c;--cabeca:#7a3a9c;--c:var(--resp);--cl:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff))}
+--grave:#a92a12;--neuro:#5b3fc4;--cardio:#ad1f5c;--resp:#0a6a94;--abd:#855c00;--inf:#2b6e2f;--trauma:#a34508;--mmss:#00706a;--lomb:#74462c;--mmii:#2f55bd;--mental:#46586c;--cabeca:#7a3a9c;--ped:#0b6b5e;--c:var(--resp);--cl:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.42 ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -18,10 +18,11 @@ header{position:sticky;top:env(safe-area-inset-top,0);z-index:5;background:var(-
 .bar{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:64px}
 .bar h1{font-size:20px;line-height:1.15;flex:1;font-weight:700}
 .bar button,.bar select{background:#ffffff24;border:0;color:#fff;border-radius:24px;font-weight:700;flex:none}.bar button{width:48px;display:grid;place-items:center}.bar select{padding:0 12px}.bar option{color:#141b27;background:#fff}
+.bar button.pb{width:auto;padding:0 14px;font-size:14px;line-height:1.2;display:block;max-width:140px}.bar .pb[hidden]{display:none!important}
 main{padding:16px 14px 60px}
 </style></head><body>
 <nav id="lado" aria-label="Menu"></nav>
-<header id="cab"><div class="w bar"><button id="voltar" aria-label="Voltar"><svg class="i" viewBox="0 0 48 48"><path d="M29 10 15 24l14 14"/></svg></button><h1 id="tit"></h1><select id="peso" aria-label="Peso do paciente"></select></div></header>
+<header id="cab"><div class="w bar"><button id="voltar" aria-label="Voltar"><svg class="i" viewBox="0 0 48 48"><path d="M29 10 15 24l14 14"/></svg></button><h1 id="tit"></h1><select id="peso" aria-label="Peso do paciente"></select><button id="pkb" class="pb" aria-label="Mudar idade ou peso" hidden></button></div></header>
 <main class="w">
 <style>
 .ini h1{font-size:30px;line-height:1.1;margin:10px 0 14px}
@@ -44,7 +45,7 @@ main{padding:16px 14px 60px}
 .sn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.op{display:grid;gap:8px;margin-top:16px}
 .sn button{border:0;border-radius:16px;min-height:60px;font-weight:700;font-size:19px;background:var(--c);color:#fff}.sn button+button{background:none;color:var(--cl);box-shadow:inset 0 0 0 2px var(--cl)}
 .op button,.quem button{border:0;border-radius:14px;background:color-mix(in srgb,var(--c) 13%,var(--card));font-weight:600;text-align:left;padding:12px 14px;min-height:52px}
-.op button:active{background:var(--c);color:#fff}.quem button{text-align:center}.quem button[aria-pressed=true]{background:var(--c);color:#fff}.quem p{margin:14px 0 6px;font-weight:600}
+.op button:active{background:var(--c);color:#fff}.quem button{text-align:center}.quem button[aria-pressed=true]{background:var(--c);color:#fff}.quem p{margin:14px 0 6px;font-weight:600}.quem .pq{font-weight:400;margin-top:16px}.pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pk label{font-weight:600}.pk select,.pk input{display:block;width:100%;min-height:52px;margin-top:6px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:0 12px;font-size:17px}.quem .bt button{text-align:center;background:var(--c);font-weight:700}.quem .bt button.s{background:none}.quem .bt button:disabled{opacity:.45}.vp{font-size:14px;line-height:1.35;padding:8px 14px}.gp{margin-top:20px}.gp:first-child{margin-top:0}
 .pq{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--bg)}.pq b{color:var(--cl)}
 .f{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1.5px solid var(--line)}.f span{flex:1;font-size:15px;line-height:1.3}.f em{display:block;font-style:normal;color:var(--cl);font-weight:600}
 .f button{background:none;border:0;color:var(--mut);font-weight:600;flex:none;padding:0 6px}
@@ -107,7 +108,7 @@ body{padding-left:248px}#lado{display:flex;flex-direction:column;gap:2px;positio
 #lado h2{font-size:19px;padding:4px 10px 10px}#lado button{border:0;background:none;text-align:left;display:flex;align-items:center;gap:11px;padding:0 10px;min-height:42px;border-radius:12px;font-weight:600;font-size:15px;flex:none}#lado button:hover{background:var(--bg)}#lado button[aria-current=true]{background:color-mix(in srgb,var(--c) 16%,var(--card))}#lado svg{width:22px;height:22px;color:var(--c)}#lado hr{width:100%;border:0;border-top:1.5px solid var(--line);margin:8px 0;flex:none}#lado em{margin-left:auto;font-style:normal;background:var(--c);color:#fff;border-radius:12px;padding:1px 9px;font-size:14px}#lado em.at{background:var(--bad);color:var(--card)}
 .w{max-width:1240px}.bar,main{padding-inline:28px}main{padding-top:20px}.ini .dois{grid-template-columns:repeat(4,minmax(0,1fr))}.ini .a.gr{grid-column:span 2;min-height:118px}.ini .topo{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}.mais{display:none!important}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.duo.per{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.duo.per>.e2{grid-row:1;grid-column:2}.duo.per>.e1{grid-row:1;grid-column:1}.duo>.e2>.pil:first-child,.duo>.e1>.pil:first-child{margin-top:0}
-.op.lg{grid-template-columns:repeat(2,minmax(0,1fr))}.li:hover,.a:hover,.k:hover,.ca:hover{box-shadow:inset 0 0 0 2px var(--cl)}.a.gr:hover{box-shadow:none}.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}.obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 14px;align-items:start}
+.op.lg{grid-template-columns:repeat(2,minmax(0,1fr))}.li:hover,.a:hover,.k:hover,.ca:hover{box-shadow:inset 0 0 0 2px var(--cl)}.a.gr:hover{box-shadow:none}.gp{grid-column:1/-1}.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}.obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 14px;align-items:start}
 .fo{padding:38px 40px}textarea#doc{min-height:380px}#dc>.fo:first-child{margin-top:0}.hi textarea{min-height:120px}.pgh .hi textarea{min-height:260px}.tec{display:inline!important}}
 .tec{display:none;opacity:.7;font-weight:500;font-size:14px;margin-left:8px}
 </style>
@@ -115,5 +116,5 @@ body{padding-left:248px}#lado{display:flex;flex-direction:column;gap:2px;positio
 </main>
 <script src="base.js"></script><script src="exame.js"></script><script src="locais.js"></script><script src="historia.js"></script><script src="bomba.js"></script>
 <script src="grave.js"></script><script src="neuro-cardio.js"></script><script src="fa.js"></script><script src="cefaleia.js"></script><script src="dor-toracica.js"></script><script src="face.js"></script><script src="pospcr.js"></script><script src="choque.js"></script><script src="tep.js"></script><script src="dispneia.js"></script><script src="derrame.js"></script><script src="meningite.js"></script><script src="neurop.js"></script><script src="miast.js"></script><script src="civd.js"></script><script src="sedvm.js"></script><script src="sdra.js"></script><script src="icard.js"></script>
-<script src="abdome.js"></script><script src="pancreas.js"></script><script src="rim.js"></script><script src="itu.js"></script><script src="renal.js"></script><script src="infecto.js"></script><script src="trauma.js"></script><script src="membros.js"></script><script src="hemat.js"></script><script src="ombro.js"></script><script src="restante.js"></script><script src="pele.js"></script><script src="hepat.js"></script><script src="sinusite.js"></script><script src="mental.js"></script>
+<script src="abdome.js"></script><script src="pancreas.js"></script><script src="rim.js"></script><script src="itu.js"></script><script src="renal.js"></script><script src="infecto.js"></script><script src="trauma.js"></script><script src="membros.js"></script><script src="hemat.js"></script><script src="ombro.js"></script><script src="restante.js"></script><script src="pele.js"></script><script src="hepat.js"></script><script src="sinusite.js"></script><script src="ped.js"></script><script src="ped-grave.js"></script><script src="ped-resp.js"></script><script src="ped-inf.js"></script><script src="ped-abd.js"></script><script src="ped-pele.js"></script><script src="ped-olho.js"></script><script src="mental.js"></script>
 <script src="app.js"></script></body></html>
