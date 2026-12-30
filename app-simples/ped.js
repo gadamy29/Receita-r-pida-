@@ -27,8 +27,8 @@ const DIP={m:'Dipirona',v:p=>`${Math.max(1,Math.min(40,Math.floor(p*12/25)))} go
 PAR={m:'Paracetamol',v:p=>`${xa(p,.0625,3.75)} por boca`,p:p=>`Solução de 200 mg/mL, na seringa: ${mg(p,12.5,750)}`,t:'Até de 6 em 6 horas. Máximo de 75 mg/kg por dia.',o:'É a opção em menores de 3 meses, depois de investigar a febre. Por boca só se acordada, engolindo e sem jejum.',f:'sbpf',c:'sd'},
 PARN={...PAR,c:['!sd',(a,c,p)=>c.m<3||p<5]},
 IBU={m:'Ibuprofeno',v:p=>`${xa(p,.2,8)} por boca`,p:p=>`Suspensão de 50 mg/mL: ${mg(p,10,400)}`,t:'De 8 em 8 horas, com comida',o:'Só a partir de 6 meses. Não com dengue, catapora, desidratação ou rim doente.',f:'sbpf',c:['!sa',de6]},
-RD=[p=>'Dipirona gotas, 500 mg/mL, 1 frasco',p=>`Dar ${Math.max(1,Math.min(40,Math.floor(p*12/25)))} gotas por boca, até de 6 em 6 horas, só se dor ou febre que incomoda.`,['!sd',(a,c,p)=>c.m>=3&&p>=5]],
-RP=['Paracetamol 200 mg/mL, solução oral, 1 frasco',p=>`Dar ${xa(p,.0625,3.75)} por boca, medidos na seringa, até de 6 em 6 horas, só se dor ou febre que incomoda. Não passar de 4 doses por dia.`,'sd'],
+RD=[p=>'Dipirona gotas, 500 mg/mL, 1 frasco',p=>`Dar ${Math.max(1,Math.min(40,Math.floor(p*12/25)))} gota${Math.floor(p*12/25)>1?'s':''} por boca, até de 6 em 6 horas, só se dor ou febre que incomoda, por até 3 dias. Febre além disso: voltar.`,['!sd',(a,c,p)=>c.m>=3&&p>=5]],
+RP=['Paracetamol 200 mg/mL, solução oral, 1 frasco',p=>`Dar ${n(Math.floor(Math.min(p*.0625,3.75)*10)/10)} mL por boca, medidos na seringa, até de 6 em 6 horas, só se dor ou febre que incomoda, por até 3 dias. Febre além disso: voltar. Não passar de 4 doses por dia.`,'sd'],
 RPN=[RP[0],RP[1],['!sd',(a,c,p)=>c.m<3||p<5]],
 RI=[p=>`Ibuprofeno 50 mg/mL, suspensão oral, volume total ${n(Math.ceil(Math.min(p*.2,8)*9))} mL`,p=>`Dar ${xa(p,.2,8)} por boca, de 8 em 8 horas, com comida, por até 3 dias, se dor.`,['!sa',de6]],
 SORO=['Soro de reidratação oral, 10 envelopes','Dissolver 1 envelope em 1 litro de água filtrada, usar em 24 horas. Dar em goles ou na colher.'];
@@ -56,16 +56,17 @@ CEF=(k,x)=>({m:'Ceftriaxona',v:p=>`${mg(p,k,x)} EV ou IM`,p:p=>`EV: ${Math.min(p
 const RNA={m:'Ampicilina',v:(p,c)=>`${mg(p,c.m===0?100:75,2000)} EV`,p:'Frasco de 500 mg em 5 mL de água (100 mg/mL)',t:(p,c)=>c.m===0?'De 8 em 8 horas (300 mg/kg por dia, já cobre meningite)':'De 6 em 6 horas (300 mg/kg por dia, já cobre meningite)',o:'Meningite afastada: 50 mg/kg de 8 em 8 horas. Menos de 2 kg ou prematuro: dose com a UTI neonatal.',f:'nelrn',c:(a,c)=>c.m<1},
 RNC={m:'Cefotaxima, se meningite é possível',v:(p,c)=>`${mg(p,c.m===0?50:37.5,2000)} EV`,t:(p,c)=>c.m===0?'De 12 em 12 horas':'De 6 em 6 horas',o:(p,c)=>`Não tem: cefepima ${mg(p,50,2000)} de 12 em 12 horas.`,f:'nelrn',c:(a,c)=>c.m<1},
 RNG={m:'Ou gentamicina, se meningite foi afastada',v:(p,c)=>`${mg(p,c.m===0?4:5)} EV`,p:'Diluir em SF, em 30 minutos',t:'1 vez por dia',f:'nelrn',c:(a,c)=>c.m<1};
-const fz=t=>t<=15?'1 frasco de 600 mg (15 mL)':t<=22.5?'1 frasco de 900 mg (22,5 mL)':t<=37.6?'1 frasco de 1.500 mg (37,5 mL)':'2 frascos, volume total '+n(Math.ceil(t))+' mL';
+const VT=(p,k,x,vz,d)=>`volume total ${Math.ceil(Math.min(p*k,x)*vz*d/5)*5} mL`,fz=t=>t<=15?'1 frasco de 600 mg (15 mL)':t<=22.5?'1 frasco de 900 mg (22,5 mL)':t<=37.6?'1 frasco de 1.500 mg (37,5 mL)':'2 frascos, volume total '+n(Math.ceil(t))+' mL';
 const RX={
-amx:(mgkg,vz,dias,max)=>['Amoxicilina 250 mg/5 mL, suspensão, frascos para o tratamento todo',p=>`Dar ${xa(p,mgkg/50,max/50)} por boca, de ${vz} em ${vz} horas, por ${dias} dias.`,'!pe'],
-clav:(mgkg,dias,c)=>['Amoxicilina com clavulanato 400/57 mg em 5 mL, suspensão, frascos para o tratamento todo',p=>`Dar ${xa(p,mgkg/80,10.9)} por boca, de 12 em 12 horas, com comida, por ${dias} dias.`,c||'!pe'],
-cfx:(dias,c)=>['Cefalexina 250 mg/5 mL, suspensão, frascos para o tratamento todo',p=>`Dar ${xa(p,.5,10)} por boca, de 8 em 8 horas, por ${dias} dias.`,c||'!pe'],
+amx:(mgkg,vz,dias,max)=>[p=>`Amoxicilina 250 mg/5 mL, suspensão, ${VT(p,mgkg/50,max/50,24/vz,dias)}`,p=>`Dar ${xa(p,mgkg/50,max/50)} por boca, de ${vz} em ${vz} horas, por ${dias} dias.`,'!pe'],
+clav:(mgkg,dias,c)=>[p=>`Amoxicilina com clavulanato 400/57 mg em 5 mL, suspensão, ${VT(p,mgkg/80,10.9,2,dias)}`,p=>`Dar ${xa(p,mgkg/80,10.9)} por boca, de 12 em 12 horas, com comida, por ${dias} dias.`,c||'!pe'],
+cfx:(dias,c)=>[p=>`Cefalexina 250 mg/5 mL, suspensão, ${VT(p,.5,10,3,dias)}`,p=>`Dar ${xa(p,.5,10)} por boca, de 8 em 8 horas, por ${dias} dias.`,c||'!pe'],
 azi5:c=>[p=>'Azitromicina 200 mg/5 mL, suspensão, '+fz(Math.min(p,50)*.75),(p,cc)=>`Dar ${p>=50?'12,5 mL':xa(p,.25,12.5)} por boca no primeiro dia. Depois ${p>=50?'6,25 mL':xa(p,.125,6.25)}, 1 vez por dia, por mais 4 dias.`,c],
-smx:(dias,c)=>['Sulfametoxazol com trimetoprima 200/40 mg em 5 mL, suspensão, frascos para o tratamento todo',p=>`Dar ${xa(p,.5,20)} por boca, de 12 em 12 horas, por ${dias} dias.`,c],
+smx:(dias,c)=>[p=>`Sulfametoxazol com trimetoprima 200/40 mg em 5 mL, suspensão, ${VT(p,.5,20,2,dias)}`,p=>`Dar ${xa(p,.5,20)} por boca, de 12 em 12 horas, por ${dias} dias.`,c],
 pred:(dias,k=1)=>[(p,c)=>`Prednisolona 3 mg/mL, solução oral, volume total ${n(Math.ceil(Math.min(p*k,c.m<24?20:c.m<72?30:c.m<144?40:60)/3*dias))} mL`,(p,c)=>`Dar ${xa(p,k/3,(c.m<24?20:c.m<72?30:c.m<144?40:60)/3)} por boca, 1 vez por dia, de manhã, por ${dias} dias.`],
+cli:(dias,c)=>[p=>p*10>=290?'Clindamicina 300 mg, '+3*dias+' cápsulas':'Clindamicina, suspensão oral manipulada, ___ mg/mL, volume total ___ mL',p=>p*10>=290?`Tomar 1 cápsula por boca, de 8 em 8 horas, por ${dias} dias, com um copo cheio de água.`:`Dar ___ mL (${mg(p,10,300)}) por boca, de 8 em 8 horas, por ${dias} dias.`,c],
 mup:dias=>['Mupirocina 2%, pomada, 1 tubo',`Passar nas lesões limpas, 3 vezes por dia, por ${dias} dias.`]};
-RR.K={FBRN,fz,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
+RR.K={FBRN,fz,VT,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
 RR.pad=(id,d)=>RR.add(id,{ped:1,area:['ped'],ob:[],exame:'',vitalTxt:'',volta:'',F:{},...d});
 const MON=['Monitor, oxigênio e acesso (ou intraósseo).','pals'];
 /* resultados usados por mais de uma queixa */
