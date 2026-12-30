@@ -19,3 +19,8 @@ Soro do plano C no idoso; vitamina K na veia (qual ampola); avisos do ciprofloxa
 2. **Ipratrópio na asma do adulto:** o app dizia 0,25 mg; ficou 0,25 a 0,5 mg. A diretriz australiana usa 8 jatos; o app, 4.
 3. **Aciclovir no obeso:** peso ajustado (encefalite) ou peso ideal (zóster)?
 4. **Gabapentina na receita:** 300 mg à noite até a consulta, ou subir até 3 vezes ao dia?
+
+## Doses, parte 3 (adulto): corrigido
+Gram-negativo descoberto na sepse de pele com alergia grave; velocidade da vancomicina (10 mg por minuto) em todo o app; frascos da succinilcolina; teto do soro antirrábico; gota de ouvido no tímpano furado; volume na dengue com coração ou rim doente e a receita do soro; enoxaparina e rivaroxabana na perna; metade da dose de midazolam e fentanil no idoso; alternativas de alergia nas receitas de mordida e impetigo; manitol com pressão baixa; polietilenoglicol aos poucos; leptospirose na gestante; gota com rim ruim; artrose sem anti-inflamatório; frascos da lactulose.
+
+- Decisão do médico: o Ketamin da Cristália é escetamina. As doses do app vêm de fontes sobre cetamina comum. Conferir o frasco da unidade.
