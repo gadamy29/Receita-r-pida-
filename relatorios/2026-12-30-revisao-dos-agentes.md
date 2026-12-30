@@ -30,3 +30,9 @@ Soro do escorpião em 3 e 6 ampolas (protocolo do Ministério de 2026; o livro d
 
 - Divergências registradas no app: misoprostol 800 mcg pelo reto (UFMG) ou 400 embaixo da língua (USP); ocitocina em 500 mL a 250 mL/h (UFMG) ou 1 litro em 1 hora (USP); bicarbonato abaixo de 6,9 ou de 7.
 - Seguem sem fonte aberta: esquema da doença inflamatória pélvica, endometrite, mastite, limite do sódio baixo, metformina na alta, diazepam no pânico, dermatite de contato, enema, abscesso perianal; amoxicilina com clavulanato em dose dobrada na sinusite que falhou.
+
+## Doses, parte 5 (criança): corrigido
+Herpes na boca com menos de 2 meses (internar, sem comprimido); líquido na dengue a partir de 13 anos; rifampicina com teto e dose do recém-nascido; ceftriaxona de 1 a 3 meses quando não há líquor; clindamicina no choque com alergia grave; tosse crônica do alérgico; paracetamol para menor de 3 meses na dengue e no trauma; salbutamol na asma muito grave; volume dos frascos; preparo da succinilcolina e da fenitoína.
+
+- Decisão do médico: hidrocortisona na crise adrenal da criança. O app usa 50 mg/m² (SOPERJ 2019) e depois 25 a 50 mg/m² de 8 em 8 horas; o protocolo do Ministério de 2021 usa dose fixa (20 mg no recém-nascido, 50 mg até a pré-escola, 100 mg depois) e 60 a 100 mg/m² por dia. Qual seguir?
+- Azitromicina na amigdalite: 12 mg/kg por 5 dias (Nelson) passa do total da bula (1.500 mg) no adolescente.
