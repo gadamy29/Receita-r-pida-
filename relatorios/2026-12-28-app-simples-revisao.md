@@ -445,3 +445,22 @@ Frequência inicial do ventilador na acidose grave (25 a 35), tempo do levetirac
 ### Sem fonte aberta, a conferir
 Volume de soro na picada de cobra e na hemólise, água quente a 45 graus (o livro fala em cerca de 50, com teste na mão), ciproeptadina 12 mg, prometazina na distonia, biperideno por boca por 3 dias, manutenção do bicarbonato no AAS, soro no lítio, diazepam na viúva-negra, tempo de oxigênio no monóxido, octreotida no adulto, 24 horas de observação após muitas ferroadas.
 
+## Mulher, glicemia, pele, urologia e outras (30/12/2026)
+
+Arquivo novo `geral.js`, com 11 queixas de adulto: glicemia alta e cetoacidose, sódio, sangramento vaginal, parto e pós-parto, corrimento e IST, coceira, icterícia, anemia, ansiedade, dor anal, retenção urinária e urgências do pênis. Área nova: Mulher e gestante.
+
+Fontes: ABRAMEDE 2025, HC-FMUSP 2025, Tratado de Medicina Geral AMB 2024, CURRENT 2024, Goldman-Cecil 2022, Campbell-Walsh-Wein 2025, DT InforMed 2022, Bases do Diagnóstico Sindrômico 2023. Os livros foram consultados por tema, não lidos inteiros.
+
+### Onde as fontes divergem (o app usa a primeira)
+- Potássio para começar insulina: 3,5 (HC-FMUSP, texto) ou 3,3 (tabelas).
+- Insulina em bomba: 1 UI por mL (ABRAMEDE) ou 50 UI em 250 mL (HC-FMUSP).
+- Salina a 3%: 150 mL (europeia) ou 100 mL (americana).
+- Gonococo: ceftriaxona 500 mg (AMB) ou 250 mg (texto da ABRAMEDE).
+- Ivermectina na sarna: repetir em 14 dias (CURRENT) ou 10 (Cecil).
+- Retenção urinária: o app sugere tansulosina 0,4 mg; o estudo citado foi com alfuzosina 10 mg.
+
+### Sem fonte aberta nesta leva, conferir antes de usar
+Metformina na alta; insulina SC em dose única; intervalo da insulina IM; volume de soro no sódio baixo; esquema oral da doença inflamatória pélvica; clindamicina com gentamicina na endometrite; cefalexina na mastite; corticoide na dermatite de contato; diazepam na crise de pânico; amoxicilina com clavulanato no abscesso anal; enema no fecaloma; lidocaína gel na uretra; calibre e volume da aspiração no priapismo. Aparecem no app como "não confirmado" ou "a conferir".
+
+### Livros recebidos que não viraram conduta
+Epidemiologia (Fletcher; Franco e Passos): sem conduta. GINA 2025 de asma grave: ambulatório. Anatomia palpatória: sem conduta. GOLD 2026: a crise de DPOC do app já concorda. Manual da Dor Einstein, semiologias (Martins, Masson, Rocco) e Sintomas e Sinais: consulta por tema; entraram manobras do abdome e do testículo.
