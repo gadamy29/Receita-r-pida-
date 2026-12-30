@@ -6,7 +6,7 @@ const BASE=[['Via aérea: confirme o tubo pela capnografia. Sem tubo e sem acord
 ['Ventile cerca de 10 vezes por minuto. Não acelere: CO2 baixo fecha os vasos do cérebro. Alvo de PCO2, onde há gasometria: 35 a 45.','pcx'],
 {...NOR,m:'Noradrenalina, se a PAM está abaixo de 65'},
 ['Ringer 250 mL por vez, se o pulmão está limpo e a veia cava vazia.','erc'],
-{m:'Pressão despencando, enquanto a bomba não chega: adrenalina diluída',v:'10 a 20 mcg EV',p:'1 mL da ampola (1 mg) + 9 mL de SF. Desta, 1 mL + 9 mL de SF: fica 10 mcg/mL',t:'1 a 2 mL por vez, a cada 2 a 5 minutos',o:'Diluir duas vezes. Rotule a seringa: errar aqui é dar dez vezes mais.',f:'conf'},
+{m:'Pressão despencando, enquanto a bomba não chega: adrenalina diluída',v:'10 a 20 mcg EV',p:'1 mL da ampola (1 mg) + 9 mL de SF. Desta, 1 mL + 9 mL de SF: fica 10 mcg/mL',t:'1 a 2 mL por vez, a cada 2 a 5 minutos',o:'Diluir duas vezes. Rotule a seringa: errar aqui é dar dez vezes mais.',f:'uspm'},
 ['ECG de 12 derivações. Feito nos primeiros 8 minutos, pode mentir: repita.','erc'],HGT],
 FRIO=['Temperatura: não passe de 37,5 °C por pelo menos 36 horas, melhor 72. Termômetro no reto ou esôfago, tire o cobertor, antitérmico, compressa fria. Já está frio: não aqueça depressa.','pcx'],
 SEDA=['Tubo e agitado: sedação leve em bomba, para dar para examinar depois.','r'],

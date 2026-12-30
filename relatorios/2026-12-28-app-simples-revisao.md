@@ -377,7 +377,8 @@ Das listas de artigos, só resumos e trechos; as tabelas do Guia TdC foram a bas
 10. Pneumonia em casa: amoxicilina 50 mg/kg por dia de 12 em 12 horas, com aviso de dose alta se vacina atrasada.
 
 ### Sem fonte aberta nos livros (marcadas "Dose usual em pediatria")
-Naloxona, cetamina, rocurônio, succinilcolina, fenobarbital no recém-nascido, salina a 3%, furosemida, hidralazina, morfina, polietilenoglicol, lactulose, dexclorfeniramina, loratadina, vancomicina e piperacilina com tazobactam na fasciite, clindamicina e oxacilina na onfalite, metronidazol na ameba, carvão ativado. Precisam de conferência antes de uso.
+Em 30/12/2026 ganharam fonte (Sírio 2021 ou Nelson, Tratado, 2023): naloxona, cetamina, rocurônio, succinilcolina, fenobarbital no recém-nascido, furosemida, hidralazina, nitroprussiato, morfina, polietilenoglicol, lactulose, loratadina, carvão e piperacilina com tazobactam.
+Continuam sem fonte: salina a 3%, dexclorfeniramina, vancomicina na fasciite, clindamicina e oxacilina na onfalite, metronidazol na ameba, lidocaína, mel na bateria, ácido tranexâmico e prednisolona na paralisia facial.
 
 ### Também a conferir
 - PECARN (trauma de crânio) e volumes da dengue foram escritos de memória.
@@ -388,4 +389,24 @@ Naloxona, cetamina, rocurônio, succinilcolina, fenobarbital no recém-nascido, 
 
 ### Dos livros, sem queixa própria
 Doenças de ambulatório: baixa e alta estatura, puberdade precoce ou atrasada, tireoide, obesidade, raquitismo, criptorquidia, diferenças do sexo, estrabismo, líquens, psoríase, granuloma anular, enurese. E também fibrose cística, queimadura, afogamento e cardiopatia congênita em detalhe. Entram se ele pedir.
+
+## Segunda leva de livros (30/12/2026)
+
+**Usados:** Urgências Pediátricas do Sírio 2021, Nelson (Tratado) 2023, Medicina Laboratorial em Pediatria 2023, Pronto-Socorro de Oftalmologia da FMUSP 2021, Medicina de Emergência da USP 2025, Tratado da ABRAMEDE 2025, Neurologia Essencial (Thaler), Harrison 2025 e ATLS 11ª edição. Todos consultados nos trechos usados, nenhum lido inteiro.
+**Não usados:** Laboratory Evaluations for Integrative and Functional Medicine (exames sem validação para decidir conduta no plantão). Pediatria na Prática Diária 2021 e Frameworks for Internal Medicine 2024: só abertos, ainda sem conteúdo no app.
+
+**Criança, 8 queixas novas (`ped-mais.js`):** queimadura, afogamento, engoliu objeto ou produto, dor de cabeça, dor no peito, vômito ou fezes com sangue, fraqueza de repente e anemia falciforme. Exames agora mostram os valores normais para a idade.
+**Adulto:** Olho refeito (`olho.js`, 30 resultados); Fraqueza ou dormência é queixa nova (`fraqueza.js`); trauma, trauma de crânio e queimadura ajustados pelo ATLS 11.
+
+### Decisões do médico
+1. Dipirona na criança: 10 a 12 mg/kg (SBP 2021), 10 a 25 mg/kg na dor de cabeça e 25 a 35 mg/kg na dor (Sírio). No app: 12 para febre e 20 só na enxaqueca.
+2. Soro na queimadura da criança: 3 mL (ATLS 2025) ou 4 mL (Sírio 2021) por kg por %. No app: 3 mL até 13 anos.
+3. PAS mínima no trauma de crânio: 100 (ATLS 2025) ou 110. No app: 110, com 100 como mínimo.
+4. Ácido tranexâmico: 1 g mais 1 g, ou 2 g de uma vez. No app: o primeiro, com o segundo escrito.
+5. Vancomicina na celulite orbitária do adulto: 15 mg/kg de 12 em 12 horas (no app) ou 500 mg de 6 em 6 horas (FMUSP).
+6. Naloxona na criança: 0,1 mg/kg (Sírio) ou começar com 0,01 a 0,02 mg/kg (Nelson, para quem usa opioide). No app: 0,1.
+7. Hemoglobina normal acima de 11 anos: o livro de laboratório traz 14,4 a 16,6, que chamaria de anêmica muita menina saudável. No app: 12 a 16, a conferir.
+
+### Sem fonte aberta, a conferir
+Na Fraqueza: KCl, tiamina 500 mg, metilprednisolona 1 g, imunoglobulina, vancomicina e ceftriaxona no abscesso, soro na rabdomiólise. No Olho: AAS na oclusão da artéria, clindamicina, doxiciclina e manitol na síndrome compartimental.
 
