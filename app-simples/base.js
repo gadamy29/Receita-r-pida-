@@ -14,7 +14,7 @@ IBU={m:'Ibuprofeno',v:'600 mg por boca',t:'De 8 em 8 horas, com comida',f:'r',c:
 MON=['Monitor, acesso venoso, cabeceira a 30 graus.','r'],HGT=['Glicemia capilar. Abaixo de 70: corrigir e examinar de novo.','r'],SEMPRE=['Monitor, oxigênio se saturação abaixo de 94%, dois acessos e glicemia.','r'],
 MOR={m:'Morfina',v:'2 a 4 mg EV',p:'1 ampola de 10 mg/mL + 9 mL de água (1 mg/mL): fazer 2 a 4 mL',t:'Lenta. Repetir após reavaliar.',o:'Olhar FR e pressão antes de repetir.',f:'mor'},
 ENX={m:'Enoxaparina',v:p=>`${p} mg SC`,t:'De 12 em 12 horas (1 mg/kg)',o:'Rim muito doente: a cada 24 horas. Sangramento ativo ou suspeita de dissecção: não dar.',f:'enox'},
-CEF={m:'Ceftriaxona',v:'2 g EV',p:'2 frascos de 1 g em 100 mL de SF 0,9%',t:'Em 30 minutos',o:'Nunca na linha com Ringer ou cálcio. Alergia grave a betalactâmico: combinar outro com a referência.',f:'uftms'},
+CEF={m:'Ceftriaxona',v:'2 g EV',p:'2 frascos de 1 g em 100 mL de SF 0,9%',t:'Em 30 minutos, 1 vez por dia',o:'Nunca na linha com Ringer ou cálcio. Alergia grave a betalactâmico: combinar outro com a referência.',f:'uftms'},
 METR={m:'Metronidazol',v:'500 mg EV',p:'1 bolsa pronta de 100 mL',t:'Em 20 minutos, de 8 em 8 horas',f:'uftms'},
 OND={m:'Ondansetrona',v:'4 mg EV',p:'1 ampola de 2 mL (2 mg/mL)',t:'Lenta',o:'QT longo: não usar sem ver o ECG.',f:'ond'},
 MET={m:'Metoclopramida',v:'10 mg EV',p:'1 ampola de 2 mL + 18 mL de SF 0,9%',t:'Em 3 minutos ou mais',o:'Parkinson ou epilepsia: não usar.',f:'met'},

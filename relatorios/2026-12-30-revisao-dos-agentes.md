@@ -10,3 +10,12 @@ Ampicilina na meningite sem trava de alergia; alteplase da embolia abaixo de 65 
 - Contraindicações do trombolítico no AVC: a lista não cita sangramento ativo, hemorragia cerebral prévia nem enoxaparina em dose plena em 24 horas.
 - Contraindicações do trombolítico no infarto: não cita pressão muito alta sem controle nem anticoagulante.
 - Existência no Brasil hoje: sumatriptano SC, procainamida, valproato EV, diltiazem EV, fentolamina.
+
+## Doses, parte 2 (adulto): corrigido
+Soro do plano C no idoso; vitamina K na veia (qual ampola); avisos do ciprofloxacino, da sulfa, do levofloxacino, do captopril e da doxiciclina; ciprofloxacino da infecção com sonda agora com caixa própria; ondansetrona no 1º trimestre; potássio antes da insulina em 3,5 (consenso de 2024; antes 3,3); velocidade da furosemida; midazolam (ampola certa e sem ataque na pressão baixa); ceftriaxona com intervalo; prednisona da DPOC em 5 dias no total; frase da bombinha que saía na receita; oseltamivir com dose.
+
+## Decisões do médico
+1. **Ceftriaxona em quem tem alergia grave a penicilina.** Hoje a caixa continua na tela, com aviso, na maioria das queixas; na pneumonia ela some e entra levofloxacino. A reação cruzada é rara. Manter com aviso em tudo, ou esconder em tudo?
+2. **Ipratrópio na asma do adulto:** o app dizia 0,25 mg; ficou 0,25 a 0,5 mg. A diretriz australiana usa 8 jatos; o app, 4.
+3. **Aciclovir no obeso:** peso ajustado (encefalite) ou peso ideal (zóster)?
+4. **Gabapentina na receita:** 300 mg à noite até a consulta, ou subir até 3 vezes ao dia?
