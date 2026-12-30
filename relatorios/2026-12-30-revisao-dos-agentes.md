@@ -41,3 +41,8 @@ Herpes na boca com menos de 2 meses (internar, sem comprimido); líquido na deng
 Recém-nascido com pele escaldada, artrite, osteomielite ou choque tóxico: oxacilina e cobertura de sepse, que sumiam; clindamicina na dose do recém-nascido; morfina com trava abaixo de 6 meses, velocidade e vigilância; dipirona injetável para quem está em jejum; gentamicina somada no volvo; intervalo da ceftriaxona; rifampicina com teto; antialérgico abaixo de 2 anos retirado; loratadina pelo peso; penicilina benzatina com corte de 20 kg (SBP); azitromicina para o alérgico; alternativas de alergia em sinusite, mordida, celulite e adenite; gota de ouvido certa; sulfa só a partir de 2 meses; aciclovir na veia abaixo de 2 meses.
 
 - Decisão do médico: morfina na criança. O app usa 0,1 mg/kg (Sírio-Libanês); o hospital infantil de Perth (2026) começa com 0,025 a 0,05 mg/kg. Ficou 0,1 com o aviso de começar pela metade na dúvida.
+
+## Doses, parte 7 (criança): corrigido
+Lidocaína na picada com teto somado e volume menor; antibiótico na febre com lesão da medula, separado por remédio; herpes da pálpebra e celulite da pálpebra no bebê pequeno; rocurônio com aviso de sedar antes; febre na falciforme abaixo de 1 mês; volume do soro da Lonomia na criança pequena; diluição e tempo do soro antiaracnídico; ondansetrona no olho furado (0,1 mg/kg, até 4 mg); manutenção na queimadura só até 30 kg; fenobarbital na convulsão do recém-nascido com AVC; paralisia facial; receita da aranha-marrom; paracetamol que faltava.
+
+- Decisões do médico: antibiótico do abscesso junto da medula na criança com alergia grave (ficou vancomicina, a conferir); dose de anti-inflamatório na pericardite do adolescente; corticoide na aranha-marrom sem indicação de soro.

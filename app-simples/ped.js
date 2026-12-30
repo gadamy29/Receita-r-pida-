@@ -39,6 +39,7 @@ MORB=['Menos de 6 meses com dor forte: morfina só com a dose combinada com a re
 OXRN={m:'Menos de 1 mês: oxacilina',v:p=>`${mg(p,50,2000)} EV`,t:(p,c)=>c.m===0?'De 8 em 8 horas (dose a conferir)':'De 6 em 6 horas (dose a conferir)',o:'Prematuro: dose com a UTI neonatal.',f:'prat',c:(a,c)=>c.m<1},
 CLI=(k,x)=>({m:'Clindamicina',v:(p,c)=>`${mg(p,c.m<1?7:k,900)} EV`,p:'Diluir em SF, em 30 minutos',t:(p,c)=>c.m<1?'De 8 em 8 horas (7 mg/kg por dose). Prematuro: dose com a UTI neonatal.':`De 8 em 8 horas (${x} mg/kg por dia)`,f:'nel'});
 /* grave */
+const FBRN={m:'Menos de 1 mês, em convulsão: fenobarbital',v:p=>`${mg(p,20)} EV`,p:p=>`Ampola de 100 mg/mL: ${xa(p,.2)}, diluído em SF`,t:'Em 20 minutos, com ambu ao lado',f:'nel',c:(a,c)=>c.m<1};
 const O2={m:'Oxigênio',v:'94% ou mais',p:'Máscara com reservatório se é grave; cateter se é leve',t:'No colo de quem cuida, na posição em que a criança fica melhor',f:'pals'},
 ACE=['Monitor, oxímetro e acesso. Não pegou veia rápido e está grave: intraósseo.','pals'],
 HGT=[(p,c)=>`Glicemia agora. Abaixo de ${c.m<1?45:60}: SG 10%, ${vol(p,c.m<1?2:5,250)} EV${c.m<1?' (2 mL/kg, a conferir)':''}. Repetir a medida depois.`,'pals'],
@@ -64,7 +65,7 @@ azi5:c=>[p=>'Azitromicina 200 mg/5 mL, suspensão, '+fz(Math.min(p,50)*.75),(p,c
 smx:(dias,c)=>['Sulfametoxazol com trimetoprima 200/40 mg em 5 mL, suspensão, frascos para o tratamento todo',p=>`Dar ${xa(p,.5,20)} por boca, de 12 em 12 horas, por ${dias} dias.`,c],
 pred:(dias,k=1)=>[(p,c)=>`Prednisolona 3 mg/mL, solução oral, volume total ${n(Math.ceil(Math.min(p*k,c.m<24?20:c.m<72?30:c.m<144?40:60)/3*dias))} mL`,(p,c)=>`Dar ${xa(p,k/3,(c.m<24?20:c.m<72?30:c.m<144?40:60)/3)} por boca, 1 vez por dia, de manhã, por ${dias} dias.`],
 mup:dias=>['Mupirocina 2%, pomada, 1 tubo',`Passar nas lesões limpas, 3 vezes por dia, por ${dias} dias.`]};
-RR.K={fz,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
+RR.K={FBRN,fz,DIPJ,MORP,MORB,OXRN,CLI,n,mx,R,mg,ml,vol,xa,de6,de3,DIP,PAR,PARN,IBU,RD,RP,RPN,RI,SORO,O2,ACE,HGT,VOL,ADIM,ADINF,NORA,SAL,IPR,MIDA,CEFM,CEF,RNA,RNC,RNG,RX,FEB:[DIP,PAR,PARN],RF:[RD,RP,RPN]};
 RR.pad=(id,d)=>RR.add(id,{ped:1,area:['ped'],ob:[],exame:'',vitalTxt:'',volta:'',F:{},...d});
 const MON=['Monitor, oxigênio e acesso (ou intraósseo).','pals'];
 /* resultados usados por mais de uma queixa */
