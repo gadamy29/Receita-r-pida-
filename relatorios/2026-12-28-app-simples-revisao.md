@@ -427,3 +427,21 @@ Na Fraqueza: KCl, tiamina 500 mg, metilprednisolona 1 g, imunoglobulina, vancomi
 ### Sem fonte aberta, a conferir
 Frequência inicial do ventilador na acidose grave (25 a 35), tempo do levetiracetam na criança, volume da primeira hora na rabdomiólise, aciclovir e magnésio na Fraqueza.
 
+## Toxicologia e animais peçonhentos (30/12/2026)
+
+**Usado:** Emergências Toxicológicas, SBP, 2022 (capítulos de antídotos, metanol, lítio, cobras, aranhas, escorpião e lagarta) e Rosen 2023.
+**Conferido, sem mudar conduta:** Maudsley 2025 (haloperidol com prometazina na agitação).
+**Só abertos:** Oga (Fundamentos de Toxicologia, 2021) e Stahl (Psicofarmacologia, 2022).
+
+**Queixa nova, adulto e criança (`peco.js`):** picada de cobra, aranha, escorpião, lagarta, abelha e animal aquático, com o número de ampolas por gravidade.
+**Intoxicação:** entram metanol, monóxido de carbono, lítio, AAS, síndrome serotoninérgica e distonia; antídotos com dose para remédio do coração, glibenclamida e raticida.
+
+### Divergências
+1. Escorpião: 2 ampolas no moderado e 4 no grave (texto e tabela da SBP); o mesmo capítulo admite 3 e 6. No app: 2 e 4.
+2. Aranha-marrom com hemólise: a SBP 2022 não separa o número (cita 5 na forma da pele); no app, 10, pelo Manual de Dermatologia da SBP, 2020. Confirmar com o CIATox.
+3. Atropina no organofosforado: 1 a 3 mg no adolescente (SBP 2022) ou 1 a 5 mg no adulto (fonte anterior; no app).
+4. Lonomia: 5 e 10 ampolas, conforme o capítulo.
+
+### Sem fonte aberta, a conferir
+Volume de soro na picada de cobra e na hemólise, água quente a 45 graus (o livro fala em cerca de 50, com teste na mão), ciproeptadina 12 mg, prometazina na distonia, biperideno por boca por 3 dias, manutenção do bicarbonato no AAS, soro no lítio, diazepam na viúva-negra, tempo de oxigênio no monóxido, octreotida no adulto, 24 horas de observação após muitas ferroadas.
+
