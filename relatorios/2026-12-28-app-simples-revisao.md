@@ -410,3 +410,20 @@ Doenças de ambulatório: baixa e alta estatura, puberdade precoce ou atrasada, 
 ### Sem fonte aberta, a conferir
 Na Fraqueza: KCl, tiamina 500 mg, metilprednisolona 1 g, imunoglobulina, vancomicina e ceftriaxona no abscesso, soro na rabdomiólise. No Olho: AAS na oclusão da artéria, clindamicina, doxiciclina e manitol na síndrome compartimental.
 
+## Terceira leva de livros (30/12/2026)
+
+**Usados, só nos trechos do tema:** Manual de Via Aérea HC-FMUSP 2023 (intubação refeita, com acidose grave, asma, embolia, gestante, neuromuscular e obeso), Rosen 10ª edição 2023 (fontes da Fraqueza, perfuração de esôfago, cianeto), Guia da Liga Brasileira de Epilepsia 2022 e Handbook de Fármacos Anticrise 2023 (manutenção após o ataque, lamotrigina interrompida, levetiracetam e valproato na criança).
+**Usados para conferir, sem mudar conduta:** SOS Trauma 2018 (segue o ATLS 10, já superado pelo 11), Epilepsia Queen Square 2026, Merritt 2023, Bradley 9ª edição e Nolte (anatomia da medula).
+**Só abertos:** Swaiman, neuropediatria, 2025.
+
+### Divergências
+1. Rocurônio: 1,2 mg/kg (Rosen; no app) ou 1,2 a 1,5 mg/kg (HC-FMUSP; no app, 1,5 só no choque). Peso real, até 250 mg.
+2. Succinilcolina no queimado: segura até 3 a 5 dias (HC-FMUSP). No app: evitar depois de 1 dia, mais cauteloso.
+3. Etomidato e cetamina no choque: meia dose é opinião de especialistas (HC-FMUSP e Rosen).
+4. Cricotireoidostomia por corte: a partir de 10 anos (HC-FMUSP) ou 12 anos (SOS Trauma). No app: 10.
+5. Fenitoína, ataque: 18 mg/kg (Queen Square) ou 20 mg/kg (Handbook 2023; no app).
+6. O manual da HC-FMUSP traz "epinefrina 0,3 a 0,5 mg/kg em adultos" na anafilaxia (página 435 do PDF). É erro de impressão: a dose é 0,3 a 0,5 mg no total. O app está certo.
+
+### Sem fonte aberta, a conferir
+Frequência inicial do ventilador na acidose grave (25 a 35), tempo do levetiracetam na criança, volume da primeira hora na rabdomiólise, aciclovir e magnésio na Fraqueza.
+
