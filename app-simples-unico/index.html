@@ -1084,7 +1084,7 @@ CAU={sep:'Causa: a infecção. Antibiótico, foco e noradrenalina são o tratame
 pt=a=>a.doe=='sep'?`Coagulopatia da sepse: ${sic(a)} de 6 pontos (4 ou mais confirma; fica mais firme se plaqueta e INR somam 3).`:`Escore da ISTH: ${soma(a)} de 8 (5 ou mais confirma).${a.dd=='x'?' Falta o D-dímero.':''}${a.fib=='x'?' Falta o fibrinogênio.':''}`,
 PQF=t=>a=>`${t} ${pt(a)} ${CAU[a.doe]||''}`,
 CAUSA=['Trate a causa agora: é o que desliga a CIVD.','civc'],
-EXC=['Hemograma com plaquetas e lâmina (esquizócitos).','TP com INR e TTPA.','Fibrinogênio e D-dímero.','Creatinina, TGO, TGP, bilirrubinas e DHL.','Tipagem.'],
+EXC=['Hemograma com plaquetas e lâmina (esquizócitos). Plaqueta muito baixa em quem não sangra pode ser grumo do tubo de EDTA: repetir em tubo de citrato.','TP com INR e TTPA.','Fibrinogênio e D-dímero.','Creatinina, TGO, TGP, bilirrubinas e DHL.','Tipagem.'],
 PLA={m:'Plaquetas, se abaixo de 50 mil',v:p=>`${Math.round(p/10)} unidades`,t:'1 unidade para cada 10 kg, ou 1 aférese (dose a conferir)',o:'O alvo vem do consenso: acima de 50 mil enquanto sangra.',f:'civc'},
 PFC={m:'Plasma fresco, se TP ou TTPA alargado',v:p=>`${n1(p*15)} mL EV`,t:'15 mL/kg (dose a conferir)',o:'Coração ou rim ruim: vigie o pulmão.',f:'uspm'},
 CRI={m:'Crioprecipitado, se fibrinogênio abaixo de 150',v:p=>`${Math.round(p/10)} unidades`,t:'1 unidade para cada 10 kg (corte e dose a conferir)',o:'O texto britânico usa abaixo de 100 depois do plasma.',f:'uspm'},
