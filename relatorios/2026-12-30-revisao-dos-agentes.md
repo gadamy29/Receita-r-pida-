@@ -71,3 +71,30 @@ Conduta certa em 97 de 109. Corrigido: bebê com febre mandado para casa; alergi
 
 - Não feito: sinais vitais repetidos no SOAP da embolia que veio da dor torácica; Beta-hCG pedido mesmo com teste já negativo; exame acrescentado no pedido não entra no SOAP.
 - Não testado: impressão em papel, celular real, bomba, intubação, ventilador, CIVD, derrame, miastenia, pós-parada, pancreatite, cirrose e tontura.
+
+## Segunda rodada, 30/12/2026 à tarde (conteudo-clinico, revisor-doses, calibrador-risco, programador, testador)
+
+- **conteudo-clinico:** 36 dos 56 itens novos corrigidos; 50 porquês reescritos com o mecanismo (Guyton em dor referida, cefaleia, potássio, sódio e bronquíolo; os outros são fisiologia geral, não conferida no livro).
+- **revisor-doses:** 25 pontos. Dipirona saiu da febre após quimioterapia (bula contraindica); cefepima na criança; metronidazol no abscesso da sinusite; ivermectina pela tabela da bula; doxiciclina com dose na maculosa.
+- **calibrador-risco:** 21 pontos, 16 aplicados. Os outros cinco estão abaixo, para o médico.
+- **programador:** alergia da história, observação, impressão, exame acrescentado, dados de versão antiga.
+- **testador:** 109 pacientes antigos, 108 com conduta certa; cerca de 70 novos, com 13 falhas. As 35 falhas foram corrigidas, menos as listadas abaixo. A última correção passou nos testes automáticos e em casos escolhidos, sem nova rodada do testador.
+
+### Para o médico decidir
+1. Febre no adulto: "mata, capivara ou cavalo" sem carrapato visto já leva à maculosa. Restringir?
+2. HIV tratado, com dor de cabeça: hoje transfere. Restringir?
+3. Plaqueta ou leucócito pouco baixos na anemia: hoje é "hematologia hoje". Usar corte (50 mil)?
+4. Idoso bem com sangue nas fezes: hoje transfere. Observar 4 a 6 horas?
+5. Choque na criança: "usa corticoide" conta com 3 dias de prednisolona. Exigir mais de 3 semanas?
+6. Ceftriaxona como ponte na neutropenia, se não há cefepima nem piperacilina.
+7. Plasma no angioedema por bradicinina, onde não há icatibanto.
+8. Azitromicina na garganta da criança: app 12 mg/kg por 5 dias; bula brasileira, 10 mg/kg e teto de 1.500 mg no total.
+9. Cefalexina na criança: app 75 mg/kg por dia em 3 doses; guia da Anvisa, 100 em 4 doses.
+
+### Ficou sem corrigir
+- Segunda queixa do mesmo paciente aberta pela tela inicial: começa do zero, com peso de 70 kg e sem alergias.
+- SOAP impresso sai sem cabeçalho e sem assinatura.
+- Vários pedidos ainda trazem "Ultrassom de ___" para completar.
+- Aciclovir na criança: com 5 a 7 kg o meio comprimido dá menos que 20 mg/kg.
+- Atestado aceita qualquer número de dias.
+- Falta testar no iPhone e na impressora.
