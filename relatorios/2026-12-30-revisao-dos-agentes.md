@@ -24,3 +24,9 @@ Soro do plano C no idoso; vitamina K na veia (qual ampola); avisos do ciprofloxa
 Gram-negativo descoberto na sepse de pele com alergia grave; velocidade da vancomicina (10 mg por minuto) em todo o app; frascos da succinilcolina; teto do soro antirrábico; gota de ouvido no tímpano furado; volume na dengue com coração ou rim doente e a receita do soro; enoxaparina e rivaroxabana na perna; metade da dose de midazolam e fentanil no idoso; alternativas de alergia nas receitas de mordida e impetigo; manitol com pressão baixa; polietilenoglicol aos poucos; leptospirose na gestante; gota com rim ruim; artrose sem anti-inflamatório; frascos da lactulose.
 
 - Decisão do médico: o Ketamin da Cristália é escetamina. As doses do app vêm de fontes sobre cetamina comum. Conferir o frasco da unidade.
+
+## Doses, parte 4 (adulto): corrigido
+Soro do escorpião em 3 e 6 ampolas (protocolo do Ministério de 2026; o livro da SBP traz 2 e 4), adulto e criança; teto da fenilefrina no priapismo; água no sódio alto dentro do limite por dia; potássio fora da primeira hora e velocidade da reposição; insulina pela metade no estado hiperosmolar; hemorragia pós-parto pelo HC-UFMG 2024; aciclovir na veia; metronidazol em comprimido de 250 mg; interações da profilaxia do HIV; varfarina; alternativas de alergia em olho e IST; betametasona certa; anti-D; tansulosina só no homem.
+
+- Divergências registradas no app: misoprostol 800 mcg pelo reto (UFMG) ou 400 embaixo da língua (USP); ocitocina em 500 mL a 250 mL/h (UFMG) ou 1 litro em 1 hora (USP); bicarbonato abaixo de 6,9 ou de 7.
+- Seguem sem fonte aberta: esquema da doença inflamatória pélvica, endometrite, mastite, limite do sódio baixo, metformina na alta, diazepam no pânico, dermatite de contato, enema, abscesso perianal; amoxicilina com clavulanato em dose dobrada na sinusite que falhou.
