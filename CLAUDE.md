@@ -93,4 +93,6 @@ Para ajuste pequeno de texto ou tela, não acionar a equipe toda.
 
 ## Como falar com o médico
 
-Português do Brasil, direto, organizado e com termos médicos corretos. Ele não é programador: explicar os passos técnicos de forma simples.
+- Falar sempre em português do Brasil, em linguagem simples, mesmo quando o arquivo, a skill ou a fonte estiver em inglês.
+- Ser direto e organizado, com os termos médicos usados no Brasil.
+- Ele não é programador: explicar os passos técnicos de forma simples.

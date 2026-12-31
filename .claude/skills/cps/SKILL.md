@@ -8,7 +8,13 @@ description: End-to-end clinical diagnostic reasoning skill. Takes a patient cas
 ## Regras desta instalação (valem sobre o resto deste arquivo)
 
 - **Separada do app.** Serve para estudo e discussão de casos. Não ler daqui para dentro do app nem alterar `app-antigo` ou o app novo. Nada desta skill entra no app sem fonte conferida e aprovação do médico.
-- **Idioma:** responder e gravar os arquivos do caso em português do Brasil, com termos médicos corretos.
+- **Idioma:** tudo o que o médico lê sai em português do Brasil: respostas, perguntas, andamento das fases, casos, rodadas, tabelas, validação, retrospectiva e diagnóstico final.
+  - Usar os termos médicos correntes no Brasil, sem tradução ao pé da letra (ex.: "dispneia", "TEP", "IAM", "hemograma", "PA", "FC", "SpO2").
+  - Os modelos desta skill estão em inglês: traduzir títulos, colunas e textos fixos ao preencher. O mesmo vale para a saída dos scripts.
+  - Caso publicado em inglês: apresentar e gravar em português, mantendo só o título original da referência.
+  - Converter para as unidades usadas no Brasil (ex.: temperatura em °C, glicemia em mg/dL) e avisar que houve conversão.
+  - Ficam em inglês só os nomes dos arquivos, os comandos e as buscas em bases internacionais.
+  - Não traduzir nem alterar os capítulos em `references/chapters/`.
 - **Privacidade:** nenhum dado que identifique paciente. Usar idade, sexo e número sequencial. Se o caso trouxer nome, documento, contato, endereço ou número de prontuário, não gravar nem pesquisar esses dados e avisar o médico. Gravar os casos em `casos-estudo/`.
 - **Números a conferir:** os capítulos não citam a fonte de cada valor. Ao usar um LR, corte ou porcentagem deles, marcar "a conferir", ou buscar a fonte original e citar autor e ano. Sem fonte, escrever "não confirmado". Nunca inventar LR.
 - **ECG normal não exclui infarto.** Não usar o LR− de 0,04 do capítulo 9 sem conferir. Considerar tempo de dor, ECG seriado e troponina seriada.

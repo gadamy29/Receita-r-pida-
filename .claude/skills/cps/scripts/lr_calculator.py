@@ -87,14 +87,14 @@ def build_table(data):
         max_findings = max(max_findings, len(steps))
 
     # Build header
-    header_parts = ["Diagnosis", "Prior"]
+    header_parts = ["Diagnóstico", "Pré-teste"]
     for i in range(max_findings):
-        header_parts.append(f"Finding {i + 1} (LR)")
-        header_parts.append(f"Post-{i + 1}")
+        header_parts.append(f"Achado {i + 1} (LR)")
+        header_parts.append(f"Pós-teste {i + 1}")
     header_parts.append("Final")
 
     lines = []
-    lines.append("## Bayesian Probability Table")
+    lines.append("## Tabela de probabilidades")
     lines.append("")
 
     header_line = "| " + " | ".join(header_parts) + " |"
@@ -117,12 +117,12 @@ def build_table(data):
     lines.append("")
 
     # Summary section
-    lines.append("## Summary")
+    lines.append("## Resumo")
     lines.append("")
 
     ranked = sorted(results, key=lambda x: x["final"], reverse=True)
     for i, r in enumerate(ranked, 1):
-        flag = " (MUST NOT MISS)" if r["must_not_miss"] else ""
+        flag = " (NÃO PODE PASSAR)" if r["must_not_miss"] else ""
         lines.append(f"{i}. **{r['name']}**: {format_pct(r['final'])}{flag}")
 
     return "\n".join(lines)
@@ -139,7 +139,7 @@ def main():
     args = parser.parse_args()
 
     if args.file:
-        with open(args.file, "r") as f:
+        with open(args.file, "r", encoding="utf-8") as f:
             data = json.load(f)
     else:
         data = json.load(sys.stdin)
