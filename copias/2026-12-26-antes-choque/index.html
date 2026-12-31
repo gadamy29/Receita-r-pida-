@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Receita Rápida</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app"><noscript>Este site precisa de JavaScript ligado no navegador.</noscript></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<div id="dialogo" hidden></div>
+<div id="impressao" aria-hidden="true"></div>
+
+<!-- Conteúdo clínico (dados). A ordem importa. -->
+<script src="conteudo/reacao-alergica.js"></script>
+<script src="conteudo/reacao-alergica-exames.js"></script>
+<script src="conteudo/documentos-base.js"></script>
+<script src="conteudo/reacao-alergica-documentos.js"></script>
+<!-- Tela -->
+<script src="app.js"></script>
+</body>
+</html>

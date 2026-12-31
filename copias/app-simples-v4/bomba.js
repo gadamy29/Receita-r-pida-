@@ -1,0 +1,24 @@
+/* Drogas em bomba.
+   ap: concentração da ampola na unidade da droga (mcg, U ou mg por mL). av: mL por ampola. at: rótulo da ampola. qt: [divisor, unidade] para escrever a quantidade.
+   sol: [concentração final, mL da ampola, mL de soro]. un: unidade da dose. de/ate: faixa usual. mx: teto. ps: passo do ajuste. */
+RR.bomba={
+nora:{n:'Noradrenalina',at:'hemitartarato 2 mg/mL (nora ativa: 1 mg/mL)',ap:1000,av:4,qt:[1000,'mg de nora ativa'],so:'SG 5%',g:'v',un:'mcg/kg/min',ps:.01,de:.05,ate:1,mx:2,para:'Choque séptico e quase todo choque com vaso aberto. Alvo: PAM de 65.',o:'Veia periférica: só a solução de 16 mcg/mL, até 0,15 mcg/kg/min. As outras, em acesso central. Bula e InCor: diluir em soro glicosado, não em fisiológico puro.',f:'InCor e bula, preparo; São Camilo, 2023, dose',sol:[[16,4,246],[64,16,234],[100,20,180],[128,32,218]]},
+vaso:{n:'Vasopressina',at:'20 U/mL',ap:20,av:1,qt:[1,'U'],so:'SF 0,9%',g:'v',un:'U/min',ps:.01,de:.01,ate:.03,mx:.04,para:'Somar quando a noradrenalina já está alta.',o:'Em geral, dose fixa de 0,03. Pode fechar vaso do intestino e dos dedos.',f:'São Camilo, 2023',sol:[[.2,1,100]]},
+nips:{n:'Nitroprussiato (Nipride)',at:'25 mg/mL',ap:25000,av:2,qt:[1000,'mg'],so:'SG 5%',g:'v',un:'mcg/kg/min',ps:.05,de:.25,ate:1,mx:2,para:'Emergência hipertensiva, fora infarto e gestação.',o:'Proteger da luz. Pressão a cada 5 minutos. Teto do São Camilo: 2. Outras fontes vão até 10, por pouco tempo: risco de cianeto.',f:'Einstein, início; São Camilo, 2023, preparo e teto',sol:[[200,2,248],[400,4,246]]},
+nitg:{n:'Nitroglicerina (Tridil)',at:'5 mg/mL',ap:5000,av:10,qt:[1000,'mg'],so:'SG 5%',g:'v',un:'mcg/min',ps:5,de:10,ate:100,mx:200,para:'Edema agudo de pulmão e infarto com pressão alta.',o:'Não usar com PAS abaixo de 110, infarto de ventrículo direito ou remédio para ereção. Frasco e equipo sem PVC.',f:'São Camilo, 2023',sol:[[200,10,240],[100,5,245]]},
+dobu:{n:'Dobutamina',at:'12,5 mg/mL',ap:12500,av:20,qt:[1000,'mg'],so:'SG 5%',g:'v',un:'mcg/kg/min',ps:.5,de:2.5,ate:15,mx:20,para:'Coração que contrai mal, com pressão sustentada.',o:'Abre vaso: com PAS abaixo de 90, comece a noradrenalina antes. Nunca na mesma linha do bicarbonato.',f:'Bula, 2019; São Camilo, 2023',sol:[[1000,20,230],[2000,40,210],[4000,80,170]]},
+adre:{n:'Adrenalina (epinefrina)',at:'1 mg/mL',ap:1000,av:1,qt:[1000,'mg'],so:'SF 0,9%',g:'v',un:'mcg/min',ps:1,de:2,ate:10,mx:10,para:'Bradicardia que não respondeu à atropina. Choque que não respondeu à noradrenalina.',o:'Faixa da bradicardia. Acelera o pulso e sobe glicemia e lactato.',f:'AHA, bradicardia',sol:[[10,1,99],[16,4,246]]},
+dopa:{n:'Dopamina',at:'5 mg/mL',ap:5000,av:10,qt:[1000,'mg'],so:'SG 5%',g:'v',un:'mcg/kg/min',ps:.5,de:5,ate:20,mx:20,para:'Bradicardia, ou quando faltam as outras: dá mais arritmia que a noradrenalina.',o:'Não usar no choque séptico se há noradrenalina.',f:'São Camilo, 2023; Curitiba, arritmias',sol:[[1000,50,200]]},
+milr:{n:'Milrinona',at:'1 mg/mL',ap:1000,av:20,qt:[1000,'mg'],so:'SG 5%',g:'v',un:'mcg/kg/min',ps:.025,de:.375,ate:.75,mx:.75,para:'Coração que contrai mal, sobretudo em quem usa betabloqueador.',o:'Derruba a pressão e demora a sair. Rim doente: reduzir. Depuração de 50: até 0,43; de 30: até 0,33; de 10: até 0,23. Precipita com furosemida na mesma linha. A ampola pode ser de 10 mL: confira.',f:'São Camilo, 2023; Hospital Sírio-Libanês; ajuste renal: Afya',sol:[[200,20,80],[100,20,180]]},
+fent:{n:'Fentanil',at:'50 mcg/mL',ap:50,av:10,qt:[1,'mcg'],so:'SF 0,9%',g:'s',un:'mcg/kg/h',ps:.25,de:1,ate:4,mx:5,para:'Dor em quem está intubado. Comece por ele, antes do midazolam.',o:'Bolus rápido pode travar o tórax.',f:'São Camilo, 2023',sol:[[50,50,0]]},
+mida:{n:'Midazolam',at:'5 mg/mL',ap:5,av:10,qt:[1,'mg'],so:'SG 5%',g:'s',un:'mg/kg/h',ps:.01,de:.01,ate:.6,mx:.6,para:'Sedar quem está intubado.',o:'Baixa a pressão e acumula no idoso e no rim doente. A ampola pode ser de 3 mL (15 mg).',f:'São Camilo, 2023',sol:[[1,30,120]]}
+};
+/* Solução escolhida em cada droga: fica guardada no aparelho. {i:índice ou 'p', md, ms} */
+RR.pref={};try{RR.pref=JSON.parse(localStorage.getItem('rr-bomba')||'{}')||{}}catch(e){}
+RR.guarda=()=>{try{localStorage.setItem('rr-bomba',JSON.stringify(RR.pref))}catch(e){}};
+RR.sol=k=>{const d=RR.bomba[k],x=RR.pref[k]||{};if(x.i=='p'){const ok=x.md>0&&x.ms!=null&&x.ms>=0;return{i:'p',md:x.md,ms:x.ms,con:ok?d.ap*x.md/(x.md+x.ms):0}}const i=d.sol[x.i]?+x.i:0,s=d.sol[i];return{i,con:s[0],md:s[1],ms:s[2]}};
+RR.num=n=>Number((+n).toPrecision(4)).toLocaleString('pt-BR',{maximumFractionDigits:4});
+RR.conTxt=(d,c)=>{const u=d.un.split('/')[0];return u=='mcg'&&c>=1000?RR.num(c/1000)+' mg/mL':RR.num(c)+' '+u+'/mL'};
+RR.quant=(d,s)=>RR.num(d.ap*s.md/d.qt[0])+' '+d.qt[1];
+/* mL/h para uma dose */
+RR.mlh=(d,con,dose,p)=>dose*(d.un.includes('/kg')?p:1)*(d.un.endsWith('/min')?60:1)/con;

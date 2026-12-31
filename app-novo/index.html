@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Receita Rápida</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app"><noscript>Este site precisa de JavaScript ligado no navegador.</noscript></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<div id="dialogo" hidden></div>
+<div id="impressao" aria-hidden="true"></div>
+
+<!-- Anota o arquivo que faltar ou falhar. Os outros capítulos seguem. -->
+<script>
+window.RR = { queixas: {}, exames: {}, documentos: {}, falhasCarga: [] };
+window.addEventListener('error', function (e) {
+  var u = e.target && e.target.src || e.filename || document.currentScript && document.currentScript.src || '', n = decodeURIComponent(u.split('/').pop());
+  if (/\/conteudo\//.test(u) && RR.falhasCarga.indexOf(n) < 0) RR.falhasCarga.push(n);
+}, true);
+</script>
+<!-- Conteúdo clínico (dados). A ordem importa: queixas, exames, base e motor dos documentos, documentos. -->
+<script src="conteudo/reacao-alergica.js"></script>
+<script src="conteudo/reacao-alergica-diagnosticos.js"></script>
+<script src="conteudo/reacao-alergica-exames.js"></script>
+<script src="conteudo/choque.js"></script>
+<script src="conteudo/choque-diagnosticos.js"></script>
+<script src="conteudo/choque-exames.js"></script>
+<script src="conteudo/dor-abdominal.js"></script>
+<script src="conteudo/dor-abdominal-diagnosticos.js"></script>
+<script src="conteudo/dor-abdominal-exames.js"></script>
+<script src="conteudo/dor-toracica.js"></script>
+<script src="conteudo/dor-toracica-diagnosticos.js"></script>
+<script src="conteudo/dor-toracica-exames.js"></script>
+<script src="conteudo/dispneia.js"></script>
+<script src="conteudo/dispneia-diagnosticos.js"></script>
+<script src="conteudo/dispneia-exames.js"></script>
+<script src="conteudo/cefaleia.js"></script>
+<script src="conteudo/febre.js"></script>
+<script src="conteudo/diarreia.js"></script>
+<script src="conteudo/cefaleia-diagnosticos.js"></script>
+<script src="conteudo/febre-diagnosticos.js"></script>
+<script src="conteudo/diarreia-diagnosticos.js"></script>
+<script src="conteudo/cefaleia-exames.js"></script>
+<script src="conteudo/febre-exames.js"></script>
+<script src="conteudo/diarreia-exames.js"></script>
+<script src="conteudo/comum.js"></script>
+<script src="conteudo/documentos-base.js"></script>
+<script src="conteudo/documentos-motor.js"></script>
+<script src="conteudo/reacao-alergica-documentos.js"></script>
+<script src="conteudo/choque-documentos.js"></script>
+<script src="conteudo/dor-abdominal-documentos.js"></script>
+<!-- Tela -->
+<script src="conteudo/dor-toracica-documentos.js"></script>
+<script src="conteudo/dispneia-documentos.js"></script>
+<script src="conteudo/cefaleia-documentos.js"></script>
+<script src="conteudo/febre-documentos.js"></script>
+<script src="conteudo/diarreia-documentos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
