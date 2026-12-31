@@ -92,7 +92,7 @@ Conduta certa em 97 de 109. Corrigido: bebê com febre mandado para casa; alergi
 9. Cefalexina na criança: app 75 mg/kg por dia em 3 doses; guia da Anvisa, 100 em 4 doses.
 
 ### Ficou sem corrigir
-- Segunda queixa do mesmo paciente aberta pela tela inicial: começa do zero, com peso de 70 kg e sem alergias.
+- Corrigido em 31/12/2026: segunda queixa do mesmo paciente aberta pela tela inicial começava do zero, com peso de 70 kg e sem alergias. Agora o app pergunta "É o mesmo paciente de antes?".
 - SOAP impresso sai sem cabeçalho e sem assinatura.
 - Vários pedidos ainda trazem "Ultrassom de ___" para completar.
 - Aciclovir na criança: com 5 a 7 kg o meio comprimido dá menos que 20 mg/kg.
