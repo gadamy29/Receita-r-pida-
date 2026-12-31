@@ -50,6 +50,15 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 - Se o livro e a diretriz divergirem, registrar os dois e avisar o médico.
 - Ao receber um material, incluir todas as doenças que estão nele.
 
+## Skills healthcare-* e segurança das doses
+
+As skills `healthcare-*` servem só como referência técnica, adaptadas ao Brasil e à LGPD.
+
+1. Remédio sem regra de dose cadastrada aparece como "dose não verificada", nunca como dose válida.
+2. Dose máxima por tomada e dose máxima por dia são separadas, cada uma com seu próprio valor.
+3. Alerta que bloqueia a tela, só para risco grave. O resto é discreto, sem tom alarmista.
+4. Doses e condutas só com fonte citada (diretriz ou sociedade), nunca tiradas dos exemplos das skills.
+
 ## Estado atual
 
 - **Direção atual (28/12/2026), aprovada pelo médico: o app é o `app-simples`.** Ele achou o `app-novo` complicado ("está viajando muito") e quer algo direto como o PS Zerado, mas guiado por raciocínio clínico. O `app-novo` fica guardado só como fonte de conteúdo e doses.
@@ -82,6 +91,7 @@ A medicação interna é prescrita no sistema de cada hospital. O app faz a rece
 - Em 30/12/2026, quarta leva: `geral.js` com 11 queixas de adulto (`hiperglic`, `sodio`, `vaginal`, `parto`, `ist`, `coceira`, `icter`, `anemia`, `ansia`, `anal`, `uro`) e área nova `mulher` (Mulher e gestante). Fontes novas em `RR.F`: amb, cmdt, cecil, camp, dt, sind. Divergências e doses sem fonte no fim do relatório de revisão.
 - Em 30/12/2026, a pedido dele: botão "Direto na doença" na tela inicial, para diagnóstico já certo, sem as perguntas (862 doenças, adulto e criança; também na busca). Dados em `direta.js` (`fora`, `perg`, `nome`, `juntos`, `com`); tela no `app.js` (`S.dir`, `S.da`). Resultado novo entra na lista sozinho; se só fizer sentido como resposta das perguntas, pôr em `fora`; se a dose usa resposta, pôr a pergunta em `perg`. Risco de suicídio fica só com perguntas.
 - Em 30/12/2026, a pedido dele: os agentes revisaram o app inteiro, um por vez (doses, risco, exames, documentos, testador). Correções e decisões em `relatorios/2026-12-30-revisao-dos-agentes.md`. Arquivo novo `papel.js`: tudo o que muda entre a tela e o papel (nome do exame no pedido, `np` hipótese no documento, queixa no SOAP, item opcional da receita quando o texto tem "Riscar" ou "Só se", regex de controlado e antibiótico) e a pergunta de febre abaixo de 3 meses (`f3`) nas queixas de criança. Paciente novo zera tudo (`novoP`). Segunda rodada à tarde, com os cinco agentes; decisões e o que falta no fim do mesmo relatório. Marcar Gestante tira dipirona e anti-inflamatório (`tem`, no `app.js`).
+- Em 31/12/2026: ao abrir outra queixa, "Direto na doença" ou a bomba, a faixa "É o mesmo paciente de antes?" (`S.ult`, `S.ant`, `mesmoP`, no `app.js`) traz de volta sexo, idade, peso, alergias e história. Sem o toque em "Sim", vale paciente novo: nenhum dado passa sozinho.
 - Calculadora de bomba (28/12/2026, pedido dele com fotos do PS Zerado): lista que abre no lugar, soluções em botões, "Personalizada" (mL da ampola e de soro), preparo, concentração, troca min/h, ajuste pela dose. A solução escolhida fica guardada no aparelho e a noradrenalina das condutas segue ela. Dados em `bomba.js`. São duas telas: drogas vasoativas e sedação contínua (propofol, fentanil, dexmedetomidina, midazolam, cetamina, morfina).
 - Desde 31/12/2026 tudo fica junto na ramificação principal (`main`): app antigo, `app-simples`, `app-novo`, cópias, relatórios e a ferramenta de estudo CPS. O `app-simples` ainda é rascunho.
 - Ordem: abordagem inicial do paciente grave; depois sinais e sintomas; depois pacientes em observação, documentos e aba de medicamentos.
