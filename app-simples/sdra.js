@@ -1,9 +1,9 @@
-/* Ventilador e SDRA: volume pela altura, platô, driving pressure, PEEP por FiO2, prona. A altura vem de uma pergunta; a conta usa sexo e altura. */
+/* Ventilador e SDRA: volume pela altura, platô, driving pressure, PEEP por FiO2, prona. A altura vem de uma pergunta (em "Direto na doença", de S.da); a conta usa sexo e altura. Faltou um dos dois: ___, nunca supor. */
 {const {SEMPRE}=RR.base,n1=RR.n1;
 Object.assign(RR.F,{tsd:'Tabelas de SDRA do Guia TdC (ATS, 2024)',ats24:'ATS, SDRA, 2024 (resumo)',ardn:'Protocolo ARDSNet',gdef:'Nova definição global de SDRA, 2024 (a conferir)',ama:'Amato, driving pressure, NEJM, 2015 (a conferir)',pros:'PROSEVA, prona, NEJM, 2013 (a conferir)'});
-const ALT=[150,155,160,165,170,175,180,185,190],est=()=>{const S=RR.nav.S,x=(S.r||[]).find(y=>y.q=='alt');return{h:+(x?x.v:170),s:(S.c||{}).s}},
-pbw=()=>{const e=est();return(e.s=='f'?45.5:50)+.91*(e.h-152.4)},ml=k=>Math.round(pbw()*k/5)*5,m=x=>String(x/100).replace('.',',').padEnd(4,'0');
-const VOL=(k,o)=>({m:'Volume corrente',v:()=>`${ml(k)} mL`,p:()=>`${k} mL/kg do peso previsto (${n1(pbw())} kg), pela altura e pelo sexo`,t:()=>`Cada 1 mL/kg vale ${Math.round(pbw())} mL. Mínimo, 4 mL/kg: ${ml(4)} mL. Máximo, 8: ${ml(8)} mL.`,o:o||'O pulmão cresce com a altura, não com a balança. Peso real no obeso estoura o pulmão.',f:'ardn'}),
+const ALT=[150,155,160,165,170,175,180,185,190],est=()=>{const S=RR.nav.S,x=(S.r||[]).find(y=>y.q=='alt');return{h:+(S.dir?(S.da||{}).alt:x&&x.v)||0,s:(S.c||{}).s}},
+pbw=()=>{const e=est();return!e.h||!e.s?0:(e.s=='f'?45.5:50)+.91*(e.h-152.4)},ml=k=>pbw()?Math.round(pbw()*k/5)*5:'___',m=x=>String(x/100).replace('.',',').padEnd(4,'0');
+const VOL=(k,o)=>({m:'Volume corrente',v:()=>`${ml(k)} mL`,p:()=>`${k} mL/kg do peso previsto (${pbw()?n1(pbw()):'___'} kg), pela altura e pelo sexo`,t:()=>!pbw()?'Falta a altura ou o sexo. Informe no alto da tela para calcular.':`Cada 1 mL/kg vale ${Math.round(pbw())} mL. Mínimo, 4 mL/kg: ${ml(4)} mL. Máximo, 8: ${ml(8)} mL.`,o:o||'O pulmão cresce com a altura, não com a balança. Peso real no obeso estoura o pulmão.',f:'ardn'}),
 PLA=['Platô: pausa inspiratória de 0,5 segundo, com ele parado. Até 30 cmH2O. Passou: baixe o volume 1 mL/kg por vez.','ardn'],
 DP=['Driving pressure: platô menos PEEP. Alvo: até 15. Exemplo: platô 26, PEEP 12, dá 14. Complacência: volume dividido por esse número.','ama'],
 PB=['PEEP por FiO2, tabela baixa: 0,3 com 5; 0,4 com 5 a 8; 0,5 com 8 a 10; 0,6 com 10; 0,7 com 10 a 14; 0,8 com 14; 0,9 com 14 a 18; 1,0 com 18 a 24.','tsd'],

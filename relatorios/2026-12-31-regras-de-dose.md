@@ -1,6 +1,6 @@
 # Regras de segurança das doses: o que o app-simples não cumpre, 31/12/2026
 
-Conferência por programa das 953 caixas de remédio diferentes. Verificou se há fonte e limite, não se cada dose está certa. **Nada foi corrigido ainda.** As regras estão no `CLAUDE.md`, em "Skills healthcare-* e segurança das doses".
+Conferência por programa das 953 caixas de remédio diferentes. Verificou se há fonte e limite, não se cada dose está certa. Situação no fim deste arquivo. As regras estão no `CLAUDE.md`, em "Skills healthcare-* e segurança das doses".
 
 ## Regra 1. "Dose não verificada": não cumpre
 - O aviso não existe no app. Toda caixa termina com "A conferir", tenha fonte ou não.
@@ -26,3 +26,16 @@ Conferência por programa das 953 caixas de remédio diferentes. Verificou se h�
 ## Peso em paciente novo (pedido do médico em 31/12/2026): não cumpre
 - Hoje o adulto novo abre com 70 kg já preenchido, e as doses por peso saem calculadas com esse valor. Vale também para a bomba.
 - Como deve ficar: peso em branco no paciente novo, pedido antes de calcular qualquer dose por peso.
+
+## Situação, 31/12/2026 (primeira etapa, autorizada pelo médico)
+
+Feito, sem mudar nenhuma dose (cópia anterior em `copias/app-simples-v40`):
+- **Peso em branco** no paciente novo adulto e na bomba. Sem peso, só o número que depende dele vira `___`, e a tela pede o peso. Dose fixa, como a adrenalina da parada, continua aparecendo.
+- **Regra 1:** "Dose não verificada" nas caixas e linhas sem fonte aberta, e aviso na tela da receita (não sai no papel).
+- **Testes** guardados em `testes/`.
+
+Falta:
+- **Corrigido em 01/01/2027, com autorização do médico** (pede altura e sexo; sem eles, o volume fica `___`; cópia anterior em `copias/app-simples-v41`). Era assim: em "Direto na doença", o Ventilador e SDRA calcula o volume supondo 1,70 m, e homem se o sexo não foi marcado, sem avisar (395 mL). Pelas perguntas, a altura já era pedida.
+- Regra 2 (máximo por tomada e por dia, com fonte e aprovação).
+- Regra 3 (vermelho em aviso que não é grave; bloquear a bomba acima do máximo, decisão do médico).
+- Regra 4 (fontes pendentes, sem ano, e doses soltas no texto).
